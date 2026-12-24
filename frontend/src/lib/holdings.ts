@@ -19,7 +19,7 @@ export interface HoldingsSummary {
   currency: string | null
 }
 
-/** Holdings where more units were sold than were ever bought. */
+/** Holdings with a sale that exceeded the units held at the time. */
 export function findOversold(holdings: Holding[]): Holding[] {
   return holdings.filter((holding) => Number(holding.oversold_quantity) > 0)
 }

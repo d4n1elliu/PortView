@@ -19,6 +19,10 @@ function TradeImport({ tickers, onImported }: TradeImportProps) {
             </code>
             .
           </p>
+          <p>
+            Each sale must be covered by the units held on its trade date. For trades on the same
+            day, PortView checks saved trades first, then CSV rows in file order.
+          </p>
           {tickers.length > 0 && <p>Known tickers: {tickers.join(', ')}.</p>}
         </div>
       </CsvImportForm>

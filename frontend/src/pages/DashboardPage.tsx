@@ -5,6 +5,7 @@ import type { Holding } from '../api/types'
 import Alert from '../components/Alert'
 import Card from '../components/Card'
 import LoadError from '../components/LoadError'
+import OversoldWarning from '../components/OversoldWarning'
 import PageLayout from '../components/PageLayout'
 import PortfolioHistory from '../components/PortfolioHistory'
 import PortfolioPerformance from '../components/PortfolioPerformance'
@@ -38,7 +39,12 @@ function DashboardPage() {
     <PageLayout title="Dashboard">
       {state.status === 'loading' && <p className={MUTED_TEXT}>Loading dashboard…</p>}
       {state.status === 'error' && <LoadError message={state.message} onRetry={reload} />}
-      {state.status === 'loaded' && <Valuation allHoldings={state.data} />}
+      {state.status === 'loaded' && (
+        <>
+          <OversoldWarning holdings={state.data} />
+          <Valuation allHoldings={state.data} />
+        </>
+      )}
     </PageLayout>
   )
 }
@@ -49,7 +55,7 @@ function Valuation({ allHoldings }: { allHoldings: Holding[] }) {
   const summary = summariseValuation(holdings)
   const currency = commonCurrency(allHoldings)
 
-  if (holdings.length === 0) {
+  if (allHoldings.length === 0) {
     return (
       <p className={MUTED_TEXT}>
         No priced positions yet.{' '}
@@ -59,6 +65,9 @@ function Valuation({ allHoldings }: { allHoldings: Holding[] }) {
         to get started.
       </p>
     )
+  }
+  if (holdings.length === 0) {
+    return <p className={MUTED_TEXT}>No open positions have a recorded price.</p>
   }
   if (currency === null) {
     return (

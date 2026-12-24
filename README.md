@@ -58,6 +58,8 @@ flowchart LR
 
 **Positions come from trades.** There is no holdings table. A position is worked out by adding up its trades, using the weighted average cost method, so the trade ledger is the single source of truth and a position can be shown as at any past date. Money and quantities use exact decimals, never floats.
 
+**Sales are checked in trade date order.** On the same date, saved trades come first, followed by CSV rows in file order. PortView rejects the entire file if a sale exceeds the available units or leaves too few for a later recorded sale. The error identifies the CSV row to check.
+
 **Prices are stored, not fetched live.** A job saves each security's closing price from Yahoo Finance on weekdays. The pages only read stored prices, so they keep working if Yahoo is unavailable.
 
 **Returns are time-weighted.** Each day's gain is measured on the value held at the start of that day, so money going in or out does not count as a gain or a loss. The benchmark is VAS, an ETF that follows the ASX 300.
@@ -202,7 +204,7 @@ The server's settings are listed in `.env.prod.example`. Closing prices are refr
 
 - Prices are daily closing prices for ASX tickers only, and dividends are not counted.
 - Currencies are not converted. The Dashboard shows a warning if positions use more than one.
-- A sell is not checked against what is held when imported. The position is reported as oversold instead.
+- Short selling is unsupported. If a historical sale exceeded the units held at the time, PortView flags the ticker and counts only the units held and their share of the fees when calculating returns.
 - There is no sign-up or password reset. Accounts are created by the seed script.
 
 ## License

@@ -34,32 +34,41 @@ class Position:
         return self.cost_basis / self.quantity if self.is_open else None
 
 
+EMPTY_POSITION = Position(ZERO, ZERO, ZERO, ZERO)
+
+
+def apply_trade(position: Position, trade: Trade) -> tuple[Position, Decimal]:
+    """Return the updated position and the cash invested (negative for a sale)."""
+    if trade.side == TradeSide.BUY:
+        cost = trade.quantity * trade.price + trade.fees
+        updated = Position(
+            quantity=position.quantity + trade.quantity,
+            cost_basis=position.cost_basis + cost,
+            realised_pnl=position.realised_pnl,
+            oversold_quantity=position.oversold_quantity,
+        )
+        return updated, cost
+
+    # Historical imports can include oversells. Only charge fees on the units held.
+    sold = min(trade.quantity, position.quantity)
+    fees = trade.fees if sold == trade.quantity else trade.fees * sold / trade.quantity
+    proceeds = sold * trade.price - fees
+    # Selling everything removes the whole cost, so division leaves no remainder.
+    cost_of_sold = position.cost_basis
+    if sold < position.quantity:
+        cost_of_sold = position.cost_basis / position.quantity * sold
+    updated = Position(
+        quantity=position.quantity - sold,
+        cost_basis=position.cost_basis - cost_of_sold,
+        realised_pnl=position.realised_pnl + (proceeds - cost_of_sold),
+        oversold_quantity=position.oversold_quantity + (trade.quantity - sold),
+    )
+    return updated, -proceeds
+
+
 def calculate_position(trades: Iterable[Trade]) -> Position:
     """Return the position for one security's trades, given oldest first."""
-    quantity = ZERO
-    cost_basis = ZERO
-    realised_pnl = ZERO
-    oversold_quantity = ZERO
-
+    position = EMPTY_POSITION
     for trade in trades:
-        if trade.side == TradeSide.BUY:
-            cost_basis += trade.quantity * trade.price + trade.fees
-            quantity += trade.quantity
-            continue
-
-        # A sell can be larger than the position. Only the units held are sold.
-        sold = min(trade.quantity, quantity)
-        oversold_quantity += trade.quantity - sold
-        if sold == ZERO:
-            continue
-
-        # Selling everything removes the whole cost, so division leaves no remainder.
-        cost_of_sold = cost_basis if sold == quantity else cost_basis / quantity * sold
-        # Only the sold share of the fees is counted.
-        proceeds = sold * trade.price - trade.fees * sold / trade.quantity
-
-        realised_pnl += proceeds - cost_of_sold
-        cost_basis -= cost_of_sold
-        quantity -= sold
-
-    return Position(quantity, cost_basis, realised_pnl, oversold_quantity)
+        position, _ = apply_trade(position, trade)
+    return position

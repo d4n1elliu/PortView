@@ -1,14 +1,27 @@
 import type { Holding } from '../api/types'
+import { formatQuantity } from '../lib/format'
+import { findOversold } from '../lib/holdings'
 import Alert from './Alert'
+import TickerLink from './TickerLink'
 
 function OversoldWarning({ holdings }: { holdings: Holding[] }) {
-  if (holdings.length === 0) return null
+  const oversold = findOversold(holdings)
+  if (oversold.length === 0) return null
 
   return (
     <Alert variant="warning">
-      More units were sold than were ever bought for{' '}
-      {holdings.map((holding) => holding.ticker).join(', ')}. Check the trades for{' '}
-      {holdings.length === 1 ? 'this security' : 'these securities'}.
+      <p>
+        Some sales exceeded the units held at the time. Returns include only the units held and
+        their share of the fees.
+      </p>
+      <ul className="mt-1">
+        {oversold.map(({ ticker, oversold_quantity }) => (
+          <li key={ticker}>
+            Review trades for <TickerLink ticker={ticker} /> · {formatQuantity(oversold_quantity)}{' '}
+            {Number(oversold_quantity) === 1 ? 'unit' : 'units'} oversold
+          </li>
+        ))}
+      </ul>
     </Alert>
   )
 }

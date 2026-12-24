@@ -310,6 +310,30 @@ def test_sell_takes_out_its_proceeds_after_fees():
     assert net_flows(points) == [Decimal("4000"), Decimal("-1790")]
 
 
+def test_an_oversold_sale_counts_only_the_proceeds_and_fees_for_units_held():
+    bhp = make_security("BHP")
+    trades = [buy(bhp, "10", "10", on=MON), sell(bhp, "15", "12", fees="3", on=TUE)]
+
+    points = build_portfolio_history(trades, closes(bhp, {MON: "10", TUE: "12"}))
+
+    assert net_flows(points) == [Decimal("100"), Decimal("-118")]
+    assert points[-1].market_value == 0
+
+
+def test_a_later_buy_on_the_same_day_cannot_cover_an_earlier_sale():
+    bhp = make_security("BHP")
+    trades = [
+        buy(bhp, "3", "10", on=FRI),
+        sell(bhp, "5", "10", on=SAT),
+        buy(bhp, "2", "10", on=SAT),
+    ]
+
+    points = build_portfolio_history(trades, closes(bhp, {FRI: "10", NEXT_MON: "10"}))
+
+    assert net_flows(points) == [Decimal("30"), Decimal("-10")]
+    assert points[-1].market_value == 20
+
+
 def test_trades_on_one_date_are_added_together():
     bhp, cba = make_security("BHP"), make_security("CBA")
     trades = [buy(bhp, "100", "40", on=MON), buy(cba, "10", "150", on=MON)]

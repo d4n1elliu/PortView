@@ -20,7 +20,6 @@ import {
   assetClassesOf,
   countClosed,
   filterHoldings,
-  findOversold,
   hasFilters,
   sectorsOf,
   selectByStatus,
@@ -49,7 +48,7 @@ function HoldingsPage() {
   return (
     <PageLayout title="Holdings">
       {asOf !== '' && <AsOfNotice asOf={asOf} onBackToToday={() => setAsOf('')} />}
-      {holdings && <OversoldWarning holdings={findOversold(holdings)} />}
+      {holdings && <OversoldWarning holdings={holdings} />}
       {asOf === '' && <StalePriceWarning priceDate={priceDate} />}
       {holdings && <HoldingsSummary holdings={shown} />}
 

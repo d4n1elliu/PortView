@@ -40,7 +40,7 @@ async def prepare_ai(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Portfolio Tracker API", lifespan=prepare_ai)
+app = FastAPI(title="PortView API", lifespan=prepare_ai)
 
 # CORS: browsers block a web page from calling an API on a different address
 # unless the API lists that address as allowed.

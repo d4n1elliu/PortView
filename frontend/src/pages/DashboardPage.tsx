@@ -50,15 +50,10 @@ function DashboardPage() {
 }
 
 function Valuation({ allHoldings }: { allHoldings: Holding[] }) {
-  const holdings = valuedHoldings(allHoldings)
-  const unpricedCount = countUnpriced(allHoldings)
-  const summary = summariseValuation(holdings)
-  const currency = commonCurrency(allHoldings)
-
   if (allHoldings.length === 0) {
     return (
       <p className={MUTED_TEXT}>
-        No priced positions yet.{' '}
+        No trades yet.{' '}
         <Link to={ROUTES.trades} className={TEXT_LINK}>
           Import trades
         </Link>{' '}
@@ -66,9 +61,8 @@ function Valuation({ allHoldings }: { allHoldings: Holding[] }) {
       </p>
     )
   }
-  if (holdings.length === 0) {
-    return <p className={MUTED_TEXT}>No open positions have a recorded price.</p>
-  }
+
+  const currency = commonCurrency(allHoldings)
   if (currency === null) {
     return (
       <Alert variant="warning">
@@ -77,14 +71,20 @@ function Valuation({ allHoldings }: { allHoldings: Holding[] }) {
     )
   }
 
-  const priceDateLabel = pricesAsAt(latestPriceDate(holdings))
+  const priced = valuedHoldings(allHoldings)
+  const unpricedCount = countUnpriced(allHoldings)
+  const allClosed = priced.length === 0 && unpricedCount === 0
+  // An empty portfolio has zero market value. Unpriced open positions have unknown value.
+  const summary = allClosed || priced.length > 0 ? summariseValuation(priced) : null
 
   return (
     <>
-      {unpricedCount > 0 && (
+      {allClosed && <p className={MUTED_TEXT}>All positions are closed.</p>}
+      {summary === null && <p className={MUTED_TEXT}>No open positions have a recorded price.</p>}
+      {priced.length > 0 && unpricedCount > 0 && (
         <Alert variant="warning">
-          {formatCount(unpricedCount, 'position has', 'positions have')} no stored price and{' '}
-          {unpricedCount === 1 ? 'is' : 'are'} left out.
+          Market value and unrealised P&L exclude{' '}
+          {formatCount(unpricedCount, 'open position', 'open positions')} without a stored price.
         </Alert>
       )}
 
@@ -98,6 +98,16 @@ function Valuation({ allHoldings }: { allHoldings: Holding[] }) {
 
       <PortfolioHistory currency={currency} />
 
+      {priced.length > 0 && <PositionCharts holdings={priced} currency={currency} />}
+    </>
+  )
+}
+
+function PositionCharts({ holdings, currency }: { holdings: ValuedHolding[]; currency: string }) {
+  const priceDateLabel = pricesAsAt(latestPriceDate(holdings))
+
+  return (
+    <>
       <Card title="Sector allocation" aside={priceDateLabel}>
         <RankedBarChart
           label="Share of market value in each sector"

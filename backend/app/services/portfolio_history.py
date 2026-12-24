@@ -7,8 +7,8 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.models import Price, Trade, TradeSide
-from app.services.positions import ZERO, Position, calculate_position
+from app.models import Price, Trade
+from app.services.positions import EMPTY_POSITION, ZERO, Position, apply_trade
 from app.services.prices import list_prices_of_traded_securities
 from app.services.trades import list_trades_oldest_first
 from app.services.valuation import value_position
@@ -48,7 +48,6 @@ def build_portfolio_history(trades: Iterable[Trade], prices: Iterable[Price]) ->
     trades = list(trades)
     prices_by_date = _group_by_date(prices)
 
-    trades_so_far: dict[str, list[Trade]] = {}
     positions: dict[str, Position] = {}
     latest_price: dict[str, Price] = {}
     # Held on the previous date with no close yet, so not yet in the market value.
@@ -60,16 +59,13 @@ def build_portfolio_history(trades: Iterable[Trade], prices: Iterable[Price]) ->
         for price in prices_by_date[day]:
             latest_price[price.security.ticker] = price
 
-        # Only a position with a new trade is recalculated.
         cash_traded: dict[str, Decimal] = {}
         while next_trade < len(trades) and trades[next_trade].trade_date <= day:
             trade = trades[next_trade]
             ticker = trade.security.ticker
-            trades_so_far.setdefault(ticker, []).append(trade)
-            cash_traded[ticker] = cash_traded.get(ticker, ZERO) + _cash_flow(trade)
+            positions[ticker], flow = apply_trade(positions.get(ticker, EMPTY_POSITION), trade)
+            cash_traded[ticker] = cash_traded.get(ticker, ZERO) + flow
             next_trade += 1
-        for ticker in cash_traded:
-            positions[ticker] = calculate_position(trades_so_far[ticker])
 
         open_positions = {
             ticker: position for ticker, position in positions.items() if position.is_open
@@ -79,12 +75,6 @@ def build_portfolio_history(trades: Iterable[Trade], prices: Iterable[Price]) ->
             points.append(_point(day, open_positions, latest_price, net_flow))
         unpriced = {ticker for ticker in open_positions if ticker not in latest_price}
     return points
-
-
-def _cash_flow(trade: Trade) -> Decimal:
-    """Cash a trade puts into the portfolio. Negative for a sell, which takes cash out."""
-    amount = trade.quantity * trade.price
-    return amount + trade.fees if trade.side == TradeSide.BUY else trade.fees - amount
 
 
 def _net_flow(

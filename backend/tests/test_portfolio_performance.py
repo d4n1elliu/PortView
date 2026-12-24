@@ -87,6 +87,22 @@ def test_selling_some_does_not_count_as_a_loss():
     ]
 
 
+def test_selling_more_than_held_at_an_unchanged_price_creates_no_return():
+    bhp = make_security("BHP")
+    trades = [buy(bhp, "10", "10", on=DAY_1), sell(bhp, "15", "10", on=DAY_2)]
+    prices = closes(bhp, {DAY_1: "10", DAY_2: "10"})
+
+    assert returns_of(trades, prices)["inception"] == 0
+
+
+def test_selling_an_unheld_security_does_not_affect_portfolio_growth():
+    bhp, cba = make_security("BHP"), make_security("CBA")
+    trades = [buy(bhp, "10", "10", on=DAY_1), sell(cba, "5", "20", fees="2", on=DAY_2)]
+    prices = closes(bhp, {DAY_1: "10", DAY_2: "11"}) + closes(cba, {DAY_2: "20"})
+
+    assert returns_of(trades, prices)["inception"] == Decimal("0.1")
+
+
 def test_buying_below_the_close_is_a_gain_on_that_day():
     bhp = make_security("BHP")
     trades = [buy(bhp, "100", "10", on=DAY_1)]

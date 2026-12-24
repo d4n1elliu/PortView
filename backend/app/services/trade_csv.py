@@ -24,6 +24,7 @@ SIDE_CHOICES = " or ".join(side.value for side in TradeSide)
 class ValidatedTrade:
     """A row that passed every check, with its values converted from text."""
 
+    row_number: int
     trade_date: date
     ticker: str
     side: TradeSide
@@ -51,7 +52,7 @@ def validate_row(
 
     if errors.errors:
         return None, errors.errors
-    return ValidatedTrade(trade_date, ticker, side, quantity, price, fees), []
+    return ValidatedTrade(row_number, trade_date, ticker, side, quantity, price, fees), []
 
 
 def validate_rows(

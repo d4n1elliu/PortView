@@ -9,8 +9,8 @@ import pytest
 from app.models import Role
 from app.services.price_provider import DailyClose
 from app.services.prices import insert_new_closes
-from app.services.securities import security_ids_by_ticker
-from factories import make_user, sign_in
+from app.services.securities import find_by_ticker, security_ids_by_ticker
+from factories import buy, make_user, sell, sign_in
 from scripts.seed import SECURITIES, seed_securities
 
 SAMPLE_DATA = Path(__file__).resolve().parents[2] / "sample_data"
@@ -30,6 +30,11 @@ def client(db, save, client_with_session):
 def import_file(client, name: str):
     with (SAMPLE_DATA / name).open("rb") as file:
         return client.post("/trades/import", files={"file": (name, file, "text/csv")})
+
+
+def import_rows(client, *rows):
+    content = "\n".join(("trade_date,ticker,side,quantity,price", *rows))
+    return client.post("/trades/import", files={"file": ("trades.csv", content, "text/csv")})
 
 
 def import_sample_and_price_bhp(client, db) -> None:
@@ -102,6 +107,80 @@ def test_a_rejected_import_saves_nothing(client):
     assert response.status_code == 422
     assert client.get("/trades").json()["total"] == 0
     assert client.get("/trades/imports").json()["total"] == 0
+
+
+def test_oversells_reject_the_whole_file_and_report_original_csv_rows(client):
+    response = import_rows(
+        client,
+        "2026-03-17,BHP,SELL,1.000001,10",
+        "",
+        "2026-03-16,BHP,BUY,1,10",
+        "2026-03-16,CBA,SELL,2,15",
+        "2026-03-18,CBA,BUY,2,15",
+    )
+
+    assert response.status_code == 422
+    errors = response.json()["errors"]
+    assert [(e["row"], e["column"]) for e in errors] == [(2, "quantity"), (5, "quantity")]
+    assert "BHP" in errors[0]["message"] and "1.000001" in errors[0]["message"]
+    assert "CBA" in errors[1]["message"] and "2026-03-16" in errors[1]["message"]
+    assert client.get("/trades").json()["total"] == 0
+    assert client.get("/trades/imports").json()["total"] == 0
+
+
+def test_import_uses_trade_dates_then_existing_trades_then_file_order(client):
+    assert import_rows(client, "2026-03-16,BHP,BUY,0.1,10").status_code == 201
+    response = import_rows(
+        client,
+        "2026-03-17,BHP,SELL,0.3,10",
+        "2026-03-16,BHP,SELL,0.1,10",
+        "2026-03-16,BHP,BUY,0.3,10",
+    )
+
+    assert response.status_code == 201
+    assert client.get("/holdings").json() == []
+
+
+def test_a_later_row_cannot_cover_a_same_day_sale(client):
+    response = import_rows(client, "2026-03-16,BHP,SELL,1,10", "2026-03-16,BHP,BUY,1,10")
+
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["row"] == 2
+
+
+def test_a_backdated_sale_must_leave_enough_for_a_recorded_sale(client):
+    assert (
+        import_rows(client, "2026-03-16,BHP,BUY,10,10", "2026-03-18,BHP,SELL,8,10").status_code
+        == 201
+    )
+
+    response = import_rows(client, "2026-03-17,BHP,SELL,3,10")
+
+    assert response.status_code == 422
+    error = response.json()["errors"][0]
+    assert error["row"] == 2 and "2026-03-18" in error["message"]
+    assert client.get("/trades").json()["total"] == 2
+    assert client.get("/trades/imports").json()["total"] == 1
+    assert import_rows(client, "2026-03-17,BHP,SELL,2,10").status_code == 201
+
+
+def test_legacy_oversells_cannot_be_worsened_but_do_not_block_later_trades(client, db, save):
+    bhp = find_by_ticker(db, "BHP")
+    save(buy(bhp, "10", "10", on=date(2026, 3, 16)), sell(bhp, "15", "10", on=date(2026, 3, 18)))
+
+    assert import_rows(client, "2026-03-17,BHP,SELL,1,10").status_code == 422
+    response = import_rows(client, "2026-03-19,BHP,BUY,4,10", "2026-03-19,BHP,SELL,1,10")
+
+    assert response.status_code == 201
+    holding = client.get("/holdings/BHP").json()
+    assert Decimal(holding["oversold_quantity"]) == 5
+    assert Decimal(holding["quantity"]) == 3
+
+    # Restoring the missing purchase clears the warning without editing the sale.
+    assert import_rows(client, "2026-03-17,BHP,BUY,5,10").status_code == 201
+    repaired = client.get("/holdings/BHP").json()
+    assert Decimal(repaired["oversold_quantity"]) == 0
+    assert Decimal(repaired["quantity"]) == 3
 
 
 def test_holdings_are_calculated_and_valued_from_the_stored_rows(client, db):

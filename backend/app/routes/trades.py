@@ -108,6 +108,8 @@ def import_trades(
 ):
     """Import trades from a CSV file. Either every row is saved or none are.
 
+    Sales must be covered on the trade date and leave enough units for recorded sales.
+    On the same day, saved trades come first, then CSV rows in file order.
     Needs the permission to import trades. A file that was imported before is refused.
     """
     return ImportResult(imported=import_trades_csv(db, upload.file_name, upload.content, user))

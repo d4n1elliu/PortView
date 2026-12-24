@@ -10,7 +10,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 - **Trades.** Import trades from a CSV file, then filter, sort and export them. An import is all or nothing, and the same file cannot be imported twice.
 - **Holdings.** Positions are calculated from the trades, now or as at any past date. Each security has its own page with its position, price chart and trades.
-- **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and its return against a benchmark.
+- **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and its return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
 - **Login and roles.** Every page needs a sign in, and each role can do different things.
 - **AI assistant.** Ask questions about the portfolio in plain English. Answers stream in, show which tools were used, and conversations are saved.
 - **Research.** Upload research notes as PDF, Markdown or text. The assistant searches them and cites the passages it uses.

@@ -24,6 +24,11 @@ export function findOversold(holdings: Holding[]): Holding[] {
   return holdings.filter((holding) => Number(holding.oversold_quantity) > 0)
 }
 
+/** A portfolio with no trades has no closed positions. */
+export function allPositionsClosed(holdings: Holding[]): boolean {
+  return holdings.length > 0 && holdings.every((holding) => Number(holding.quantity) === 0)
+}
+
 /** The holdings to list: open positions, plus closed ones when asked for. */
 export function selectByStatus(holdings: Holding[], showClosed: boolean): Holding[] {
   if (showClosed) return holdings

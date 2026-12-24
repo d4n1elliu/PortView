@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { Holding } from '../api/types'
 import { NO_VALUE, formatCurrency } from '../lib/format'
-import { summariseHoldings } from '../lib/holdings'
+import { allPositionsClosed, summariseHoldings } from '../lib/holdings'
 import { summariseValuation, valuedHoldings } from '../lib/valuation'
 import Profit from './Profit'
 import StatTiles from './StatTiles'
@@ -13,8 +13,8 @@ function HoldingsSummary({ holdings }: { holdings: Holding[] }) {
   const valuation = summariseValuation(priced)
   // Null when the holdings mix currencies, so no total can be shown.
   const currency = summary.currency
-  // Also null when no holding has a price, so there is nothing to value.
-  const valuationCurrency = priced.length > 0 ? currency : null
+  // Closed positions have zero market value even without a price.
+  const valuationCurrency = priced.length > 0 || allPositionsClosed(holdings) ? currency : null
 
   return (
     <StatTiles

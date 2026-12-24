@@ -23,7 +23,7 @@ function PortfolioPerformance() {
         state={state}
         onRetry={reload}
         loadingText="Loading performance…"
-        emptyText="No price history yet."
+        emptyText="There is no price history to calculate returns for these trades."
         isEmpty={(loaded) => loaded.growth.length === 0}
       >
         {(loaded) => <Returns performance={loaded} />}

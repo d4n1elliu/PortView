@@ -5,29 +5,33 @@ import Profit from './Profit'
 import StatTiles from './StatTiles'
 
 interface ValuationSummaryProps {
-  summary: Summary
+  /** Null when there are open positions but none has a price. */
+  summary: Summary | null
   profit: ProfitSummary
   currency: string
 }
 
 function ValuationSummary({ summary, profit, currency }: ValuationSummaryProps) {
-  const colour = profitColour(summary.unrealisedPnl)
-
   return (
     <StatTiles
       stats={[
-        { label: 'Market value', value: formatCurrency(summary.marketValue, currency) },
+        {
+          label: 'Market value',
+          value: summary ? formatCurrency(summary.marketValue, currency) : NO_VALUE,
+        },
         {
           label: 'Unrealised P&L',
-          value: <Profit amount={summary.unrealisedPnl} currency={currency} />,
+          value: summary ? <Profit amount={summary.unrealisedPnl} currency={currency} /> : NO_VALUE,
         },
         {
           label: 'Unrealised return',
           value:
-            summary.unrealisedReturn === null ? (
+            summary === null || summary.unrealisedReturn === null ? (
               NO_VALUE
             ) : (
-              <span className={colour}>{formatPercent(summary.unrealisedReturn)}</span>
+              <span className={profitColour(summary.unrealisedPnl)}>
+                {formatPercent(summary.unrealisedReturn)}
+              </span>
             ),
         },
         {
@@ -36,7 +40,7 @@ function ValuationSummary({ summary, profit, currency }: ValuationSummaryProps) 
         },
         {
           label: 'Total P&L',
-          value: <Profit amount={profit.totalPnl} currency={currency} />,
+          value: summary ? <Profit amount={profit.totalPnl} currency={currency} /> : NO_VALUE,
         },
       ]}
     />

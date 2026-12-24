@@ -19,7 +19,7 @@ function PortfolioHistory({ currency }: { currency: string }) {
         state={state}
         onRetry={reload}
         loadingText="Loading history…"
-        emptyText="No price history yet."
+        emptyText="No historical valuations are available for these trades."
         isEmpty={(loaded) => loaded.length === 0}
       >
         {(loaded) => <HistoryChart points={loaded} currency={currency} />}

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { listHoldings } from '../api/holdings'
 import AsOfNotice from '../components/AsOfNotice'
@@ -29,7 +29,8 @@ import { latestPriceDate, pricesAsAt } from '../lib/valuation'
 import { ROUTES } from '../routes'
 
 function HoldingsPage() {
-  const [showClosed, setShowClosed] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const showClosed = searchParams.get('closed') === '1'
   const [filters, setFilters] = useState(NO_FILTERS)
   const [asOf, setAsOf] = useState('')
   const today = useToday()
@@ -44,6 +45,13 @@ function HoldingsPage() {
   const listed = holdings ? selectByStatus(holdings, showClosed) : []
   const shown = filterHoldings(listed, filters)
   const priceDate = holdings ? latestPriceDate(holdings) : null
+
+  function setShowClosed(show: boolean) {
+    const next = new URLSearchParams(searchParams)
+    if (show) next.set('closed', '1')
+    else next.delete('closed')
+    setSearchParams(next, { replace: true })
+  }
 
   return (
     <PageLayout title="Holdings">

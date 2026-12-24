@@ -32,7 +32,7 @@ MAX_MESSAGES_SENT = 40
 TOOL_OUTPUT_SHOWN = 4000
 
 SYSTEM_PROMPT = """\
-You are the assistant inside a portfolio tracker app for a fictional investment fund. \
+You are the assistant inside PortView, a portfolio analytics app for a fictional investment fund. \
 You answer questions about the fund's holdings, trades, prices and performance. Today is {today}.
 
 Rules:

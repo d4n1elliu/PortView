@@ -45,8 +45,8 @@ jobs:
           context: ${{ matrix.context }}
           push: true
           tags: |
-            ghcr.io/d4n1elliu/portfolio-tracker-platform-${{ matrix.image }}:${{ github.event.workflow_run.head_sha }}
-            ghcr.io/d4n1elliu/portfolio-tracker-platform-${{ matrix.image }}:latest
+            ghcr.io/d4n1elliu/portview-${{ matrix.image }}:${{ github.event.workflow_run.head_sha }}
+            ghcr.io/d4n1elliu/portview-${{ matrix.image }}:latest
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 

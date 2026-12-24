@@ -1,11 +1,17 @@
-# Opens pull requests for outdated packages once a week. CI tests each one.
+# Check for dependency updates monthly. CI tests each pull request.
 version: 2
 
 updates:
   - package-ecosystem: pip
     directory: /backend
     schedule:
-      interval: weekly
+      interval: monthly
+    # Revisit when FastEmbed supports huggingface-hub 2.x and LangSmith supports uuid-utils 1.x.
+    ignore:
+      - dependency-name: "huggingface-hub"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "uuid-utils"
+        update-types: ["version-update:semver-major"]
     groups:
       python-packages:
         update-types: [minor, patch]
@@ -13,7 +19,7 @@ updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       npm-packages:
         update-types: [minor, patch]
@@ -21,4 +27,4 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly

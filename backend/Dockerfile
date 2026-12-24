@@ -1,5 +1,5 @@
 # Production image for the API. Build from the backend/ folder:
-#   docker build -t portfolio-backend .
+#   docker build -t portview-backend .
 FROM python:3.12-slim
 
 # Show log lines straight away, and do not write .pyc files into the image.

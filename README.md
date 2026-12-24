@@ -1,6 +1,8 @@
-# Portfolio Tracker Platform
+# PortView
 
-A full-stack web app for tracking a fund's holdings, performance and research, with an AI assistant that answers questions about the portfolio. It is modelled on the internal tools portfolio managers and analysts use at an investment fund.
+Track holdings, analyse performance and explore research with AI.
+
+PortView is a full-stack portfolio analytics application modelled on the internal tools used by investment teams. It combines trade tracking, historical valuations, benchmark comparisons and an AI assistant that answers questions using portfolio data and research notes.
 
 > **Personal project.** Built around a fictional fund. It contains no real client data and is not affiliated with any investment firm.
 
@@ -101,7 +103,7 @@ python -m scripts.run_evals --answers    # also judges the assistant's answers: 
 ## Project structure
 
 ```
-portfolio-tracker-platform/
+portview/
 ├── backend/
 │   ├── app/
 │   │   ├── ai/           The assistant, its tools, research search and evals
@@ -129,6 +131,8 @@ portfolio-tracker-platform/
 You need Python 3.12+, Node.js 24+ and Docker.
 
 **1. Start the database** from the project folder. It listens on port 5433.
+
+If you renamed an existing checkout, keep the original Compose project name to reuse your local database. Run `docker compose ls --all` to find the name, then set `COMPOSE_PROJECT_NAME` to that value in the project's root `.env` file before starting the database.
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d
@@ -189,7 +193,7 @@ No test calls a real AI model: the tests use fake ones. The tests in `tests/inte
 The site runs on a VPS as two Docker containers: Caddy, which serves the React app over HTTPS and passes `/api/*` on, and the FastAPI backend. The database stays on Neon.
 
 1. A pull request runs CI: lint, format check, tests, type check and a build of both Docker images.
-2. When it is merged, the Deploy workflow publishes the images, connects to the server over SSH, runs the migrations and restarts the containers.
+2. After a merge passes CI on `main`, the Deploy workflow publishes `ghcr.io/d4n1elliu/portview-backend` and `ghcr.io/d4n1elliu/portview-web`. It connects to the server over SSH, pulls both images tagged with the tested commit SHA, runs the migrations and restarts the containers.
 3. It finishes by checking the site's health endpoint, and fails if the site does not come up healthy.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.

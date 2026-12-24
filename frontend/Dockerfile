@@ -1,5 +1,5 @@
 # Production image for the website. Build from the frontend/ folder:
-#   docker build -t portfolio-web .
+#   docker build -t portview-web .
 
 # Stage 1: build the React app into static files.
 FROM node:24-alpine AS build

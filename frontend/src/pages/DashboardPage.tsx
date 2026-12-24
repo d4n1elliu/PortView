@@ -15,7 +15,7 @@ import ValuationSummary from '../components/ValuationSummary'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCount, formatCurrency, formatPercent, formatProfit } from '../lib/format'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
-import { commonCurrency } from '../lib/holdings'
+import { allPositionsClosed, commonCurrency } from '../lib/holdings'
 import {
   countUnpriced,
   latestPriceDate,
@@ -63,23 +63,35 @@ function Valuation({ allHoldings }: { allHoldings: Holding[] }) {
   }
 
   const currency = commonCurrency(allHoldings)
-  if (currency === null) {
-    return (
-      <Alert variant="warning">
-        The positions use more than one currency, so they cannot be added together.
-      </Alert>
-    )
-  }
+  return (
+    <>
+      {allPositionsClosed(allHoldings) && (
+        <p className={MUTED_TEXT}>
+          All positions are closed.{' '}
+          <Link to={`${ROUTES.holdings}?closed=1`} className={TEXT_LINK}>
+            View closed positions
+          </Link>
+        </p>
+      )}
+      {currency === null ? (
+        <Alert variant="warning">
+          The positions use more than one currency, so they cannot be added together.
+        </Alert>
+      ) : (
+        <PortfolioResults allHoldings={allHoldings} currency={currency} />
+      )}
+    </>
+  )
+}
 
+function PortfolioResults({ allHoldings, currency }: { allHoldings: Holding[]; currency: string }) {
   const priced = valuedHoldings(allHoldings)
   const unpricedCount = countUnpriced(allHoldings)
-  const allClosed = priced.length === 0 && unpricedCount === 0
-  // An empty portfolio has zero market value. Unpriced open positions have unknown value.
-  const summary = allClosed || priced.length > 0 ? summariseValuation(priced) : null
+  // If all open positions lack prices, the market value is unknown.
+  const summary = priced.length === 0 && unpricedCount > 0 ? null : summariseValuation(priced)
 
   return (
     <>
-      {allClosed && <p className={MUTED_TEXT}>All positions are closed.</p>}
       {summary === null && <p className={MUTED_TEXT}>No open positions have a recorded price.</p>}
       {priced.length > 0 && unpricedCount > 0 && (
         <Alert variant="warning">

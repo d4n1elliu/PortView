@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Holding, PortfolioHistoryPoint, PortfolioPerformance } from '../api/types'
 import { AuthContext } from '../lib/auth'
+import { ROUTES } from '../routes'
 import { makeHolding, makeUnpricedHolding } from '../testing/holdings'
 import DashboardPage from './DashboardPage'
+import HoldingsPage from './HoldingsPage'
 
 // Exercise the chart data and period picker without mounting ECharts in jsdom.
 vi.mock('../components/Chart', () => ({
@@ -58,9 +60,12 @@ function renderDashboard(holdings: Holding[], withHistory = false) {
   })
   vi.stubGlobal('fetch', fetch)
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[ROUTES.dashboard]}>
       <AuthContext value={{ state: { status: 'signedOut' }, signIn: vi.fn(), signOut: vi.fn() }}>
-        <DashboardPage />
+        <Routes>
+          <Route path={ROUTES.dashboard} element={<DashboardPage />} />
+          <Route path={ROUTES.holdings} element={<HoldingsPage />} />
+        </Routes>
       </AuthContext>
     </MemoryRouter>,
   )
@@ -97,6 +102,21 @@ describe('Dashboard valuations', () => {
     expect(stat('Total P&L')).toBe('-$8.75')
   })
 
+  it('opens Holdings with the closed positions visible and lets the user hide them again', async () => {
+    renderDashboard([closed])
+
+    fireEvent.click(await screen.findByRole('link', { name: 'View closed positions' }))
+
+    expect(await screen.findByRole('link', { name: 'BHP' })).toBeTruthy()
+    expect(stat('Market value')).toBe('$0.00')
+    expect(stat('Realised P&L')).toBe('+$10.00')
+    const toggle = screen.getByRole('checkbox', { name: 'Show closed positions (1)' })
+    expect(toggle).toHaveProperty('checked', true)
+    fireEvent.click(toggle)
+    expect(await screen.findByText(/No open positions\./)).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'BHP' })).toBeNull()
+  })
+
   it('leaves the valuation unknown when open positions are waiting for prices', async () => {
     renderDashboard([closed, makeUnpricedHolding({ ticker: 'CBA' })], true)
 
@@ -106,6 +126,7 @@ describe('Dashboard valuations', () => {
     expect(stat('Realised P&L')).toBe('+$10.00')
     expect(stat('Total P&L')).toBe('—')
     expect(screen.queryByText(/All positions are closed/)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'View closed positions' })).toBeNull()
     expect(screen.queryByText('Sector allocation')).toBeNull()
     expect(await screen.findByRole('img', { name: /Portfolio return/ })).toBeTruthy()
   })
@@ -131,6 +152,7 @@ describe('Dashboard valuations', () => {
     const fetch = renderDashboard([closed, { ...closed, ticker: 'XYZ', currency: 'USD' }])
 
     expect(await screen.findByText(/more than one currency/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'View closed positions' })).toBeTruthy()
     expect(screen.queryByText('Total P&L')).toBeNull()
     expect(fetch).toHaveBeenCalledTimes(1)
   })

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useLocation } from 'react-router'
 
 import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
-import AccountStatus from './AccountStatus'
+import { useAuth } from '../lib/auth'
 import NavBar from './NavBar'
 
 /** The header and the page content share one width, so they line up. */
@@ -15,22 +15,29 @@ interface PageLayoutProps {
 
 /** The frame every page shares: app name, navigation, width and page heading. */
 function PageLayout({ title, children }: PageLayoutProps) {
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
+  const { state } = useAuth()
+  const signedIn = state.status === 'signedIn'
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="relative border-b border-slate-200 bg-white">
         <div
-          className={`${PAGE_WIDTH} flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-8`}
+          className={`${PAGE_WIDTH} flex items-center justify-between gap-4 px-4 py-3 sm:px-8 lg:gap-6 lg:py-4`}
         >
-          <div>
-            <p className="font-semibold">{APP_NAME}</p>
-            <p className="text-balance text-xs text-slate-500">{APP_TAGLINE}</p>
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-lg font-semibold sm:text-base">
+              <img src="/favicon.svg" alt="" className="size-7 sm:hidden" />
+              {APP_NAME}
+            </p>
+            <p
+              className={`text-balance text-xs text-slate-500 ${signedIn ? 'hidden sm:block' : ''}`}
+            >
+              {APP_TAGLINE}
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <NavBar />
-            <AccountStatus />
-          </div>
+          {/* Reset the mobile menu on navigation, including a link to the current page. */}
+          {signedIn && <NavBar key={key} user={state.user} />}
         </div>
       </header>
       {/* The key replays the fade-in on each new page. */}

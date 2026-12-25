@@ -1,5 +1,3 @@
-"""Find users and check their passwords."""
-
 from datetime import UTC, datetime
 from functools import cache
 
@@ -13,21 +11,15 @@ from app.services.user_sessions import end_user_sessions
 
 
 def find_by_email(db: Session, email: str, *, for_update: bool = False) -> User | None:
-    """Return the user with this email, ignoring capital letters and outer spaces."""
     statement = select(User).where(User.email == email.strip().lower())
     if for_update:
-        # Serialise sign-ins and password changes, refreshing any cached user.
+        # Refresh cached credentials after waiting for a concurrent password change.
         statement = statement.with_for_update().execution_options(populate_existing=True)
     return db.scalar(statement)
 
 
 def check_credentials(user: User | None, password: str) -> User | None:
-    """Return the user if the password is right and the account is active.
-
-    Uses no database. Pass None when no user has the email that was entered.
-    """
-    # The password is checked even when there is no user, so the time taken
-    # does not show whether an email exists.
+    # Keep the cost of verification similar for unknown addresses.
     password_hash = user.password_hash if user else _placeholder_hash()
     password_matches = verify_password(password, password_hash)
 
@@ -44,7 +36,6 @@ def _placeholder_hash() -> str:
 def set_password(
     db: Session, user: User, password: str, *, keep_session_id: str | None = None
 ) -> None:
-    """Commit the password, link invalidation and session changes together."""
     user.password_hash = hash_password(password)
     user.reset_token_hash = None
     user.reset_expires_at = None

@@ -1,5 +1,3 @@
-"""Send PortView account notifications over authenticated, encrypted SMTP."""
-
 import logging
 import smtplib
 import ssl
@@ -11,7 +9,6 @@ logger = logging.getLogger(__name__)
 
 
 def send(settings: MailSettings, recipient: str, subject: str, text: str) -> None:
-    """Run as a background task. SMTP errors can include message or recipient data."""
     try:
         message = EmailMessage()
         message["From"] = settings.sender
@@ -28,7 +25,8 @@ def send(settings: MailSettings, recipient: str, subject: str, text: str) -> Non
                 client.starttls(context=context)
             client.login(settings.username, settings.password)
             client.send_message(message, to_addrs=[recipient])
-    except (OSError, ValueError, smtplib.SMTPException) as error:
+    except (OSError, ValueError) as error:
+        # SMTP errors can include recipients or message content.
         logger.error("Account email delivery failed (%s)", type(error).__name__)
 
 

@@ -1,5 +1,3 @@
-"""Issue and consume short-lived, single-use password reset links."""
-
 import hashlib
 import logging
 import secrets
@@ -25,7 +23,6 @@ def _digest(token: str) -> str:
 
 
 def issue_link(db: Session, email: str, now: datetime) -> tuple[str, str] | None:
-    """Store only a digest and return the registered address and the secret for delivery."""
     user = users.find_by_email(db, email, for_update=True)
     if user is None or not user.is_active or users.password_is_locked(user):
         return None
@@ -40,7 +37,7 @@ def issue_link(db: Session, email: str, now: datetime) -> tuple[str, str] | None
 
 
 def send_link(settings: MailSettings, email: str) -> None:
-    """Look up the account after the public response, using a separate transaction."""
+    # Defer the account lookup until after the public response.
     try:
         with SessionLocal() as db:
             link = issue_link(db, email, datetime.now(UTC))
@@ -50,7 +47,7 @@ def send_link(settings: MailSettings, email: str) -> None:
     if link is None:
         return
     recipient, token = link
-    # Fragments stay in the browser, out of HTTP access logs and referrer headers.
+    # A URL fragment keeps the token out of HTTP logs.
     url = f"{settings.origin}/reset-password#token={token}"
     recovery_mail.send(
         settings,
@@ -63,7 +60,7 @@ def send_link(settings: MailSettings, email: str) -> None:
 
 
 def reset_password(db: Session, token: str, password: str) -> str | None:
-    """Lock the matching row until the password, token and sessions are updated."""
+    # Lock until commit so concurrent requests cannot reuse the link.
     user = db.scalar(
         select(User)
         .where(User.reset_token_hash == _digest(token))

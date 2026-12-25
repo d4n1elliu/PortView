@@ -1,5 +1,3 @@
-"""Exercise recovery with PostgreSQL and an in-memory outbox."""
-
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256

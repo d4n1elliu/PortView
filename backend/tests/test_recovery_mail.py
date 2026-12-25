@@ -1,5 +1,3 @@
-"""Verify the SMTP transport without connecting to a mail provider."""
-
 from unittest.mock import patch
 
 import pytest

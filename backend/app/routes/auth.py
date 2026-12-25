@@ -1,5 +1,3 @@
-"""Endpoints for signing in and out."""
-
 from datetime import UTC, datetime, timedelta
 from math import ceil
 
@@ -26,8 +24,6 @@ from app.services.tokens import create_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# How the session cookie is set and cleared. httponly keeps page scripts from
-# reading it, and samesite stops other sites from sending it with a request.
 COOKIE_SETTINGS = {"httponly": True, "secure": COOKIE_SECURE, "samesite": "lax", "path": "/"}
 
 _login_limiter = LoginLimiter()
@@ -36,7 +32,6 @@ _email_limiter = LoginLimiter(max_failures=3, window=timedelta(hours=1))
 
 
 def get_login_limiter() -> LoginLimiter:
-    """Give the login endpoint the one limiter the app shares. Use with Depends()."""
     return _login_limiter
 
 
@@ -60,7 +55,7 @@ def login(
     user = users_service.check_credentials(found, credentials.password)
     if user is None:
         limiter.record_failure(address, now)
-        # One message for every failure, so it does not show which emails exist.
+        # Keep unknown and incorrect credentials indistinguishable.
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password.")
 
     session = user_sessions_service.start_session(db, user, now)
@@ -107,7 +102,7 @@ def change_password(
 
 
 def _limit_recovery(request: Request) -> None:
-    # Separate the request and confirmation budgets from each other and sign-in.
+    # Link requests must not exhaust the reset limit.
     key = f"{request.url.path}:{_client_address(request)}"
     wait = _recovery_limiter.acquire(key, datetime.now(UTC))
     if wait is not None:
@@ -177,11 +172,7 @@ def _too_many_failures(wait: timedelta) -> HTTPException:
 
 
 def _client_address(request: Request) -> str:
-    """Return the visitor's address, for counting failed sign-ins.
-
-    In production the request arrives through Caddy, which puts the visitor's
-    address in X-Forwarded-For. Without that header it is a direct connection.
-    """
+    # Caddy appends the client address to the forwarded chain.
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
         return forwarded.split(",")[-1].strip()

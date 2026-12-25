@@ -1,5 +1,3 @@
-"""Request and response shapes for signing in."""
-
 from pydantic import BaseModel, Field
 
 from app.models import User

@@ -1,5 +1,3 @@
-"""Test setup. pytest runs this file before it collects any tests."""
-
 import os
 from pathlib import Path
 
@@ -10,7 +8,6 @@ TEST_DATABASE_VARIABLE = "TEST_DATABASE_URL"
 
 
 def _test_database_url() -> str:
-    """Return TEST_DATABASE_URL from the shell or backend/.env, or "" when it is unset."""
     env_file = dotenv_values(Path(__file__).resolve().parent.parent / ".env")
     return (
         os.environ.get(TEST_DATABASE_VARIABLE) or env_file.get(TEST_DATABASE_VARIABLE) or ""
@@ -23,11 +20,9 @@ if os.environ[TEST_DATABASE_VARIABLE]:
 elif not os.environ.get("DATABASE_URL", "").strip():
     os.environ["DATABASE_URL"] = "postgresql://test:test@localhost:5432/test"
 
-# A made-up secret for signing tokens, so the tests never use a real one.
 os.environ["JWT_SECRET"] = "test-secret-that-is-long-enough-for-hs256"
 
-# Every optional setting is emptied, so the tests use the defaults whatever is
-# in the developer's own .env file, and never hold a real API key.
+# Prevent tests from using local API keys or mail credentials.
 OPTIONAL_SETTINGS = (
     "AI_ENABLED",
     "AI_CHAT_MODEL",
@@ -62,8 +57,6 @@ os.environ.update(dict.fromkeys(OPTIONAL_SETTINGS, ""))
 
 
 class FakeSession:
-    """Stands in for the database session. Returns the rows that match the query."""
-
     def __init__(self, trades=(), prices=(), users=()):
         self.trades = trades
         self.prices = prices
@@ -107,10 +100,6 @@ class FakeSession:
 
 
 def _client(session: FakeSession, signed_in_as=None):
-    """Make a test client that uses the given session instead of a database.
-
-    Give a user to skip signing in: every request is then made as that user.
-    """
     # Imported here because the app needs DATABASE_URL, which is set above.
     from fastapi.testclient import TestClient
 
@@ -182,7 +171,6 @@ def _restore_app():
 
 @pytest.fixture
 def client_with_session(_restore_app):
-    """Make a test client that uses the given session, such as one on a real database."""
     return _client
 
 

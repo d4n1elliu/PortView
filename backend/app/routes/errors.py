@@ -1,8 +1,3 @@
-"""Turns import errors raised by services into HTTP responses.
-
-Registered once in main.py, so every import endpoint answers the same way.
-"""
-
 from fastapi import FastAPI, Request, status
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
@@ -11,7 +6,6 @@ from fastapi.responses import JSONResponse
 from app.schemas.common import ImportRejected, ImportRowError
 from app.services.csv_parsing import ImportDuplicateError, ImportFileError, ImportRowsError
 
-# Describes the error responses in the API docs. Pass to a route's "responses".
 IMPORT_ERROR_RESPONSES = {
     400: {"description": "The file is not a readable CSV for this import."},
     409: {"description": "The same file was imported before."},
@@ -45,7 +39,7 @@ def _rows_error(request: Request, error: ImportRowsError) -> JSONResponse:
 
 
 async def _invalid_request(request: Request, error: RequestValidationError):
-    # FastAPI normally echoes rejected input. Never echo passwords or recovery tokens.
+    # FastAPI validation errors can echo passwords and reset tokens.
     if request.url.path.startswith("/auth/"):
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

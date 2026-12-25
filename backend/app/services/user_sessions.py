@@ -1,5 +1,3 @@
-"""Start, find and end the sessions that keep users signed in."""
-
 from datetime import datetime, timedelta
 from uuid import uuid4
 
@@ -36,7 +34,7 @@ def end_session(db: Session, session: UserSession, now: datetime) -> None:
 
 
 def end_user_sessions(db: Session, user_id: int, now: datetime, keep_id: str | None = None) -> None:
-    """Revoke sessions in the same transaction as a password update."""
+    """The caller commits revocation with the password change."""
     statement = update(UserSession).where(
         UserSession.user_id == user_id, UserSession.ended_at.is_(None)
     )

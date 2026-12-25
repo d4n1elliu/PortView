@@ -1,5 +1,3 @@
-// Tests for building a conversation from the events an answer streams.
-
 import { describe, expect, it } from 'vitest'
 
 import type { ChatMessage } from '../api/types'

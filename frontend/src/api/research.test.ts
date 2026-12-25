@@ -1,5 +1,3 @@
-// Tests for the research API calls.
-
 import { describe, expect, it, vi } from 'vitest'
 
 import { getResearchDocument, uploadResearchDocument } from './research'

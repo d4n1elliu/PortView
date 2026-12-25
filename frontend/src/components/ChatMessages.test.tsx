@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// Tests for ChatMessages and the tools shown with an answer.
 
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'

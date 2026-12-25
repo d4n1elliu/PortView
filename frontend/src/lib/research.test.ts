@@ -1,5 +1,3 @@
-// Tests for the research library filters and the rules of a research upload.
-
 import { describe, expect, it } from 'vitest'
 
 import type { ResearchDocument } from '../api/types'

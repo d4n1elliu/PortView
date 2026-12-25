@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// Tests for useDeleteConfirmation.
 
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'

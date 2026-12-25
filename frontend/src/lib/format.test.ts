@@ -1,5 +1,3 @@
-// Tests for the date, money, number and text formats.
-
 import { describe, expect, it } from 'vitest'
 
 import {

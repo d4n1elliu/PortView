@@ -1,5 +1,3 @@
-// Tests for the rules a new password must meet.
-
 import { describe, expect, it } from 'vitest'
 
 import { newPasswordProblem } from './passwords'

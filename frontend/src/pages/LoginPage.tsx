@@ -23,12 +23,10 @@ function LoginPage() {
   const cameFrom = returnPage(useLocation().state)
   const locked = signIn.lockSecondsLeft > 0
 
-  // A successful sign in changes the state, which sends the user on from here,
-  // back to the page they first asked for.
   if (state.status === 'signedIn') return <Navigate to={cameFrom?.path ?? HOME} replace />
 
   async function handleSubmit(event: FormEvent) {
-    event.preventDefault() // Stop the browser reloading the page.
+    event.preventDefault()
     const signedIn = await signIn.attempt(email, password)
     if (signedIn === false) {
       setPassword('')

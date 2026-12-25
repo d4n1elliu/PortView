@@ -100,12 +100,11 @@ export function ResetPasswordPage() {
   const [token, setToken] = useState(() => tokenFrom(hash))
 
   useEffect(() => {
-    // Remove the secret from browser history without consuming it.
+    // Keep the token out of browser history.
     if (hash) void navigate(ROUTES.resetPassword, { replace: true })
   }, [hash, navigate])
 
-  // Unmount any previous form until the new link has been removed from the URL.
-  // Browsers can reuse the same history key when only the fragment changes.
+  // Remount the form when another link opens in the same tab.
   if (hash) {
     const next = tokenFrom(hash)
     if (token !== next) setToken(next)

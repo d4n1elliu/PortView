@@ -1,5 +1,3 @@
-// The address of each page, so links and routes use the same values.
-
 import { chunkAnchor } from './lib/research'
 
 export const ROUTES = {
@@ -22,7 +20,7 @@ interface Page {
   needsAi?: boolean
 }
 
-export const PAGES: Page[] = [
+const PAGES: Page[] = [
   { path: ROUTES.dashboard, label: 'Dashboard' },
   { path: ROUTES.holdings, label: 'Holdings' },
   { path: ROUTES.trades, label: 'Trades' },
@@ -49,7 +47,7 @@ export interface LoginState {
   from: string
 }
 
-/** Only a page of this app is accepted, so the value can never send someone to another site. */
+/** Restrict sign-in redirects to known pages. */
 export function returnPage(state: unknown) {
   const from = (state as Partial<LoginState> | null)?.from
   return PAGES.find((page) => page.path === from)

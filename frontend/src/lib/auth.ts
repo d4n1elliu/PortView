@@ -8,9 +8,8 @@ export type AuthState =
   | { status: 'signedOut'; reason?: 'expired' | 'choseTo' }
   | { status: 'signedIn'; user: User }
 
-export interface Auth {
+interface Auth {
   state: AuthState
-  /** Rejects with the API's message when the email or password is wrong. */
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   resetPassword: (token: string, newPassword: string) => Promise<void>

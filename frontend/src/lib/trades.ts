@@ -1,5 +1,3 @@
-// The filters and default order of the trades table.
-
 import type { TradeSide, TradeSortKey } from '../api/types'
 import type { SortBy } from './sorting'
 

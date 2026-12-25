@@ -18,7 +18,6 @@ function PasswordField(props: Omit<TextFieldProps, 'type' | 'trailing' | 'autoFo
       type={visible ? 'text' : 'password'}
       trailing={
         <button
-          // Not a submit button, so clicking it does not send the form.
           type="button"
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}

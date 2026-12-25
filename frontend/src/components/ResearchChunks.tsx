@@ -1,5 +1,3 @@
-// The text of a research document as numbered chunks. One chunk can be highlighted and scrolled to.
-
 import { useEffect, useRef } from 'react'
 
 import type { ResearchChunk } from '../api/types'

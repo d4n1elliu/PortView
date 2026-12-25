@@ -1,5 +1,3 @@
-// The research an answer drew on, each linking to the exact chunk it came from.
-
 import { Link } from 'react-router'
 
 import type { ChatSource } from '../api/types'

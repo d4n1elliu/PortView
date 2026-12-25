@@ -1,5 +1,3 @@
-// Asks the user to confirm deleting a conversation, since it cannot be undone.
-
 import { useEffect, useRef } from 'react'
 
 import Button from './Button'

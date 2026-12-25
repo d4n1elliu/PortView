@@ -1,5 +1,3 @@
-// The closing price of one security over time, with its trades marked.
-
 import { useCallback, useMemo } from 'react'
 
 import type { SecurityPrice, Trade } from '../api/types'

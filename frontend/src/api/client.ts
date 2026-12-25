@@ -1,6 +1,3 @@
-// The only file that calls fetch. Everything else uses the typed functions
-// in this folder.
-
 import { API_URL } from '../config'
 
 /** Thrown when the API cannot be reached or answers with an error status. */
@@ -58,7 +55,6 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
   return response
 }
 
-/** Send a request to the API and return the parsed JSON response. */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await send(path, init)
   return (await response.json().catch(() => null)) as T
@@ -105,17 +101,14 @@ export function postForm<T>(path: string, fields: Record<string, string | File>)
   return request<T>(path, { method: 'POST', body: form })
 }
 
-/** Upload one file as a form field named "file". */
 export function uploadFile<T>(path: string, file: File): Promise<T> {
   return postForm<T>(path, { file })
 }
 
-/** True for the error thrown when a request is cancelled. */
 export function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError'
 }
 
-/** The message to show a user for any thrown error. */
 export function messageFrom(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback
 }

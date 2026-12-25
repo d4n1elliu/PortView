@@ -5,7 +5,6 @@ import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
 import { useAuth } from '../lib/auth'
 import NavBar from './NavBar'
 
-/** The header and the page content share one width, so they line up. */
 const PAGE_WIDTH = 'mx-auto max-w-7xl'
 
 interface PageLayoutProps {
@@ -13,7 +12,6 @@ interface PageLayoutProps {
   children: ReactNode
 }
 
-/** The frame every page shares: app name, navigation, width and page heading. */
 function PageLayout({ title, children }: PageLayoutProps) {
   const { pathname, key } = useLocation()
   const { state } = useAuth()

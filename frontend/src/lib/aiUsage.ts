@@ -1,5 +1,3 @@
-// Describes how much of the AI allowance has been used.
-
 import type { AiUsage } from '../api/types'
 import type { Detail } from '../components/DetailsList'
 import { formatQuantity } from './format'

@@ -1,5 +1,3 @@
-// What a list is sorted by, and how a click on a column changes it.
-
 export type SortDirection = 'ascending' | 'descending'
 
 export interface SortBy<Key> {

@@ -1,7 +1,6 @@
 import { FOCUS_OUTLINE, TEXT_INPUT } from '../lib/styles'
 
 interface SearchInputProps {
-  /** Describes the box for screen readers. */
   label: string
   value: string
   placeholder?: string

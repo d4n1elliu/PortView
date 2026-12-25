@@ -1,5 +1,3 @@
-// The page for the signed-in user: who they are, and a form to change their password.
-
 import AiUsageCard from '../components/AiUsageCard'
 import Card from '../components/Card'
 import ChangePasswordForm from '../components/ChangePasswordForm'

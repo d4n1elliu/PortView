@@ -1,5 +1,3 @@
-// The API calls for conversations with the assistant, including the answer as it streams.
-
 import { readEvents } from '../lib/chat'
 import { request, requestStream } from './client'
 import type { ChatEvent, Conversation, ConversationDetail } from './types'

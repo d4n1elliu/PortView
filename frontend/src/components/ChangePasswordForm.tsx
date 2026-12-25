@@ -1,5 +1,3 @@
-// A form that changes the signed-in user's password.
-
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 

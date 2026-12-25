@@ -1,5 +1,3 @@
-// The API calls for the AI features.
-
 import { request } from './client'
 import type { AiUsage } from './types'
 

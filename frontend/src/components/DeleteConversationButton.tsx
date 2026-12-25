@@ -1,5 +1,3 @@
-// The trash icon button that starts deleting a conversation.
-
 import type { Ref } from 'react'
 
 import { COLOUR_TRANSITION } from '../lib/styles'

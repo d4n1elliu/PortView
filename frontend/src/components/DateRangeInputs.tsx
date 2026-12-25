@@ -1,5 +1,3 @@
-// A From and a To date picker. Neither lets a date be picked past the other.
-
 import DateInput from './DateInput'
 
 interface DateRangeInputsProps {

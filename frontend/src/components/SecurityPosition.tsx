@@ -1,5 +1,3 @@
-// The position in one security, as a row of tiles.
-
 import type { ReactNode } from 'react'
 
 import type { Holding } from '../api/types'

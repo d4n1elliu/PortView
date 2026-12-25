@@ -1,5 +1,3 @@
-// The page for one security: its position, price chart and trades.
-
 import { useCallback, useState } from 'react'
 import { useParams } from 'react-router'
 

@@ -1,5 +1,3 @@
-// The filters of the research library, and the rules a research upload must meet.
-
 import type { ResearchDocument } from '../api/types'
 import { RESEARCH_FILE_TYPES, RESEARCH_MAX_FILE_BYTES } from '../config'
 

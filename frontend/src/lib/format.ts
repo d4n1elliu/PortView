@@ -1,11 +1,8 @@
-// Shared helpers so every screen shows dates, money and counts the same way.
-
 import { DEFAULT_CURRENCY, LOCALE } from '../config'
 import { parseDate } from './dates'
 
 export const UNIT_PRICE_DECIMALS = 4
 
-/** Shown in place of a value that is missing. */
 export const NO_VALUE = '—'
 
 const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
@@ -111,7 +108,6 @@ export function formatTimer(seconds: number): string {
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-/** Pick the singular or plural word for a count: "1 trade", "2 trades". */
 export function formatCount(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`
 }

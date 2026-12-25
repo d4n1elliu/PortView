@@ -1,5 +1,4 @@
-// Shapes of the JSON the API returns. They mirror backend/app/schemas, so
-// change both together.
+// Keep these types in sync with backend/app/schemas.
 
 /** One page of a list. */
 export interface Page<T> {

@@ -1,5 +1,3 @@
-// The messages of a conversation: the user's on the right, the assistant's on the left with its tools.
-
 import type { ChatMessage } from '../api/types'
 import { citedSources } from '../lib/chat'
 import AnswerSources from './AnswerSources'

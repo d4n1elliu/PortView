@@ -1,5 +1,3 @@
-// Holds one conversation with the assistant, and fills in each answer as it streams.
-
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { getConversation, streamChat } from '../api/chat'

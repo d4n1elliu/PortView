@@ -1,5 +1,3 @@
-// Helpers for date-only values such as "2026-03-16".
-
 const SATURDAY = 6
 const SUNDAY = 0
 

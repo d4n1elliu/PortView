@@ -1,5 +1,3 @@
-// One research document: its details, then its text as chunks.
-
 import type { ResearchDocumentDetail } from '../api/types'
 import { formatCount, formatDate, formatDateTime } from '../lib/format'
 import { MUTED_TEXT } from '../lib/styles'

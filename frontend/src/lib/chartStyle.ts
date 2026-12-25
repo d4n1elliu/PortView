@@ -1,5 +1,3 @@
-// Colours and text styles shared by every chart, matching the rest of the app.
-
 export const CHART_COLOURS = {
   /** The default colour of a bar or line, and of a gain. */
   primary: '#2a78d6',

@@ -1,5 +1,3 @@
-// The rules a new password must meet before it is sent to the API.
-
 import { MIN_PASSWORD_LENGTH } from '../config'
 
 export function newPasswordProblem(newPassword: string, confirmation: string): string | null {

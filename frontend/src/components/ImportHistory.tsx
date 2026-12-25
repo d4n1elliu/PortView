@@ -1,5 +1,3 @@
-// A card listing the latest trade imports.
-
 import type { ImportBatch, Page } from '../api/types'
 import type { QueryState } from '../hooks/useApiQuery'
 import { formatCount, formatDateTime } from '../lib/format'

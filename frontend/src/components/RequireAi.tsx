@@ -1,5 +1,3 @@
-// Lets the AI pages through only when the AI features are on.
-
 import { Navigate, Outlet } from 'react-router'
 
 import { useAuth } from '../lib/auth'

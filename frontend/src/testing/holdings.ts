@@ -1,5 +1,3 @@
-// Builders for the holdings used in tests.
-
 import type { Holding } from '../api/types'
 
 export function makeHolding(fields: Partial<Holding> = {}): Holding {

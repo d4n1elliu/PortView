@@ -6,7 +6,9 @@ order to run.
 """
 
 import os
+from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -122,3 +124,40 @@ COOKIE_SECURE = cookie_secure(CORS_ORIGINS)
 # Page sizes for endpoints that return lists.
 DEFAULT_PAGE_SIZE = _optional_int("DEFAULT_PAGE_SIZE", 50)
 MAX_PAGE_SIZE = _optional_int("MAX_PAGE_SIZE", 500)
+
+
+@dataclass(frozen=True)
+class MailSettings:
+    host: str
+    port: int
+    username: str
+    password: str = field(repr=False)
+    sender: str
+    origin: str
+
+
+def recovery_mail() -> MailSettings | None:
+    """Disable recovery when mail or the trusted frontend origin is not configured."""
+    host = os.getenv("SMTP_HOST", "").strip()
+    username = os.getenv("SMTP_USERNAME", "").strip()
+    password = os.getenv("SMTP_PASSWORD", "")
+    sender = os.getenv("SMTP_FROM", "").strip()
+    if not (host and username and password and sender and CORS_ORIGINS):
+        return None
+
+    # Never use a request header to build a link sent by email.
+    origin = CORS_ORIGINS[0].rstrip("/")
+    try:
+        url = urlsplit(origin)
+        port = _optional_int("SMTP_PORT", 587)
+        if not url.hostname or url.username or url.path or url.query or url.fragment:
+            return None
+        if url.scheme != "https" and not (
+            url.scheme == "http" and url.hostname in {"localhost", "127.0.0.1", "::1"}
+        ):
+            return None
+    except ValueError:
+        return None
+    if not 1 <= port <= 65535:
+        return None
+    return MailSettings(host, port, username, password, sender, origin)

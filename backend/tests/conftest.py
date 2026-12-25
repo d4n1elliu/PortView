@@ -52,6 +52,11 @@ OPTIONAL_SETTINGS = (
     "PASSWORD_LOCKED_EMAILS",
     "RESEARCH_MAX_FILE_BYTES",
     "SESSION_MINUTES",
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USERNAME",
+    "SMTP_PASSWORD",
+    "SMTP_FROM",
 )
 os.environ.update(dict.fromkeys(OPTIONAL_SETTINGS, ""))
 

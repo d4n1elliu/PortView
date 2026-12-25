@@ -9,6 +9,14 @@ export async function logout(): Promise<void> {
   await postJson('/auth/logout')
 }
 
+export async function requestPasswordReset(email: string): Promise<void> {
+  await postJson('/auth/forgot-password', { email })
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  await postJson('/auth/reset-password', { token, new_password: newPassword })
+}
+
 export async function getCurrentUser(signal?: AbortSignal): Promise<User | null> {
   try {
     return await request<User>('/auth/me', { signal })

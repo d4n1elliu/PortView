@@ -10,6 +10,7 @@ import AssistantPage from './pages/AssistantPage'
 import DashboardPage from './pages/DashboardPage'
 import HoldingsPage from './pages/HoldingsPage'
 import LoginPage from './pages/LoginPage'
+import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecovery'
 import ResearchDocumentPage from './pages/ResearchDocumentPage'
 import ResearchPage from './pages/ResearchPage'
 import SecurityPage from './pages/SecurityPage'
@@ -23,6 +24,8 @@ function App() {
         <SessionGate>
           <Routes>
             <Route path={ROUTES.login} element={<LoginPage />} />
+            <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
+            <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
             <Route element={<RequireAuth />}>
               <Route path={ROUTES.dashboard} element={<DashboardPage />} />
               <Route path={ROUTES.holdings} element={<HoldingsPage />} />

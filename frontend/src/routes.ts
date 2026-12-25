@@ -6,10 +6,12 @@ export const ROUTES = {
   account: '/account',
   assistant: '/assistant',
   dashboard: '/dashboard',
+  forgotPassword: '/forgot-password',
   holdings: '/holdings',
   login: '/login',
   research: '/research',
   researchDocument: '/research/:id',
+  resetPassword: '/reset-password',
   security: '/securities/:ticker',
   trades: '/trades',
 } as const

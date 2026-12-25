@@ -1,5 +1,3 @@
-"""Research models: an uploaded document, and the embedded chunks its text was split into."""
-
 from __future__ import annotations
 
 from datetime import date

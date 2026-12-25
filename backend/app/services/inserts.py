@@ -1,5 +1,3 @@
-"""Insert rows without failing on the ones that already exist."""
-
 from collections.abc import Sequence
 from typing import Any
 

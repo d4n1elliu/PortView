@@ -1,5 +1,3 @@
-"""Hash passwords and check them. Uses no database."""
-
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 

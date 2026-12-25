@@ -1,5 +1,3 @@
-"""Records each user's AI requests and tokens, and works out how much of their allowance is left."""
-
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 

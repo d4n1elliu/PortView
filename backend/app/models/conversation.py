@@ -1,5 +1,3 @@
-"""Conversation model: one conversation a user has had with the assistant."""
-
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, String, func

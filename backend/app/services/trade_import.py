@@ -1,5 +1,3 @@
-"""Import a CSV file of trades into the database."""
-
 import hashlib
 from zoneinfo import ZoneInfo
 

@@ -1,9 +1,3 @@
-"""FastAPI application entry point.
-
-Run from the backend/ directory with:
-    uvicorn app.main:app --reload
-"""
-
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -42,8 +36,6 @@ async def prepare_ai(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="PortView API", lifespan=prepare_ai)
 
-# CORS: browsers block a web page from calling an API on a different address
-# unless the API lists that address as allowed.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
@@ -54,18 +46,12 @@ app.add_middleware(
     expose_headers=["Retry-After"],
 )
 
-# Requests that only read data. A browser sends them from any site.
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
 @app.middleware("http")
 async def reject_cross_site_changes(request: Request, call_next):
-    """Refuse a request that changes data if it comes from a site that is not allowed.
-
-    A browser names the site a request came from in the Origin header. This
-    stops another site from using a visitor's session. A request with no
-    Origin is not from a browser page, so it has no session to misuse.
-    """
+    # Reject cross-site writes that could use the session cookie.
     origin = request.headers.get("origin")
     if request.method not in SAFE_METHODS and origin and origin not in CORS_ORIGINS:
         return JSONResponse(
@@ -79,9 +65,7 @@ app.middleware("http")(log_request)
 
 register_error_handlers(app)
 
-# Each router holds the endpoints for one area of the API.
 app.include_router(auth.router)
-# Every endpoint in these routers needs a signed-in user.
 for router in (
     ai.router,
     holdings.router,
@@ -105,8 +89,7 @@ def health_db(db: Session = Depends(get_db)) -> dict[str, str]:
     try:
         db.execute(text("SELECT 1"))
     except SQLAlchemyError as error:
-        # The full error message can contain the database host name, so only
-        # the error type is logged and the caller gets a generic message.
+        # Database errors can contain the host name.
         logger.error("Database health check failed: %s", type(error).__name__)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

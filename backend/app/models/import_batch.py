@@ -1,5 +1,3 @@
-"""ImportBatch model: one uploaded file of trades, and who imported it."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

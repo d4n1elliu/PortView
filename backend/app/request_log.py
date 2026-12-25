@@ -1,5 +1,3 @@
-"""Logs one line for each request: its method, path, status and how long it took."""
-
 import logging
 import time
 

@@ -1,5 +1,3 @@
-"""Endpoints for trades."""
-
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status

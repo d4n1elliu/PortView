@@ -1,5 +1,3 @@
-"""The rules for one row of a trades CSV. Uses no database."""
-
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal

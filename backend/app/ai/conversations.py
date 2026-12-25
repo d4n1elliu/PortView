@@ -1,5 +1,3 @@
-"""Starts, lists, finds and deletes the conversations each user has with the assistant."""
-
 from __future__ import annotations
 
 from datetime import datetime

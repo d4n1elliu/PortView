@@ -1,5 +1,3 @@
-"""Work out what a position is worth at a given price. Uses no database."""
-
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date

@@ -1,5 +1,3 @@
-"""Queries for reading trades."""
-
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum

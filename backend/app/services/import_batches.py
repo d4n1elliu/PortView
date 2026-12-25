@@ -1,5 +1,3 @@
-"""Queries for reading past imports."""
-
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 

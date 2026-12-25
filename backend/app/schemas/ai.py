@@ -1,5 +1,3 @@
-"""Request and response shapes for the AI features."""
-
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field

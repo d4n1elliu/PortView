@@ -1,5 +1,3 @@
-"""A reranking model that runs on this machine, so reordering search results costs nothing."""
-
 from fastembed.rerank import cross_encoder
 
 

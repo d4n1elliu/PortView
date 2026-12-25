@@ -1,5 +1,3 @@
-"""What each role is allowed to do, beyond viewing. Uses no database."""
-
 from enum import StrEnum
 
 from app.models import Role

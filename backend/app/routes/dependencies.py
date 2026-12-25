@@ -1,5 +1,3 @@
-"""Reusable request handling for routes: paging, CSV uploads and the signed-in user."""
-
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum

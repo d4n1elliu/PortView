@@ -4,6 +4,8 @@ Registered once in main.py, so every import endpoint answers the same way.
 """
 
 from fastapi import FastAPI, Request, status
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.schemas.common import ImportRejected, ImportRowError
@@ -42,7 +44,18 @@ def _rows_error(request: Request, error: ImportRowsError) -> JSONResponse:
     )
 
 
+async def _invalid_request(request: Request, error: RequestValidationError):
+    # FastAPI normally echoes rejected input. Never echo passwords or recovery tokens.
+    if request.url.path.startswith("/auth/"):
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": "Check the values you entered and try again."},
+        )
+    return await request_validation_exception_handler(request, error)
+
+
 def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(RequestValidationError, _invalid_request)
     app.add_exception_handler(ImportFileError, _file_error)
     app.add_exception_handler(ImportDuplicateError, _duplicate_error)
     app.add_exception_handler(ImportRowsError, _rows_error)

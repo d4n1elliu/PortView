@@ -11,7 +11,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Trades.** Import trades from a CSV file, then filter, sort and export them. An import is all or nothing, and the same file cannot be imported twice.
 - **Holdings.** Positions are calculated from the trades, now or as at any past date. Each security has its own page with its position, price chart and trades.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and its return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
-- **Login and roles.** Every page needs a sign in, and each role can do different things.
+- **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
 - **AI assistant.** Ask questions about the portfolio in plain English. Answers stream in, show which tools were used, and conversations are saved.
 - **Research.** Upload research notes as PDF, Markdown or text. The assistant searches them and cites the passages it uses.
 
@@ -200,12 +200,23 @@ The site runs on a VPS as two Docker containers: Caddy, which serves the React a
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 
+### Enable password recovery
+
+1. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` in `~/portfolio-analytics/.env.prod` on the server. Use a sender verified by your mail provider. Port 587 uses STARTTLS and port 465 uses implicit TLS. Keep credentials out of Git and disable link tracking for reset emails.
+2. Check `SITE_DOMAIN` before deploying. Docker Compose supplies the HTTPS site address as the first `CORS_ORIGINS` entry, which PortView uses for the reset link. For local development, use `backend/.env`, a test SMTP inbox and the local frontend address, normally `http://localhost:5173`.
+3. The deploy workflow applies the migration and starts the backend with the new settings. If you change mail settings later, the next deployment will pick them up. To apply them immediately, export `IMAGE_TAG` with the full commit SHA of the deployed release and run `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build --pull never --force-recreate backend` in the server deployment directory. Without mail settings, sign-in still works and requests for reset links report that recovery is unavailable.
+4. Test **Forgot password?** with an active account whose inbox you control. Accounts listed in `PASSWORD_LOCKED_EMAILS` and inactive accounts cannot reset their passwords. The example demo addresses have no inbox.
+
+The latest link works once for 30 minutes. Wait at least two minutes before requesting another. Changing the password also cancels outstanding links. A successful reset ends all sessions for that user and triggers a confirmation email.
+
+PortView limits requests per address and IP in each backend process. It sends email in the background, so an accepted request does not guarantee delivery. If a message fails, check the backend logs for `Account email delivery failed` and your provider's delivery records.
+
 ## Known limitations
 
 - Prices are daily closing prices for ASX tickers only, and dividends are not counted.
 - Currencies are not converted. The Dashboard shows a warning if positions use more than one.
 - Short selling is unsupported. If a historical sale exceeded the units held at the time, PortView flags the ticker and counts only the units held and their share of the fees when calculating returns.
-- There is no sign-up or password reset. Accounts are created by the seed script.
+- There is no public sign-up. The seed script creates the demo accounts.
 
 ## License
 

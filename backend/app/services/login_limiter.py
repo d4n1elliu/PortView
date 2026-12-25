@@ -28,12 +28,22 @@ class LoginLimiter:
     def retry_after(self, address: str, now: datetime) -> timedelta | None:
         """Return how long the address must wait, or None if it may try now."""
         with self._lock:
-            self._forget_old_failures(now)
-            failures = self._failures.get(address, ())
-            if len(failures) < self.max_failures:
-                return None
-            # The address may try again once its oldest failure is outside the window.
-            return failures[0] + self.window - now
+            return self._wait(address, now)
+
+    def acquire(self, address: str, now: datetime) -> timedelta | None:
+        """Count every accepted recovery request, including simultaneous ones."""
+        with self._lock:
+            wait = self._wait(address, now)
+            if wait is None:
+                self._failures.setdefault(address, deque()).append(now)
+            return wait
+
+    def _wait(self, address: str, now: datetime) -> timedelta | None:
+        self._forget_old_failures(now)
+        failures = self._failures.get(address, ())
+        if len(failures) < self.max_failures:
+            return None
+        return failures[0] + self.window - now
 
     def _forget_old_failures(self, now: datetime) -> None:
         """Drop failures older than the window, so the memory used stays small."""

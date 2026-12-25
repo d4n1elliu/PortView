@@ -1,5 +1,3 @@
-"""Which endpoints need a sign in. No database is used."""
-
 import pytest
 
 from app.models import Role

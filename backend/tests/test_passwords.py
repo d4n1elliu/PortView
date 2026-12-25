@@ -1,5 +1,3 @@
-"""Password hashing. No database is used."""
-
 from app.services.passwords import hash_password, verify_password
 
 PASSWORD = "correct horse battery staple"

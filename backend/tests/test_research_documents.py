@@ -1,5 +1,3 @@
-"""Reading the text of a research file and splitting it into chunks. No database is used."""
-
 import pytest
 
 from app.ai.documents import (

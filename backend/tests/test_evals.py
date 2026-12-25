@@ -1,5 +1,3 @@
-"""Scoring search and answers against the golden questions. No database is used."""
-
 from datetime import date
 from pathlib import Path
 

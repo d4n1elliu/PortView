@@ -1,5 +1,3 @@
-"""Holdings at a past date, with PostgreSQL choosing the trades and prices."""
-
 from datetime import date
 from decimal import Decimal
 

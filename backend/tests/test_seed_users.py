@@ -1,5 +1,3 @@
-"""Building the demo accounts. No database is used."""
-
 import pytest
 
 from app.models import Role

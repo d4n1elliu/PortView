@@ -1,5 +1,3 @@
-"""Limiting failed sign-ins. No database is used."""
-
 from datetime import UTC, datetime, timedelta
 
 from app.services.login_limiter import LoginLimiter

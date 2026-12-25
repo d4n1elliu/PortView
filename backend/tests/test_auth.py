@@ -1,5 +1,3 @@
-"""Signing in and out. No database is used."""
-
 from datetime import UTC, datetime, timedelta
 
 import pytest

@@ -1,5 +1,3 @@
-"""Unit tests for valuing a position. No database is used."""
-
 from datetime import date
 from decimal import Decimal
 

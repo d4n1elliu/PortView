@@ -1,5 +1,3 @@
-"""Unit tests for the price row rules. No database or network is used."""
-
 from datetime import date
 from decimal import Decimal
 

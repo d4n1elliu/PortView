@@ -1,5 +1,3 @@
-"""The trade queries, run against PostgreSQL."""
-
 from datetime import date
 
 from app.models import TradeSide

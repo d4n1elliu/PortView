@@ -1,5 +1,3 @@
-"""The line logged for each request. No database is used."""
-
 import logging
 
 from fastapi.testclient import TestClient

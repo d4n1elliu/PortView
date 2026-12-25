@@ -1,5 +1,3 @@
-"""Refusing requests from other sites that change data. No database is used."""
-
 import pytest
 
 from app.config import CORS_ORIGINS

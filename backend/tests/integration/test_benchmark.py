@@ -1,5 +1,3 @@
-"""The benchmark on the performance endpoint, with PostgreSQL behind it."""
-
 from datetime import date
 
 import pytest

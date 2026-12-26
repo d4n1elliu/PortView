@@ -12,7 +12,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
 - **Cash.** Track deposits, withdrawals and the effect of trades and income. Review running balances by currency and date, including after the last sale.
 - **Money-weighted returns.** See how the timing and size of transfers affect your return and compare it with the time-weighted return including cash.
-- **Income.** Record cash dividends and distributions, filter by ticker or calendar year and see separate totals for each currency.
+- **Income.** Record dividends and distributions, compare monthly income with the previous year and see each holding's yield on cost. Explore income by holding, sector and currency.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
 - **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
 - **Price scenarios.** Compare how the same market, sector and holding price changes would affect the current portfolio and a rebalance preview.
@@ -89,6 +89,10 @@ flowchart LR
 **Corrections, voids and rollbacks.** Operations can select **Correct** or **Void** on any active trade and enter a reason. Voided trades leave active calculations and exports. Their details remain in audit history and imported rows are marked **Voided** in the batch review. Select a filename in **Import history** to roll back the remaining active rows with a reason. Only a full rollback releases the file for reimport. PortView rejects changes that create or increase a shortfall in units or leave a payment without a preceding purchase.
 
 **Cash income.** On Income, enter the net amount received for the whole position in the security's currency. The payment date may fall after a sale. To correct a receipt, void it with a reason and enter the replacement. Total P&L includes realised trading profit, unrealised profit and recorded income. Market value and cost basis exclude cash income. Historical holdings include payments through the selected date.
+
+**Income analytics.** Open **Income → Analytics** and choose a ticker or calendar year. The current year runs through today in the market time zone and compares with the same dates last year. Earlier years compare January through December. **Monthly figures** separates dividends from distributions. If the prior period has no receipts, only the cash change is shown. Each currency has its own totals and shares. Select **Sector** to group the filtered payments by the security's current sector.
+
+**Yield on cost.** For each holding that paid income in the selected period, PortView divides net receipts over the 12 months ending on the report date by the remaining purchase cost, including buy fees. For example, $45 received on a holding that cost $1,000 gives 4.50%. Splits preserve cost. Whole-position payments can arrive after a sale, so PortView keeps them in income but withholds the yield for closed positions, incomplete trade histories and holdings bought or sold during those 12 months. Only recorded, active payments count. Missing receipts can understate the result.
 
 **Cash balances.** On **Cash**, Operations can select **Record transfer** to enter a deposit or withdrawal from a statement. Start with the actual opening deposit on or before the first purchase and enter subsequent transfers in date order. PortView starts from zero in each currency and never infers funding from imported trades. Choose AUD or a currency used by the portfolio. Provide distinct references for separate transfers with identical dates, amounts and directions. All signed-in users can read references, so omit sensitive details.
 

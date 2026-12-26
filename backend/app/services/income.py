@@ -38,6 +38,17 @@ def check_income_history(db: Session, ids: set[int], trades: list[Trade]):
             )
 
 
+def payment_years(db: Session) -> list[int]:
+    paid_year = func.extract("year", IncomePayment.paid_on)
+    years = db.scalars(
+        select(paid_year)
+        .distinct()
+        .where(IncomePayment.voided_at.is_(None))
+        .order_by(paid_year.desc())
+    )
+    return [int(y) for y in years]
+
+
 def list_income(db: Session, ticker: str | None, year: int | None, limit: int, offset: int):
     filters = [IncomePayment.voided_at.is_(None)]
     if ticker:
@@ -71,20 +82,13 @@ def list_income(db: Session, ticker: str | None, year: int | None, limit: int, o
         .order_by(IncomePayment.paid_on.desc(), IncomePayment.id.desc())
     )
     items = [PaymentRead.from_payment(row) for row in db.scalars(query.limit(limit).offset(offset))]
-    paid_year = func.extract("year", IncomePayment.paid_on)
-    years = db.scalars(
-        select(paid_year)
-        .distinct()
-        .where(IncomePayment.voided_at.is_(None))
-        .order_by(paid_year.desc())
-    )
     return IncomePage(
         items=items,
         total=count,
         limit=limit,
         offset=offset,
         totals=list(totals.values()),
-        years=[int(y) for y in years],
+        years=payment_years(db),
     )
 
 

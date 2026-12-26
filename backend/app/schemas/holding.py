@@ -28,6 +28,7 @@ class HoldingRead(BaseModel):
     average_cost: Decimal | None
     cost_basis: Decimal
     realised_pnl: Decimal
+    cash_income: Decimal
     # Units sold that were never held. Zero unless the trades are wrong.
     oversold_quantity: Decimal
     price_status: PriceStatus | None
@@ -53,6 +54,7 @@ class HoldingRead(BaseModel):
             quantity=position.quantity,
             average_cost=round_optional(average_cost, UNIT_COST_PLACES),
             cost_basis=round_decimal(position.cost_basis, CENTS),
+            cash_income=round_decimal(holding.cash_income, CENTS),
             realised_pnl=round_decimal(position.realised_pnl, CENTS),
             oversold_quantity=position.oversold_quantity,
             price_status=holding.price_status,

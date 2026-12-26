@@ -76,7 +76,11 @@ class FakeSession:
         return self.prices if asks_for_prices else self.trades
 
     def execute(self, statement):
-        """Accept any statement, such as the health check's query."""
+        from unittest.mock import Mock
+
+        result = Mock()
+        result.all.return_value = []
+        return result
 
     def scalar(self, statement):
         """Return the user or session whose columns equal the values in the query, such as an email.

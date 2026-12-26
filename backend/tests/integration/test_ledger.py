@@ -136,5 +136,91 @@ def test_ledger_writes_require_operations(db, save, client_with_session, role):
     client = client_with_session(db)
     sign_in(client, role)
     assert upload(client, BUY, preview=True).status_code == 403
+    assert client.get("/income").status_code == 200
+    assert client.post("/income", json=PAYMENT).status_code == 403
+    assert client.post("/income/1/void", json={"reason": "Void"}).status_code == 403
     for path in ("/trades/1/correct", "/trades/imports/1/rollback"):
         assert client.post(path, json={}).status_code == 403
+
+
+PAYMENT = {"ticker": "BHP", "kind": "dividend", "paid_on": "2026-02-06", "amount": "12.50"}
+
+
+def test_cash_income_counts_on_payment_date_even_after_a_sale(operations):
+    client = operations
+    upload(client, BUY, SELL.replace("8,21", "10,21"))
+    assert client.post("/income", json=PAYMENT).status_code == 201
+    assert client.post("/income", json=PAYMENT).status_code == 409
+    assert (
+        client.post(
+            "/income", json={**PAYMENT, "kind": "distribution", "amount": "11.55"}
+        ).status_code
+        == 201
+    )
+    previous = client.get("/holdings?include_closed=true&as_of=2026-02-05").json()[0]
+    current = client.get("/holdings/BHP").json()
+    assert previous["cash_income"] == "0.00"
+    assert current["cash_income"] == "24.05"
+    assert current["realised_pnl"] == previous["realised_pnl"] == "6.50"
+    assert current["quantity"] == "0.000000"
+    assert client.get("/income?year=2025").json()["total"] == 0
+    assert client.get("/income?ticker=CBA").json()["total"] == 0
+    page = client.get("/income?year=2026&ticker=bhp&limit=1").json()
+    assert len(page["items"]) == 1 and page["total"] == 2
+    assert page["totals"] == [
+        {"currency": "AUD", "dividends": "12.50", "distributions": "11.55", "total": "24.05"}
+    ]
+
+
+def test_void_income_before_removing_a_required_purchase(operations):
+    client = operations
+    upload(client, BUY)
+    batch = client.get("/trades/imports").json()["items"][0]
+    trade = client.get("/trades").json()["items"][0]
+    payment = client.post("/income", json=PAYMENT).json()
+    reason = {"reason": "Incorrect ticker"}
+    rollback = f"/trades/imports/{batch['id']}/rollback"
+    assert client.post(rollback, json={**reason, "revision": 1}).status_code == 409
+    assert (
+        client.post(f"/trades/{trade['id']}/correct", json=change(trade, ticker="CBA")).status_code
+        == 409
+    )
+    path = f"/income/{payment['id']}/void"
+    assert client.post(path, json={"reason": " "}).status_code == 422
+    assert client.post(path, json=reason).status_code == 204
+    assert client.post(path, json=reason).status_code == 409
+    assert client.get("/income").json()["total"] == 0
+    assert client.get("/holdings/BHP").json()["cash_income"] == "0.00"
+    events = client.get("/trades/events").json()["items"]
+    assert events[0]["action"] == "void_income"
+    assert events[0]["reason"] == "Incorrect ticker"
+    assert events[0]["before"] == events[1]["after"]
+    assert client.post(rollback, json={**reason, "revision": 1}).status_code == 200
+
+
+def test_payments_require_an_existing_purchase_and_valid_amount(operations):
+    client = operations
+    assert client.post("/income", json=PAYMENT).status_code == 422
+    upload(client, BUY)
+    for values in (
+        {"ticker": "ZZZ"},
+        {"paid_on": "2026-02-01"},
+        {"paid_on": "2999-01-01"},
+        {"amount": "0"},
+        {"amount": "-1"},
+        {"amount": "0.021"},
+        {"kind": "sale"},
+    ):
+        assert client.post("/income", json={**PAYMENT, **values}).status_code == 422
+    assert client.get("/income").json()["total"] == 0
+
+
+def test_income_totals_never_mix_currencies(operations, save):
+    other = make_security("ABC")
+    other.currency = "USD"
+    save(other)
+    upload(operations, BUY, BUY.replace("BHP", "ABC"))
+    for ticker in ("BHP", "ABC"):
+        assert operations.post("/income", json={**PAYMENT, "ticker": ticker}).status_code == 201
+    totals = operations.get("/income").json()["totals"]
+    assert [(t["currency"], t["total"]) for t in totals] == [("AUD", "12.50"), ("USD", "12.50")]

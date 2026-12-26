@@ -231,6 +231,7 @@ def test_endpoint_returns_open_positions(client_with_data):
             "oversold_quantity": "0",
             "last_price": None,
             "price_date": None,
+            "cash_income": "0.00",
             "price_status": "missing",
             "market_value": None,
             "unrealised_pnl": None,

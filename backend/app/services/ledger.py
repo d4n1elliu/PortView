@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import ImportBatch, LedgerEvent, Trade, TradeSide, User
 from app.schemas.ledger import Change, Correction
+from app.services.income import check_income_history
 from app.services.market_time import market_today
 from app.services.securities import security_ids_by_ticker
 from app.services.trade_csv import validate_row
@@ -109,7 +110,9 @@ def correct_trade(db: Session, trade_id: int, change: Correction, user: User):
         price=new.price,
         fees=new.fees,
     )
-    _check_sales(saved, [candidate if row.id == trade.id else row for row in saved])
+    proposed = [candidate if row.id == trade.id else row for row in saved]
+    _check_sales(saved, proposed)
+    check_income_history(db, affected, proposed)
 
     before = _snapshot(trade, trade.security.ticker)
     trade.security_id = candidate.security_id
@@ -146,7 +149,9 @@ def rollback_import(db: Session, batch_id: int, change: Change, user: User):
     ids = {t.security_id for t in rows}
     lock_securities(db, ids)
     saved = list_trades_oldest_first(db, security_ids=ids)
-    _check_sales(saved, [t for t in saved if t.import_batch_id != batch_id])
+    proposed = [t for t in saved if t.import_batch_id != batch_id]
+    _check_sales(saved, proposed)
+    check_income_history(db, ids, proposed)
     batch.rolled_back_at = datetime.now(UTC)
     batch.revision += 1
     db.add(

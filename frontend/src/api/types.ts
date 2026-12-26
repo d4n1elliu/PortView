@@ -186,6 +186,28 @@ export interface Trade {
   created_at: string
 }
 
+export type TradeFields = Pick<
+  Trade,
+  'trade_date' | 'ticker' | 'side' | 'quantity' | 'price' | 'fees'
+>
+
+export interface PreviewRow {
+  trade: TradeFields & { row_number: number }
+  currency: string
+  selected: boolean
+  saved_matches: number
+  repeats_row: number | null
+}
+
+export interface TradePreview {
+  rows: PreviewRow[]
+  buys: number
+  sells: number
+  fees: Record<string, string>
+  review: string
+  errors: ImportRowError[]
+}
+
 export interface ImportBatch {
   id: number
   file_name: string

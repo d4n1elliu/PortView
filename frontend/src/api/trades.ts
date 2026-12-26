@@ -1,7 +1,7 @@
 import type { SortBy } from '../lib/sorting'
 import type { TradeFilters } from '../lib/trades'
-import { request, requestFile, uploadFile } from './client'
-import type { ImportBatch, ImportResult, Page, Trade, TradeSortKey } from './types'
+import { request, requestFile, postForm } from './client'
+import type { ImportBatch, ImportResult, Page, Trade, TradePreview, TradeSortKey } from './types'
 
 /** Columns of the trades CSV, in the order the backend documents them. */
 export const TRADE_CSV_COLUMNS = ['trade_date', 'ticker', 'side', 'quantity', 'price', 'fees']
@@ -44,9 +44,12 @@ export function exportTrades(query: TradeQuery): Promise<Blob> {
   return requestFile(`/trades/export?${tradeQueryString(query)}`)
 }
 
-/** Upload a CSV of trades. Either every row is saved or none are. */
-export function importTrades(file: File): Promise<ImportResult> {
-  return uploadFile<ImportResult>('/trades/import', file)
+export function previewTrades(file: File, keep: number[]) {
+  return postForm<TradePreview>('/trades/import/preview', { file, keep: keep.join(',') })
+}
+
+export function importTrades(file: File, keep: number[], review: string) {
+  return postForm<ImportResult>('/trades/import', { file, keep: keep.join(','), review })
 }
 
 export function listImports(limit: number, signal?: AbortSignal): Promise<Page<ImportBatch>> {

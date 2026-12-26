@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
-import { listIncome, recordPayment, voidPayment } from '../api/income'
-import type { Payment } from '../api/income'
+import { getIncomeAnalytics, listIncome, recordPayment, voidPayment } from '../api/income'
+import type { IncomePage as Payments, IncomeReport, Payment } from '../api/income'
 import { listSecurities } from '../api/securities'
 import type { Security } from '../api/types'
 import Alert from '../components/Alert'
@@ -9,6 +9,7 @@ import Button from '../components/Button'
 import Card from '../components/Card'
 import DataTable from '../components/DataTable'
 import type { Column } from '../components/DataTable'
+import IncomeAnalytics from '../components/IncomeAnalytics'
 import LoadError from '../components/LoadError'
 import LoadState from '../components/LoadState'
 import PageLayout from '../components/PageLayout'
@@ -16,6 +17,7 @@ import Pagination from '../components/Pagination'
 import ReviewDialog from '../components/ReviewDialog'
 import StatTiles from '../components/StatTiles'
 import TickerLink from '../components/TickerLink'
+import ViewSwitch from '../components/ViewSwitch'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useToday } from '../hooks/useToday'
 import { useAuth } from '../lib/auth'
@@ -33,7 +35,7 @@ function NewPayment({
   securities: Security[]
   initial: string
   onClose: () => void
-  onSaved: () => void
+  onSaved: (payment: Payment) => void
 }) {
   const [ticker, setTicker] = useState(initial)
   const currency = securities.find((s) => s.ticker === ticker)?.currency
@@ -45,8 +47,7 @@ function NewPayment({
       onClose={onClose}
       reason={false}
       onSave={async (data) => {
-        await recordPayment(data)
-        onSaved()
+        onSaved(await recordPayment(data))
       }}
     >
       <p className={MUTED_TEXT}>
@@ -121,7 +122,10 @@ const COLUMNS: Column<Payment>[] = [
 ]
 
 export default function IncomePage() {
+  const [view, setView] = useState<'Payments' | 'Analytics'>('Payments')
+  const analytics = view === 'Analytics'
   const [ticker, setTicker] = useState('')
+  const [currency, setCurrency] = useState('')
   const [year, setYear] = useState('')
   const [offset, setOffset] = useState(0)
   const [notice, setNotice] = useState('')
@@ -132,12 +136,17 @@ export default function IncomePage() {
   const securities = useApiQuery(listSecurities)
   const choices = securities.state.status === 'loaded' ? securities.state.data : []
   const load = useCallback(
-    (signal: AbortSignal) => listIncome(ticker, year, offset, signal),
-    [ticker, year, offset],
+    (signal: AbortSignal) =>
+      analytics
+        ? getIncomeAnalytics(ticker, year, signal)
+        : listIncome(ticker, year, offset, signal),
+    [analytics, ticker, year, offset],
   )
-  const { state, reload } = useApiQuery(load)
+  const { state, reload } = useApiQuery<Payments | IncomeReport>(load)
   const years = state.status === 'loaded' ? state.data.years.map(String) : []
   if (year && !years.includes(year)) years.unshift(year)
+  const selectedYear =
+    state.status === 'loaded' && 'as_of' in state.data ? state.data.as_of.slice(0, 4) : year
   const columns = [...COLUMNS]
   if (operations)
     columns.push({
@@ -176,6 +185,17 @@ export default function IncomePage() {
       )}
       {notice && <Alert variant="success">{notice}</Alert>}
       <div className="flex flex-wrap items-end gap-3 text-sm">
+        <ViewSwitch
+          label="Income view"
+          options={['Payments', 'Analytics'] as const}
+          value={view}
+          onChange={(next) => {
+            if (next !== view) {
+              setView(next)
+              setOffset(0)
+            }
+          }}
+        />
         <label>
           Ticker
           <select
@@ -196,13 +216,14 @@ export default function IncomePage() {
           Calendar year
           <select
             className={TEXT_INPUT + ' mt-1 block'}
-            value={year}
+            value={selectedYear}
             onChange={(e) => {
               setYear(e.target.value)
               setOffset(0)
             }}
           >
-            <option value="">All years</option>
+            {!analytics && <option value="">All years</option>}
+            {analytics && !years.length && <option value="">Current year</option>}
             {years.map((y) => (
               <option key={y}>{y}</option>
             ))}
@@ -225,45 +246,59 @@ export default function IncomePage() {
         state={state}
         onRetry={reload}
         loadingText="Loading income…"
-        emptyText={ticker || year ? 'No payments match these filters.' : 'No income recorded yet.'}
-        isEmpty={(data) => data.total === 0}
+        emptyText={
+          analytics
+            ? 'No payments recorded for these dates in either year. Try another year or ticker, or check Payments.'
+            : ticker || year
+              ? 'No payments match these filters.'
+              : 'No income recorded yet.'
+        }
+        isEmpty={(data) => ('currencies' in data ? !data.currencies.length : data.total === 0)}
       >
-        {(data) => (
-          <>
-            {data.totals.map((t) => (
-              <StatTiles
-                key={t.currency}
-                stats={[
-                  {
-                    label: 'Dividends (' + t.currency + ')',
-                    value: formatCurrency(t.dividends, t.currency),
-                  },
-                  {
-                    label: 'Distributions (' + t.currency + ')',
-                    value: formatCurrency(t.distributions, t.currency),
-                  },
-                  {
-                    label: 'Total income (' + t.currency + ')',
-                    value: formatCurrency(t.total, t.currency),
-                  },
-                ]}
-              />
-            ))}
-            <Card
-              title="Payment history"
-              aside={formatCount(data.total, 'payment', 'payments')}
-              padded={false}
-            >
-              <DataTable columns={columns} rows={data.items} getRowKey={(p) => p.id} />
-              <Pagination
-                total={data.total}
-                offset={offset}
-                pageSize={data.limit}
-                onChange={setOffset}
-              />
-            </Card>
-          </>
-        )}
+        {(data) =>
+          'currencies' in data ? (
+            <IncomeAnalytics
+              report={data}
+              preferredCurrency={currency}
+              onCurrencyChange={setCurrency}
+            />
+          ) : (
+            <>
+              {data.totals.map((t) => (
+                <StatTiles
+                  key={t.currency}
+                  stats={[
+                    {
+                      label: 'Dividends (' + t.currency + ')',
+                      value: formatCurrency(t.dividends, t.currency),
+                    },
+                    {
+                      label: 'Distributions (' + t.currency + ')',
+                      value: formatCurrency(t.distributions, t.currency),
+                    },
+                    {
+                      label: 'Total income (' + t.currency + ')',
+                      value: formatCurrency(t.total, t.currency),
+                    },
+                  ]}
+                />
+              ))}
+              <Card
+                title="Payment history"
+                aside={formatCount(data.total, 'payment', 'payments')}
+                padded={false}
+              >
+                <DataTable columns={columns} rows={data.items} getRowKey={(p) => p.id} />
+                <Pagination
+                  total={data.total}
+                  offset={offset}
+                  pageSize={data.limit}
+                  onChange={setOffset}
+                />
+              </Card>
+            </>
+          )
+        }
       </LoadState>
       <p className={MUTED_TEXT}>
         Payment changes are recorded in the{' '}
@@ -277,9 +312,10 @@ export default function IncomePage() {
           initial={ticker}
           securities={choices}
           onClose={() => setAdding(false)}
-          onSaved={() => {
-            setTicker('')
-            setYear('')
+          onSaved={(payment) => {
+            if (!analytics || ticker !== payment.ticker) setTicker('')
+            setCurrency(payment.currency)
+            setYear(analytics ? payment.paid_on.slice(0, 4) : '')
             refresh('Payment recorded.')
           }}
         />

@@ -11,6 +11,7 @@ from app.models import (
     LedgerEvent,
     Security,
     StockSplit,
+    Trade,
     TransferKind,
     User,
 )
@@ -35,7 +36,12 @@ def currencies(db: Session) -> list[str]:
     )
 
 
-def _entries(db: Session, as_of: date) -> tuple[list[CashEntry], set[str]]:
+def _entries(
+    db: Session,
+    as_of: date,
+    trades: list[Trade] | None = None,
+    splits: list[StockSplit] | None = None,
+) -> tuple[list[CashEntry], set[str]]:
     transfers = db.scalars(
         select(CashTransfer)
         .options(joinedload(CashTransfer.recorded_by))
@@ -58,9 +64,14 @@ def _entries(db: Session, as_of: date) -> tuple[list[CashEntry], set[str]]:
 
     positions = {}
     oversold = set()
-    trades = list_trades_oldest_first(db, up_to=as_of)
-    splits = (split for split in active_splits(db) if split.effective_date <= as_of)
-    for event in timeline(trades, splits):
+    if trades is None:
+        trades = list_trades_oldest_first(db, up_to=as_of)
+    if splits is None:
+        splits = active_splits(db)
+    for event in timeline(
+        (t for t in trades if t.trade_date <= as_of),
+        (s for s in splits if s.effective_date <= as_of),
+    ):
         position = positions.get(event.security_id, EMPTY_POSITION)
         if isinstance(event, StockSplit):
             positions[event.security_id] = apply_split(position, event)
@@ -104,8 +115,14 @@ def _entries(db: Session, as_of: date) -> tuple[list[CashEntry], set[str]]:
     return entries, oversold
 
 
-def cash_history(db: Session, as_of: date) -> tuple[list[CashEntry], list[CashBalance]]:
-    entries, oversold = _entries(db, as_of)
+def cash_history(
+    db: Session,
+    as_of: date,
+    *,
+    trades: list[Trade] | None = None,
+    splits: list[StockSplit] | None = None,
+) -> tuple[list[CashEntry], list[CashBalance]]:
+    entries, oversold = _entries(db, as_of, trades, splits)
     balances = {}
     for day, activity in groupby(entries, key=lambda e: e.effective_date):
         changed = set()

@@ -1,3 +1,5 @@
+import hashlib
+import json
 from collections import defaultdict
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -5,15 +7,16 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import ImportBatch, LedgerEvent, StockSplit, Trade, TradeSide, User
-from app.schemas.ledger import Change, Correction
+from app.models import ImportBatch, LedgerEvent, Security, StockSplit, Trade, TradeSide, User
+from app.schemas.common import CENTS, round_decimal
+from app.schemas.ledger import Change, ConfirmTrade, Correction, EntryPreview, TradeInput
 from app.services.income import check_income_history
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MatchingTrade, MissingEntry
 from app.services.market_time import market_today
 from app.services.securities import security_ids_by_ticker
 from app.services.splits import active_splits, split_units, timeline
-from app.services.trade_csv import validate_row
-from app.services.trade_import import lock_securities, trade_key
+from app.services.trade_csv import ValidatedTrade, validate_row
+from app.services.trade_import import lock_securities, trade_key, validate_sales
 from app.services.trades import list_trades_oldest_first
 
 
@@ -82,6 +85,78 @@ def _snapshot(trade: Trade, ticker: str):
     }
 
 
+def _validated(data: TradeInput, tickers: set[str]) -> ValidatedTrade:
+    trade, errors = validate_row(data.model_dump(), 1, tickers, market_today())
+    if trade is None:
+        raise InvalidEntry(" ".join(e.message for e in errors))
+    return trade
+
+
+def review_trade(
+    db: Session, data: TradeInput, *, lock: bool = False
+) -> tuple[EntryPreview, Trade]:
+    query = select(Security).where(Security.ticker == data.ticker.upper())
+    security = db.scalar(query.with_for_update() if lock else query)
+    if security is None:
+        raise InvalidEntry("Choose a known ticker.")
+    new = _validated(data, {security.ticker})
+    ids = {security.id}
+    saved = list_trades_oldest_first(db, security_ids=ids)
+    splits = active_splits(db, ids)
+    errors = validate_sales(saved, [new], splits)
+    if errors:
+        raise InvalidEntry(errors[0].message)
+
+    key = trade_key(new)
+    snapshot = [
+        key,
+        security.id,
+        security.currency,
+        [(t.id, t.revision) for t in saved],
+        [s.id for s in splits],
+    ]
+    gross = new.quantity * new.price
+    cash = (-gross if new.side == TradeSide.BUY else gross) - new.fees
+    preview = EntryPreview(
+        currency=security.currency,
+        gross=round_decimal(gross, CENTS),
+        cash_change=round_decimal(cash, CENTS),
+        saved_matches=sum(trade_key(row) == key for row in saved),
+        review=hashlib.sha256(json.dumps(snapshot, default=str).encode()).hexdigest(),
+    )
+    return preview, Trade(
+        security_id=security.id,
+        trade_date=new.trade_date,
+        side=new.side,
+        quantity=new.quantity,
+        price=new.price,
+        fees=new.fees,
+    )
+
+
+def record_trade(db: Session, data: ConfirmTrade, user: User):
+    preview, trade = review_trade(db, data, lock=True)
+    if preview.review != data.review:
+        raise LedgerConflict("The trade or ledger has changed. Review the trade again.")
+    if preview.saved_matches and not data.allow_match:
+        raise MatchingTrade(
+            "Another trade matches these details. Confirm this is a separate trade."
+        )
+    db.add(trade)
+    db.flush()
+    db.refresh(trade)
+    db.add(
+        LedgerEvent(
+            actor_id=user.id,
+            action="record_trade",
+            entity_id=trade.id,
+            after=_snapshot(trade, trade.security.ticker),
+        )
+    )
+    db.commit()
+    return trade
+
+
 def correct_trade(db: Session, trade_id: int, change: Correction, user: User):
     batch_id = db.scalar(select(Trade.import_batch_id).where(Trade.id == trade_id))
     batch = _lock_batch(db, batch_id) if batch_id else None
@@ -92,9 +167,7 @@ def correct_trade(db: Session, trade_id: int, change: Correction, user: User):
         raise LedgerConflict("This trade has changed. Reload before correcting it.")
 
     ids = security_ids_by_ticker(db)
-    new, errors = validate_row(change.model_dump(), 1, set(ids), market_today())
-    if errors:
-        raise InvalidEntry(" ".join(e.message for e in errors))
+    new = _validated(change, set(ids))
     affected = {trade.security_id, ids[new.ticker]}
     lock_securities(db, affected)
     saved = list_trades_oldest_first(db, security_ids=affected)

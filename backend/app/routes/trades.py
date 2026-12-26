@@ -18,7 +18,7 @@ from app.routes.dependencies import (
 from app.routes.errors import IMPORT_ERROR_RESPONSES
 from app.schemas.common import ImportResult, Page
 from app.schemas.import_batch import ImportBatchRead
-from app.schemas.ledger import Change, Correction, EventRead
+from app.schemas.ledger import Change, ConfirmTrade, Correction, EntryPreview, EventRead, TradeInput
 from app.schemas.trade import TradeRead
 from app.schemas.trade_preview import TradePreview
 from app.services import import_batches as import_batches_service
@@ -67,6 +67,19 @@ def list_trades(
     """List the trades that match the filters. Newest first unless another order is asked for."""
     trades, total = trades_service.list_trades(db, query, limit=page.limit, offset=page.offset)
     return page_of([TradeRead.from_trade(trade) for trade in trades], total, page)
+
+
+@router.post("/preview", response_model=EntryPreview, dependencies=[Depends(operations)])
+def preview_trade(data: TradeInput, db: Session = Depends(get_db)):
+    preview, _ = ledger.review_trade(db, data)
+    return preview
+
+
+@router.post("", response_model=TradeRead, status_code=201)
+def record_trade(
+    data: ConfirmTrade, db: Session = Depends(get_db), user: User = Depends(operations)
+):
+    return TradeRead.from_trade(ledger.record_trade(db, data, user))
 
 
 @router.get(

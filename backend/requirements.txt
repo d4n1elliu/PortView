@@ -70,7 +70,7 @@ SQLAlchemy==2.1.10
 starlette==1.11.2
 tenacity==9.2.1
 tiktoken==0.14.0
-tokenizers==0.23.3
+tokenizers==1.0.0
 tqdm==4.70.2
 truststore==0.10.5
 typing-inspection==0.4.5

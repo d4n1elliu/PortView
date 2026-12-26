@@ -3,7 +3,6 @@
 import json
 from collections.abc import Callable
 from datetime import date
-from typing import Literal
 
 from langchain_core.embeddings import Embeddings
 from langchain_core.tools import BaseTool, tool
@@ -22,6 +21,7 @@ from app.models import TradeSide
 from app.schemas.holding import HoldingRead
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
+from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod
 from app.schemas.security import PriceRead, SecurityRead
 from app.schemas.trade import TradeRead
 from app.services import (
@@ -35,6 +35,7 @@ from app.services import (
 from app.services import trades as trades_service
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
+from app.services.portfolio_risk import list_risk
 from app.services.total_return import list_total_return
 from app.services.trades import TradeQuery
 
@@ -95,7 +96,7 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
         return _latest_rows(points)
 
     @tool
-    def get_portfolio_performance(basis: Literal["price", "total"] = "price") -> str:
+    def get_portfolio_performance(basis: ReturnBasis = "price") -> str:
         """Return the portfolio's time-weighted return and the benchmark's return over each period.
 
         Use total for recorded net dividends and distributions, or price to exclude them.
@@ -112,6 +113,20 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
                 portfolio_performance.list_performance(db)
             )
         return _json({"basis": basis, **performance.model_dump(mode="json", exclude={"growth"})})
+
+    @tool
+    def get_portfolio_risk(basis: ReturnBasis = "price", period: RiskPeriod = "inception") -> str:
+        """Read portfolio and benchmark drawdowns, recovery and annualised volatility.
+
+        State the return basis and period. Drawdowns and volatility are fractions. Durations
+        are calendar days. A missing recovery date for a decline means it is still open.
+        Flag unavailable or sparse data. Only total returns include recorded income.
+        """
+        try:
+            report = list_risk(db, basis, period)
+        except InvalidEntry as error:
+            return _error(str(error))
+        return _json(report.model_dump(mode="json", exclude={"drawdowns"}))
 
     @tool
     def list_trades(
@@ -163,6 +178,7 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
         get_cash_balances,
         get_portfolio_history,
         get_portfolio_performance,
+        get_portfolio_risk,
         list_trades,
         list_securities,
         get_security_prices,

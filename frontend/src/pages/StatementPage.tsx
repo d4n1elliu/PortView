@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { Link } from 'react-router'
 
 import { exportPositions, getStatement } from '../api/statement'
@@ -15,6 +15,8 @@ import { parseDate, toIsoDate } from '../lib/dates'
 import { can } from '../lib/roles'
 import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
+
+const BrokerComparison = lazy(() => import('../components/BrokerComparison'))
 
 function ranges(today: string) {
   const first = parseDate(today.slice(0, 8) + '01')
@@ -39,26 +41,37 @@ function StatementView({
   const [from, setFrom] = useState(report.date_from)
   const [to, setTo] = useState(report.date_to)
   const [currency, setCurrency] = useState(report.currency)
+  const [comparing, setComparing] = useState(false)
   const changed = from !== report.date_from || to !== report.date_to || currency !== report.currency
   const valid = !!from && !!to && from <= to && to <= report.market_date
   return (
     <>
       <div className="space-y-3 print:hidden">
-        <div role="group" aria-label="Statement periods" className="flex flex-wrap gap-2">
-          {ranges(report.market_date).map((range) => (
-            <Button
-              key={range.name}
-              variant="secondary"
-              aria-pressed={range.from === from && range.to === to}
-              className="aria-pressed:border-slate-900 aria-pressed:bg-slate-100"
-              onClick={() => {
-                setFrom(range.from)
-                setTo(range.to)
-              }}
-            >
-              {range.name}
-            </Button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label="Statement periods" className="flex flex-wrap gap-2">
+            {ranges(report.market_date).map((range) => (
+              <Button
+                key={range.name}
+                variant="secondary"
+                aria-pressed={range.from === from && range.to === to}
+                className="aria-pressed:border-slate-900 aria-pressed:bg-slate-100"
+                onClick={() => {
+                  setFrom(range.from)
+                  setTo(range.to)
+                }}
+              >
+                {range.name}
+              </Button>
+            ))}
+          </div>
+          <Button
+            variant="secondary"
+            aria-expanded={comparing && !changed}
+            disabled={changed}
+            onClick={() => setComparing(!comparing)}
+          >
+            {comparing && !changed ? 'Close comparison' : 'Compare with broker'}
+          </Button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <form
@@ -106,6 +119,11 @@ function StatementView({
           )}
         </div>
       </div>
+      {!changed && comparing && (
+        <Suspense fallback={<p className={MUTED_TEXT + ' print:hidden'}>Loading comparison…</p>}>
+          <BrokerComparison report={report} />
+        </Suspense>
+      )}
       {changed ? (
         <p role="status" className={MUTED_TEXT}>
           {valid

@@ -17,6 +17,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecovery'
 import ResearchDocumentPage from './pages/ResearchDocumentPage'
 import ResearchPage from './pages/ResearchPage'
 import SecurityPage from './pages/SecurityPage'
+import StatementPage from './pages/StatementPage'
 import TradesPage from './pages/TradesPage'
 import { ROUTES } from './routes'
 
@@ -31,6 +32,7 @@ function App() {
             <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
             <Route element={<RequireAuth />}>
               <Route path={ROUTES.dashboard} element={<DashboardPage />} />
+              <Route path={ROUTES.statement} element={<StatementPage />} />
               <Route path={ROUTES.holdings} element={<HoldingsPage />} />
               <Route path={ROUTES.allocation} element={<AllocationPage />} />
               <Route path={ROUTES.cash} element={<CashPage />} />

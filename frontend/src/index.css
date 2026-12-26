@@ -15,3 +15,35 @@
     }
   }
 }
+
+@media print {
+  body:has(.statement-page) {
+    background: white;
+  }
+
+  body:has(.statement-page) header {
+    display: none;
+  }
+
+  main:has(.statement-page) {
+    animation: none;
+    padding: 0;
+    max-width: none;
+  }
+
+  .statement-report {
+    border: 0;
+    padding: 0;
+    font-size: 10pt;
+  }
+
+  .statement-report tr,
+  .statement-report dl,
+  .statement-report [role='status'] {
+    break-inside: avoid;
+  }
+
+  .statement-report h3 {
+    break-after: avoid;
+  }
+}

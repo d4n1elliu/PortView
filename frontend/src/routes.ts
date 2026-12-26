@@ -14,6 +14,7 @@ export const ROUTES = {
   researchDocument: '/research/:id',
   resetPassword: '/reset-password',
   security: '/securities/:ticker',
+  statement: '/statement',
   trades: '/trades',
 } as const
 
@@ -54,7 +55,8 @@ export interface LoginState {
 }
 
 /** Restrict sign-in redirects to known pages. */
-export function returnPage(state: unknown) {
+export function returnPage(state: unknown): Page | undefined {
   const from = (state as Partial<LoginState> | null)?.from
+  if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
   return PAGES.find((page) => page.path === from)
 }

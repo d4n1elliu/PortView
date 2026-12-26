@@ -4,6 +4,7 @@ import { ROUTES, pagesFor, researchDocumentPath, returnPage, securityPath } from
 
 describe('returnPage', () => {
   it('accepts a page of this app', () => {
+    expect(returnPage({ from: ROUTES.statement })?.label).toBe('Portfolio statement')
     expect(returnPage({ from: ROUTES.holdings })?.label).toBe('Holdings')
   })
 

@@ -1,11 +1,14 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from app import config
 from app.models import Price, PriceAlertEmail, Role, StockSplit, WatchlistEntry
+from app.services import price_alert_mail
 from app.services.price_provider import DailyClose
 from app.services.price_refresh import refresh_prices
 from factories import closes, make_security, make_user, sign_in
@@ -22,6 +25,17 @@ def mail_enabled(monkeypatch):
     monkeypatch.setenv("SMTP_USERNAME", "mailer")
     monkeypatch.setenv("SMTP_PASSWORD", "test-only")
     monkeypatch.setenv("SMTP_FROM", "alerts@example.com")
+    monkeypatch.setattr(config, "CORS_ORIGINS", ["https://app.example.com"])
+    monkeypatch.setattr(price_alert_mail, "market_today", lambda: START)
+
+
+@pytest.fixture
+def queued(account, db, mail_enabled):
+    client, _, _ = account
+    assert client.put(EMAIL, json={"enabled": True}).status_code == 200
+    target(client, "10", "at_or_below")
+    refresh(db, 0, {0: "9.123456"})
+    return db.scalars(select(PriceAlertEmail)).one()
 
 
 @pytest.fixture
@@ -155,6 +169,112 @@ def test_can_always_turn_off_email(account, mail_enabled, monkeypatch, unavailab
         "available": False,
     }
     assert client.put(EMAIL, json={"enabled": True}).status_code == 403
+
+
+def test_sends_one_email_per_crossing_independent_of_read_state(account, db, queued):
+    client, user, _ = account
+    assert client.post(ALERTS + "/read", json={"ids": [queued.alert_id]}).status_code == 204
+    settings = config.price_alert_mail()
+    now = queued.created_at + timedelta(seconds=1)
+    with patch("smtplib.SMTP") as smtp:
+        send = smtp.return_value.send_message
+        for _ in range(2):
+            price_alert_mail.deliver_next(db, settings, now)
+        send.assert_called_once()
+        message = send.call_args.args[0]
+        assert send.call_args.kwargs["to_addrs"] == [user.email]
+        assert message["To"] == user.email and message["From"] == settings.sender
+        assert "PortView" in message["Subject"] and "BHP" in message["Subject"]
+        for part in ("plain", "html"):
+            content = message.get_body(preferencelist=(part,)).get_content()
+            assert "AUD 9.123456" in content and "at or below AUD 10.00" in content
+            assert "14 Dec 2026" in content
+            assert "https://app.example.com/watchlist/alerts" in content
+            assert "https://app.example.com/account" in content
+        assert queued.status == "sent" and queued.sent_at == now and queued.attempts == 1
+        assert alerts(client)["unread"] == 0
+        refresh(db, 2, {1: "11", 2: "10"})
+        with patch.object(price_alert_mail, "market_today", return_value=START + timedelta(days=2)):
+            price_alert_mail.deliver_next(db, settings, now + timedelta(minutes=1))
+        assert send.call_count == 2
+        assert message["Resend-Idempotency-Key"] != send.call_args.args[0]["Resend-Idempotency-Key"]
+    assert alerts(client)["unread"] == 1
+
+
+@pytest.mark.parametrize("recovered", [True, False])
+def test_retries_are_bounded_and_keep_the_same_delivery_key(db, queued, recovered, caplog):
+    settings = config.price_alert_mail()
+    now = queued.created_at
+    error = OSError("private recipient")
+    with patch("smtplib.SMTP") as smtp:
+        send = smtp.return_value.send_message
+        send.side_effect = [error, error, None if recovered else error]
+        for minutes in (0, 1, 5, 7, 25, 60):
+            price_alert_mail.deliver_next(db, settings, now + timedelta(minutes=minutes))
+            if minutes == 1:
+                assert send.call_count == 1 and queued.status == "pending"
+            if minutes == 7:
+                assert send.call_count == 2
+        assert send.call_count == queued.attempts == 3
+        assert {call.args[0]["Resend-Idempotency-Key"] for call in send.call_args_list} == {
+            f"portview/price-alert/{queued.alert_id}"
+        }
+    assert queued.status == ("sent" if recovered else "failed")
+    assert (queued.sent_at is not None) == recovered
+    assert "private recipient" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "expired",
+        "inactive",
+        "locked",
+        "opted_out",
+        "stale",
+        "missing",
+        "corrected",
+        "split",
+        "edited",
+        "removed",
+    ],
+)
+def test_rechecks_eligibility_before_sending(account, db, save, queued, monkeypatch, reason):
+    client, user, stock = account
+    now = queued.created_at
+    if reason == "expired":
+        now += timedelta(days=1)
+    elif reason == "inactive":
+        user.is_active = False
+    elif reason == "locked":
+        monkeypatch.setattr("app.services.users.PASSWORD_LOCKED_EMAILS", [user.email])
+    elif reason == "opted_out":
+        user.price_alert_emails = False
+    elif reason == "stale":
+        monkeypatch.setattr(price_alert_mail, "market_today", lambda: START + timedelta(days=7))
+    elif reason == "missing":
+        db.execute(delete(Price))
+    elif reason == "corrected":
+        db.scalar(select(Price)).close = Decimal("11")
+    elif reason == "split":
+        save(
+            StockSplit(
+                security=stock,
+                effective_date=START,
+                new_units=2,
+                old_units=1,
+                recorded_by_id=user.id,
+            )
+        )
+    elif reason == "edited":
+        target(client, "8", "at_or_below")
+    elif reason == "removed":
+        assert client.delete("/watchlist/BHP").status_code == 204
+    db.commit()
+    with patch("smtplib.SMTP") as smtp:
+        price_alert_mail.deliver_next(db, config.price_alert_mail(), now)
+        smtp.assert_not_called()
+    assert queued.status == "cancelled" and queued.attempts == 0
 
 
 def test_existing_met_target_and_stale_closes_do_not_create_false_alerts(account, db, save):

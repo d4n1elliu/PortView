@@ -18,8 +18,8 @@ from app.services import password_recovery
 from app.services import user_sessions as user_sessions_service
 from app.services import users as users_service
 from app.services.login_limiter import LoginLimiter
+from app.services.mail import notify_password_changed
 from app.services.passwords import password_problem
-from app.services.recovery_mail import notify_password_changed
 from app.services.tokens import create_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])

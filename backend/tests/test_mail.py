@@ -1,9 +1,14 @@
+from datetime import UTC, datetime
+from threading import Event
 from unittest.mock import patch
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.exc import SQLAlchemyError
 
 from app import config
-from app.services import recovery_mail
+from app.main import app
+from app.services import mail, price_alert_mail
 
 
 @pytest.fixture
@@ -35,7 +40,7 @@ def test_delivery_uses_tls_before_login(configured, monkeypatch, port):
     monkeypatch.setenv("SMTP_PORT", str(port))
     with patch("smtplib.SMTP") as smtp, patch("smtplib.SMTP_SSL") as smtp_ssl:
         settings = config.mail_settings()
-        recovery_mail.send(settings, "user@example.com", "Reset", "sample")
+        assert mail.send(settings, "user@example.com", "Reset", "sample")
     factory = smtp_ssl if port == 465 else smtp
     client = factory.return_value
     methods = [call[0] for call in client.method_calls]
@@ -43,11 +48,43 @@ def test_delivery_uses_tls_before_login(configured, monkeypatch, port):
     tls = factory if port == 465 else client.starttls
     assert tls.call_args.kwargs["context"].check_hostname
     assert client.send_message.call_args.args[0]["To"] == "user@example.com"
+    assert "Resend-Idempotency-Key" not in client.send_message.call_args.args[0]
 
 
 def test_delivery_error_does_not_log_private_details(configured, caplog):
     with patch("smtplib.SMTP", side_effect=OSError("sensitive message")):
-        recovery_mail.send(config.mail_settings(), "user@example.com", "Reset", "link text")
+        assert not mail.send(config.mail_settings(), "user@example.com", "Reset", "link text")
     assert "delivery failed" in caplog.text
     assert "sensitive message" not in caplog.text
     assert "user@example.com" not in caplog.text
+
+
+def test_smtp_disconnect_after_acceptance_does_not_trigger_retry(configured):
+    with patch("smtplib.SMTP") as smtp:
+        smtp.return_value.__exit__.side_effect = OSError("disconnect")
+        assert mail.send(config.mail_settings(), "user@example.com", "Alert", "sample")
+
+
+def test_sender_checks_more_often_around_weekday_refresh():
+    assert price_alert_mail._idle_seconds(datetime(2026, 12, 14, 8, 23, tzinfo=UTC)) == 120
+    assert price_alert_mail._idle_seconds(datetime(2026, 12, 13, 8, 23, tzinfo=UTC)) == 37 * 60
+
+
+def test_sender_only_runs_when_enabled_and_handles_database_failure(
+    configured, monkeypatch, caplog
+):
+    checked = Event()
+
+    def fail(settings):
+        checked.set()
+        raise SQLAlchemyError("private")
+
+    monkeypatch.setattr(price_alert_mail, "_check_queue", fail)
+    with TestClient(app) as client:
+        assert client.get("/health").status_code == 200
+    assert not checked.is_set()
+    monkeypatch.setenv("PRICE_ALERT_EMAILS_ENABLED", "true")
+    with TestClient(app) as client:
+        assert checked.wait(timeout=3)
+        assert client.get("/health").status_code == 200
+    assert "SQLAlchemyError" in caplog.text and "private" not in caplog.text

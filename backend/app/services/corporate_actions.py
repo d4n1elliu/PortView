@@ -13,8 +13,8 @@ from app.services.ledger import check_sales
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
 from app.services.positions import apply_split, calculate_position
+from app.services.securities import find_by_ticker, lock_securities
 from app.services.splits import active_splits
-from app.services.trade_import import lock_securities
 from app.services.trades import list_trades_oldest_first
 
 
@@ -47,8 +47,7 @@ def review_split(
     cutoff = date.min if data.legacy_adjusted_from == "all" else data.legacy_adjusted_from
     if cutoff is not None and cutoff >= day:
         raise InvalidEntry("The first adjusted close must precede the split.")
-    query = select(Security).where(Security.ticker == data.ticker.upper())
-    security = db.scalar(query.with_for_update() if lock else query)
+    security = find_by_ticker(db, data.ticker, lock=lock)
     if security is None:
         raise InvalidEntry("Choose a known ticker.")
 

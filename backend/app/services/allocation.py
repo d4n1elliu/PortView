@@ -18,6 +18,7 @@ from app.services.positions import ZERO
 from app.services.price_quality import price_status
 from app.services.prices import latest_prices
 from app.services.rebalancing import HUNDRED, percent, simulate
+from app.services.securities import lock_securities
 from app.services.splits import active_splits, by_ticker, price_in_units
 from app.services.trades import list_trades_oldest_first
 
@@ -229,19 +230,19 @@ def allocation(
     choices = currencies(db)
     if currency not in choices:
         raise InvalidEntry("Choose a portfolio currency.")
-    sectors = dict(
-        db.execute(
-            select(Security.ticker, Security.sector)
-            .where(Security.currency == currency)
-            .order_by(Security.ticker)
-        ).all()
+    catalogue = (
+        select(Security.ticker, Security.id, Security.sector)
+        .where(Security.currency == currency, Security.archived_at.is_(None))
+        .order_by(Security.ticker)
     )
+    securities = {row.ticker: row for row in db.execute(catalogue)}
     saved = _current(db, currency)
     if draft and draft.revision != (saved.revision if saved else 0):
         raise LedgerConflict(CONFLICT)
     plan = draft or _settings(currency, saved)
-    weights = _weights(plan, set(sectors))
+    weights = _weights(plan, set(securities))
     if save_as:
+        lock_securities(db, {securities[ticker].id for ticker in weights})
         saved = _save(db, plan, weights, saved, save_as)
         plan = _settings(currency, saved)
     has_targets = draft is not None or saved is not None
@@ -257,7 +258,7 @@ def allocation(
     rows, total = _allocation_rows(data, plan, weights, balance, has_targets)
     for row in rows:
         if row.ticker is not None:
-            row.sector = sectors[row.ticker]
+            row.sector = securities[row.ticker].sector
     for status in ("missing", "stale"):
         affected = [r.ticker for r in rows if r.price_status == status]
         if affected:
@@ -273,7 +274,7 @@ def allocation(
     report = AllocationReport(
         as_of=data.today,
         currencies=choices,
-        tickers=list(sectors),
+        tickers=list(securities),
         plan=plan,
         saved_by=saved.recorded_by.name if saved else None,
         saved_at=saved.created_at if saved else None,

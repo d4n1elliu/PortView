@@ -3,11 +3,10 @@ import json
 from collections import Counter
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import IMPORT_MAX_ROWS, MARKET_TIMEZONE
-from app.models import ImportBatch, LedgerEvent, Security, StockSplit, Trade, TradeSide, User
+from app.models import ImportBatch, LedgerEvent, StockSplit, Trade, TradeSide, User
 from app.models.import_batch import FILE_NAME_LENGTH
 from app.schemas.trade_preview import PreviewRow, TradePreview
 from app.services.csv_parsing import (
@@ -20,6 +19,7 @@ from app.services.csv_parsing import (
 from app.services.import_batches import find_by_hash
 from app.services.market_time import market_today
 from app.services.positions import ZERO
+from app.services.securities import list_securities, lock_securities
 from app.services.splits import active_splits, by_ticker, split_units, timeline
 from app.services.trade_csv import REQUIRED_COLUMNS, ValidatedTrade, validate_rows
 from app.services.trades import list_trades_oldest_first
@@ -30,17 +30,11 @@ def trade_key(trade: Trade | ValidatedTrade) -> tuple:
     return ticker, trade.trade_date, trade.side, trade.quantity, trade.price, trade.fees
 
 
-def lock_securities(db: Session, ids: set[int]) -> None:
-    db.scalars(
-        select(Security.id).where(Security.id.in_(ids)).order_by(Security.id).with_for_update()
-    ).all()
-
-
 def _review(
     db: Session, content: bytes, keep: set[int], *, lock: bool
 ) -> tuple[TradePreview, dict[str, int], str]:
     rows = read_rows(decode_csv(content), REQUIRED_COLUMNS, IMPORT_MAX_ROWS)
-    securities = {s.ticker: s for s in db.scalars(select(Security))}
+    securities = {s.ticker: s for s in list_securities(db)}
     trades, errors = validate_rows(rows, set(securities), market_today())
     if errors:
         raise ImportRowsError(errors)

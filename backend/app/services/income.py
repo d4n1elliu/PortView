@@ -7,7 +7,7 @@ from app.models import IncomeKind, IncomePayment, LedgerEvent, Security, Trade, 
 from app.schemas.income import IncomePage, IncomeTotals, PaymentInput, PaymentRead
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
-from app.services.trade_import import lock_securities
+from app.services.securities import find_by_ticker, lock_securities
 from app.services.trades import active_trade
 
 
@@ -91,9 +91,7 @@ def list_income(db: Session, ticker: str | None, year: int | None, limit: int, o
 def record_payment(db: Session, data: PaymentInput, user: User):
     if data.paid_on > market_today():
         raise InvalidEntry("Enter a payment date on or before today.")
-    security = db.scalar(
-        select(Security).where(Security.ticker == data.ticker.upper()).with_for_update()
-    )
+    security = find_by_ticker(db, data.ticker, lock=True)
     if security is None:
         raise InvalidEntry("Choose a known ticker.")
     purchase = db.scalar(

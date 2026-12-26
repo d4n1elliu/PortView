@@ -9,10 +9,12 @@ from app.schemas.watchlist import PriceTarget, WatchlistItem
 from app.services.market_time import market_today
 from app.services.price_quality import price_status
 from app.services.prices import latest_prices
+from app.services.securities import lock_securities
 from app.services.splits import active_splits, by_ticker, price_in_units
 
 
 def save_entry(db: Session, user_id: int, security_id: int, target: PriceTarget | None) -> None:
+    lock_securities(db, {security_id})
     splits = active_splits(db, {security_id}) if target else []
     checked_through = None
     was_reached = False

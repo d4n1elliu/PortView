@@ -172,6 +172,7 @@ def test_signed_in_user_is_returned(client_with_users):
         "export_statements",
         "export_trades",
         "import_trades",
+        "manage_securities",
         "manage_targets",
         "upload_research",
     ]

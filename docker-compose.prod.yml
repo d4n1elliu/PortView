@@ -1,12 +1,9 @@
-# Production setup. Run on the server with:
+# Run in ~/portfolio-analytics with IMAGE_TAG set to the release commit SHA.
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
-#
-# Settings come from .env.prod (see .env.prod.example).
 
 services:
   backend:
     image: ghcr.io/d4n1elliu/portview-backend:${IMAGE_TAG:-latest}
-    build: ./backend
     restart: unless-stopped
     env_file: .env.prod
     environment:
@@ -22,7 +19,6 @@ services:
 
   web:
     image: ghcr.io/d4n1elliu/portview-web:${IMAGE_TAG:-latest}
-    build: ./frontend
     restart: unless-stopped
     depends_on:
       backend:

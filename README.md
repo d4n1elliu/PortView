@@ -297,6 +297,8 @@ A set of 41 golden questions about the sample research notes scores each step of
 
 The library is only ten chunks, so treat these as a guide.
 
+Run `scripts.seed_research` and `scripts.run_evals` from `backend/` in a local checkout. Both depend on `sample_data/`, which the production image excludes along with these tools.
+
 ```bash
 python -m scripts.run_evals              # search only: free
 python -m scripts.run_evals --answers    # also judges the assistant's answers: spends API credit
@@ -397,6 +399,8 @@ The site runs on a VPS as two Docker containers: Caddy, which serves the React a
 1. A pull request runs CI: lint, format check, tests, type check and a build of both Docker images.
 2. After a merge passes CI on `main`, the Deploy workflow publishes `ghcr.io/d4n1elliu/portview-backend` and `ghcr.io/d4n1elliu/portview-web`. It connects to the server over SSH, pulls both images tagged with the tested commit SHA, runs the migrations and restarts the containers.
 3. It finishes by checking the site's health endpoint, and fails if the site does not come up healthy.
+
+Production Compose uses published images. The VPS needs only `docker-compose.prod.yml` and `.env.prod` in `~/portfolio-analytics/`. For manual deployments, export `IMAGE_TAG` with the full release commit SHA to select both images. To build locally from the repository root, run `docker build -t portview-backend ./backend` and `docker build -t portview-web ./frontend`.
 
 Deployment runs `alembic upgrade head` before starting the new containers. Migration `62ae7cc9135b` adds `stock_splits` and a nullable `prices.adjusted_through`. Existing quotes and trades are preserved. Active splits block downgrading this revision. A schema downgrade past the ledger revision stops if it would reactivate rolled-back trades.
 

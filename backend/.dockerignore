@@ -1,22 +1,18 @@
-# Files Docker should not send to the build or copy into the image.
+**/.env
+**/.env.*
 
-# Secrets: real settings are passed in as environment variables.
-.env
-.env.*
-
-# Local environment and caches
 .venv/
-__pycache__/
-*.py[cod]
+**/__pycache__/
+**/*.py[cod]
 .pytest_cache/
 .ruff_cache/
-.DS_Store
+**/.DS_Store
 
-# Jobs run outside the API and need packages the image does not have.
+# Price jobs run separately from the API.
 jobs/
 requirements-jobs.txt
 
-# Development only
+app/ai/evals.py
 tests/
 sample_data/
 pytest.ini

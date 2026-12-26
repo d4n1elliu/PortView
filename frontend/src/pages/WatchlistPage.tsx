@@ -14,7 +14,7 @@ import SearchInput from '../components/SearchInput'
 import WatchedSecurity from '../components/WatchedSecurity'
 import WatchlistEditor from '../components/WatchlistEditor'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { FOCUS_OUTLINE, MUTED_TEXT } from '../lib/styles'
+import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
 
 const filters = {
@@ -83,7 +83,10 @@ export default function WatchlistPage() {
         <div>
           <h1 className="text-2xl font-semibold">Watchlist</h1>
           <p className={MUTED_TEXT + ' mt-1'}>
-            Follow securities privately, even if you don’t hold them.
+            Follow securities privately, even if you don’t hold them.{' '}
+            <Link className={TEXT_LINK} to={ROUTES.catalogue}>
+              Security catalogue
+            </Link>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

@@ -34,7 +34,7 @@ const impact = {
   review: 'first',
 }
 
-function show(operations = true, rows: Trade[] = []) {
+function show(operations = true, rows: Trade[] = [], path = '/trades') {
   const user: User = {
     name: 'Test',
     email: 'user@example.com',
@@ -60,7 +60,7 @@ function show(operations = true, rows: Trade[] = []) {
     this.open = false
   }
   render(
-    <MemoryRouter initialEntries={['/trades']}>
+    <MemoryRouter initialEntries={[path]}>
       <AuthContext
         value={{
           state: { status: 'signedIn', user },
@@ -92,6 +92,19 @@ async function enterTrade() {
   }
   return dialog
 }
+
+it('opens a prefilled trade from the catalogue without submitting anything', async () => {
+  const { preview, save } = show(true, [], '/trades?record=BHP')
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(dialog.getByDisplayValue('BHP')).toBeTruthy()
+  fireEvent.click(dialog.getByText('Cancel'))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(preview).not.toHaveBeenCalled()
+  expect(save).not.toHaveBeenCalled()
+  expect(screen.getByRole('link', { name: 'Security catalogue' }).getAttribute('href')).toBe(
+    '/securities',
+  )
+})
 
 it('shows the cash change before saving and reloads the trade list', async () => {
   const { save, list } = show()

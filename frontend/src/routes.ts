@@ -15,6 +15,7 @@ export const ROUTES = {
   research: '/research',
   researchDocument: '/research/:id',
   resetPassword: '/reset-password',
+  catalogue: '/securities',
   security: '/securities/:ticker',
   statement: '/statement',
   trades: '/trades',
@@ -80,6 +81,7 @@ export function returnPage(state: unknown): Page | undefined {
     return { path, label: 'Portfolio reports' }
   }
   if (from === ROUTES.account) return { path: ROUTES.account, label: 'Account' }
+  if (from === ROUTES.catalogue) return { path: ROUTES.catalogue, label: 'Security catalogue' }
   if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
   if (from === ROUTES.priceAlerts) return { path: ROUTES.priceAlerts, label: 'Price alerts' }
   return PAGES.find((page) => page.path === from)

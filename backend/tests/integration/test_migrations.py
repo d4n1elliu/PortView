@@ -1,6 +1,7 @@
 from sqlalchemy import inspect
 
 APP_TABLES = {
+    "allocation_plans",
     "benchmark_prices",
     "cash_transfers",
     "prices",

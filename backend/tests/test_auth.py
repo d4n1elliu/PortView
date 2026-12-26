@@ -171,6 +171,7 @@ def test_signed_in_user_is_returned(client_with_users):
     assert response.json()["permissions"] == [
         "export_trades",
         "import_trades",
+        "manage_targets",
         "upload_research",
     ]
 

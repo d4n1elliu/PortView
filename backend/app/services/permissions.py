@@ -6,14 +6,20 @@ from app.models import Role
 class Permission(StrEnum):
     IMPORT_TRADES = "import_trades"
     EXPORT_TRADES = "export_trades"
+    MANAGE_TARGETS = "manage_targets"
     UPLOAD_RESEARCH = "upload_research"
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.OPERATIONS: frozenset(
-        {Permission.IMPORT_TRADES, Permission.EXPORT_TRADES, Permission.UPLOAD_RESEARCH}
+        {
+            Permission.IMPORT_TRADES,
+            Permission.EXPORT_TRADES,
+            Permission.UPLOAD_RESEARCH,
+            Permission.MANAGE_TARGETS,
+        }
     ),
-    Role.PORTFOLIO_MANAGER: frozenset({Permission.EXPORT_TRADES}),
+    Role.PORTFOLIO_MANAGER: frozenset({Permission.EXPORT_TRADES, Permission.MANAGE_TARGETS}),
     Role.ANALYST: frozenset({Permission.UPLOAD_RESEARCH}),
 }
 

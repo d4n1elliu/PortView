@@ -60,12 +60,17 @@ function DashboardPage() {
             </Link>
           )}
         </div>
-        <Link
-          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
-          to={ROUTES.statement}
-        >
-          Portfolio statement
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link className={TEXT_LINK + ' text-sm'} to={ROUTES.reports}>
+            Portfolio reports
+          </Link>
+          <Link
+            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
+            to={ROUTES.statement}
+          >
+            Portfolio statement
+          </Link>
+        </div>
       </div>
       <PortfolioHealth onRefresh={refreshDashboard} />
       <WatchlistHighlights state={watchlist.state} />

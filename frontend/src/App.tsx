@@ -1,7 +1,9 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 
 import AuthProvider from './components/AuthProvider'
 import HomeRedirect from './components/HomeRedirect'
+import PageLayout from './components/PageLayout'
 import RequireAi from './components/RequireAi'
 import RequireAuth from './components/RequireAuth'
 import SessionGate from './components/SessionGate'
@@ -23,6 +25,8 @@ import TradesPage from './pages/TradesPage'
 import WatchlistPage from './pages/WatchlistPage'
 import { ROUTES } from './routes'
 
+const ReportsPage = lazy(() => import('./pages/ReportsPage'))
+
 function App() {
   return (
     <BrowserRouter>
@@ -35,6 +39,20 @@ function App() {
             <Route element={<RequireAuth />}>
               <Route path={ROUTES.dashboard} element={<DashboardPage />} />
               <Route path={ROUTES.statement} element={<StatementPage />} />
+              <Route
+                path={ROUTES.reports}
+                element={
+                  <Suspense
+                    fallback={
+                      <PageLayout title="Portfolio reports">
+                        <p role="status">Loading reports…</p>
+                      </PageLayout>
+                    }
+                  >
+                    <ReportsPage />
+                  </Suspense>
+                }
+              />
               <Route path={ROUTES.holdings} element={<HoldingsPage />} />
               <Route path={ROUTES.watchlist} element={<WatchlistPage />} />
               <Route path={ROUTES.priceAlerts} element={<PriceAlertsPage />} />

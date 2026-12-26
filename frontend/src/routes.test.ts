@@ -15,6 +15,17 @@ describe('returnPage', () => {
     expect(returnPage({ from: ROUTES.login })).toBeUndefined()
     expect(returnPage(null)).toBeUndefined()
   })
+
+  it('keeps the selected period on sign-in and only returns to a PortView report', () => {
+    const from = ROUTES.reports
+    expect(returnPage({ from, search: '?frequency=monthly&on=2026-03-31&extra=test' })?.path).toBe(
+      '/reports?frequency=monthly&on=2026-03-31',
+    )
+    expect(returnPage({ from, search: '?view=history' })?.path).toBe('/reports?view=history')
+    expect(returnPage({ from, search: '?on=//example.com&frequency=other' })?.path).toBe(
+      '/reports?frequency=weekly',
+    )
+  })
 })
 
 describe('securityPath', () => {

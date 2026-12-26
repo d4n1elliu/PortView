@@ -17,7 +17,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Watchlist.** Follow securities privately and see which price targets the latest daily closes have reached, even for securities you don’t hold.
 - **Price alerts.** Get optional emails for new watchlist target crossings, review alert history and mark alerts as read.
-- **Portfolio reports.** Choose weekly or monthly emails with closing values, performance, income, risk and allocation warnings.
+- **Portfolio reports.** Preview and print completed weeks or months, schedule email summaries and review delivery history.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Portfolio health.** Filter the latest alerts by severity and open the affected prices, trades, cash history, allocation or drawdown chart.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
@@ -127,6 +127,12 @@ The weekday price job checks new closes in date order, including while you’re 
 In **Account → Price alert emails**, turn on email for new target crossings. Delivery is off by default. PortView sends the ticker, closing price, target and date to your account address. Opening an email leaves your unread count unchanged. Turning email off cancels pending deliveries. Turning it back on starts with the next new alert.
 
 The sender skips stale, missing or corrected closes, changed or removed targets, and targets awaiting split review. Your in-app history stays available even if delivery fails.
+
+### Portfolio report centre
+
+Open **Dashboard → Portfolio reports** or **Account → Portfolio reports → Preview and history**. Choose **Weekly** or **Monthly** to see the latest completed period. Step through earlier periods or pick any date within one and select **Go**. **Print / Save PDF** uses the displayed figures across all currencies. Previews work without email settings or a subscription and never send mail.
+
+**Delivery history** shows only your scheduled emails, including the outcome, number of attempts and next retry when applicable. **Sent** means the mail server accepted the message. History starts when this version is deployed and remains available if you disable a schedule. **View period** and links in emails rebuild the report from current records, so later corrections can change the figures.
 
 ### Scheduled portfolio reports
 
@@ -371,7 +377,9 @@ The refresh saves each security independently. If a fetch or save fails, or a se
 
 ### Delivering portfolio reports
 
-The deployment applies the new `report_subscriptions` migration. The backend uses the same SMTP settings as watchlist emails and password recovery. Production Compose enables the worker when SMTP is configured. Set `PORTFOLIO_REPORTS_ENABLED=false` in the server's `.env.prod` to pause it, or set it to `true` in `backend/.env` for local testing with a test database and inbox. No additional scheduled job is needed.
+Deployment applies the migrations for `report_subscriptions` and `report_deliveries`. The latter stores the account ID, period, frequency, status, attempt count and timestamps. Email bodies, recipient addresses and portfolio values stay out of the delivery log.
+
+The backend uses the same SMTP settings as watchlist emails and password recovery. Production Compose enables the worker when SMTP is configured. Set `PORTFOLIO_REPORTS_ENABLED=false` in the server's `.env.prod` to pause it, or set it to `true` in `backend/.env` for local testing with a test database and inbox. No additional scheduled job is needed.
 
 PostgreSQL stores the next delivery for each subscription. The backend checks on startup and at least hourly, waking for scheduled sends and retries. Inactive accounts and addresses in `PASSWORD_LOCKED_EMAILS` cannot receive reports. Failed sends retry after five minutes and then twenty minutes. The sender skips deliveries that are at least 24 hours late. It reuses a [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) per account, frequency and period. **Last sent** means the SMTP server accepted the message.
 

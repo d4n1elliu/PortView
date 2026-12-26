@@ -28,15 +28,15 @@
 }
 
 @media print {
-  body:has(.statement-page) {
+  body:has(.statement-page, .reports-page) {
     background: white;
   }
 
-  body:has(.statement-page) header {
+  body:has(.statement-page, .reports-page) header {
     display: none;
   }
 
-  main:has(.statement-page) {
+  main:has(.statement-page, .reports-page) {
     animation: none;
     padding: 0;
     max-width: none;

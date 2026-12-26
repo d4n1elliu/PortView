@@ -146,6 +146,9 @@ it('saves one report frequency at a time and shows dates in the market time zone
   const alerts = vi.fn().mockResolvedValueOnce(settings(true))
   show(alerts, reports)
   const weekly = await screen.findByRole('switch', { name: 'Weekly report' })
+  expect(screen.getByRole('link', { name: 'Preview and history' }).getAttribute('href')).toBe(
+    ROUTES.reports,
+  )
   const monthly = screen.getByRole('switch', { name: 'Monthly report' })
   expect(screen.getByText(/Australia\/Sydney/)).toBeTruthy()
   expect(reports).toHaveBeenCalledTimes(1)

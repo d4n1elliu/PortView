@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { messageFrom } from '../api/client'
 import { getReportSettings, setReportFrequency } from '../api/reports'
 import type { ReportFrequency, ReportSettings } from '../api/reports'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { MUTED_TEXT } from '../lib/styles'
+import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
+import { ROUTES } from '../routes'
 import Alert from './Alert'
 import Card from './Card'
 import EmailSwitch from './EmailSwitch'
@@ -98,7 +100,14 @@ function ReportPreferences({ email, initial }: { email: string; initial: ReportS
 export default function PortfolioReportCard({ email }: { email: string }) {
   const { state, reload } = useApiQuery(getReportSettings)
   return (
-    <Card title="Portfolio reports">
+    <Card
+      title="Portfolio reports"
+      aside={
+        <Link className={TEXT_LINK} to={ROUTES.reports}>
+          Preview and history
+        </Link>
+      }
+    >
       {state.status === 'loading' && <p className={MUTED_TEXT}>Loading report preferences…</p>}
       {state.status === 'error' && <LoadError message={state.message} onRetry={reload} />}
       {state.status === 'loaded' && <ReportPreferences email={email} initial={state.data} />}

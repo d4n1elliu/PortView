@@ -111,15 +111,44 @@ def test_each_security_is_fetched_for_its_own_window():
     ]
 
 
-def test_no_closes_is_not_a_failure_and_saves_nothing():
+def test_no_new_closes_with_a_recent_price_is_not_a_failure():
     store = FakeStore()
 
-    result = refresh([BHP], FakeProvider({"BHP": []}), store)
+    result = refresh([BHP], FakeProvider({"BHP": []}), store, {BHP.id: date(2026, 11, 10)})
 
     assert result.failed == []
     assert result.saved == 0
     assert store.saved == {}
-    assert not result.all_failed
+    assert not result.needs_attention
+
+
+def test_stale_or_missing_closes_are_reported_even_when_the_provider_succeeds():
+    result = refresh(
+        [BHP, CBA, VAS],
+        FakeProvider({"BHP": [close(9, "50")], "VAS": [close(13, "112")]}),
+    )
+
+    assert result.stale == ["BHP"]
+    assert result.missing == ["CBA"]
+    assert result.failed == []
+    assert result.saved == 2
+    assert result.needs_attention
+
+
+def test_an_overlap_update_does_not_hide_a_newer_stored_price():
+    result = refresh([BHP], FakeProvider({"BHP": [close(6, "50")]}), latest_dates={BHP.id: TODAY})
+    assert not result.needs_attention
+
+
+def test_future_close_rejects_only_the_affected_ticker():
+    provider = FakeProvider({"BHP": [close(14, "50")], "CBA": [close(13, "80")]})
+    store = FakeStore()
+
+    result = refresh([BHP, CBA], provider, store)
+
+    assert result.failed == ["BHP"]
+    assert set(store.saved) == {"CBA"}
+    assert result.needs_attention
 
 
 def test_one_provider_failure_does_not_stop_the_others():
@@ -133,7 +162,7 @@ def test_one_provider_failure_does_not_stop_the_others():
     assert result.failed == ["CBA"]
     assert result.saved == 2
     assert set(store.saved) == {"BHP", "VAS"}
-    assert not result.all_failed
+    assert result.needs_attention
 
 
 def test_a_failed_save_counts_as_a_failure_and_the_rest_carry_on():
@@ -144,18 +173,19 @@ def test_a_failed_save_counts_as_a_failure_and_the_rest_carry_on():
 
     assert result.failed == ["BHP"]
     assert result.saved == 1
+    assert result.needs_attention
     assert set(store.saved) == {"CBA"}
 
 
-def test_all_failed_is_true_only_when_every_security_fails():
+def test_every_provider_request_failed():
     result = refresh([BHP, CBA], FakeProvider({}, failing=("BHP", "CBA")))
 
     assert result.failed == ["BHP", "CBA"]
-    assert result.all_failed
+    assert result.needs_attention
 
 
 def test_no_securities_is_not_a_failure():
     result = refresh([], FakeProvider({}))
 
     assert result.attempted == 0
-    assert not result.all_failed
+    assert not result.needs_attention

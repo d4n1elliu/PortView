@@ -33,7 +33,6 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-jobs.txt
       - run: pip install -r requirements-jobs.txt
-      # Fails only when no security could be refreshed.
       - name: Fetch and store the latest closing prices
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -48,7 +47,7 @@ jobs:
           ISSUE_TITLE: The price refresh failed
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          message="The Refresh prices workflow failed, so the stored prices may be out of date. See $RUN_URL"
+          message="Check the refresh log for failed, stale or missing prices. Successful updates are kept. See $RUN_URL"
           open_issue=$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$open_issue" ]; then
             gh issue comment "$open_issue" --body "$message"

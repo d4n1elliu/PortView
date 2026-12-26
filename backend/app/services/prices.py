@@ -7,18 +7,21 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import Price, Trade
 from app.services.inserts import insert_missing
+from app.services.market_time import market_today
 from app.services.price_provider import DailyClose
 
 
-def latest_prices(db: Session, up_to: date | None = None) -> dict[str, Price]:
-    """Return the most recent price of each security, by ticker, in one query.
+def _latest_dates(up_to: date):
+    return (
+        select(Price.security_id, func.max(Price.price_date).label("price_date"))
+        .where(Price.price_date <= up_to)
+        .group_by(Price.security_id)
+    )
 
-    Give up_to to get the most recent price on or before that date instead.
-    """
-    dates = select(Price.security_id, func.max(Price.price_date).label("price_date"))
-    if up_to is not None:
-        dates = dates.where(Price.price_date <= up_to)
-    latest_dates = dates.group_by(Price.security_id).subquery()
+
+def latest_prices(db: Session, up_to: date | None = None) -> dict[str, Price]:
+    """Return each ticker's latest close by the selected date, defaulting to today."""
+    latest_dates = _latest_dates(up_to or market_today()).subquery()
     statement = (
         select(Price)
         .join(
@@ -34,25 +37,28 @@ def latest_prices(db: Session, up_to: date | None = None) -> dict[str, Price]:
 
 
 def list_prices_of_traded_securities(db: Session) -> list[Price]:
-    """Return every price, with its security, of the securities that have trades."""
+    """Return prices through today for securities with trades."""
     statement = (
         select(Price)
         .options(joinedload(Price.security))
-        .where(Price.security_id.in_(select(Trade.security_id)))
+        .where(Price.price_date <= market_today(), Price.security_id.in_(select(Trade.security_id)))
     )
     return list(db.scalars(statement))
 
 
 def list_prices_of_security(db: Session, security_id: int) -> list[Price]:
-    """Return every price of one security, oldest first."""
-    statement = select(Price).where(Price.security_id == security_id).order_by(Price.price_date)
+    """Return one security's closes through today, oldest first."""
+    statement = (
+        select(Price)
+        .where(Price.security_id == security_id, Price.price_date <= market_today())
+        .order_by(Price.price_date)
+    )
     return list(db.scalars(statement))
 
 
-def latest_price_dates(db: Session) -> dict[int, date]:
-    """Return the date of each security's most recent price, by security id."""
-    statement = select(Price.security_id, func.max(Price.price_date)).group_by(Price.security_id)
-    return dict(db.execute(statement).all())
+def latest_price_dates(db: Session, up_to: date | None = None) -> dict[int, date]:
+    """Return each security's latest close date by security id."""
+    return dict(db.execute(_latest_dates(up_to or market_today())).all())
 
 
 def save_closes(db: Session, security_id: int, closes: Sequence[DailyClose]) -> int:

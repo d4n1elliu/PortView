@@ -10,7 +10,7 @@ from app.models import ReportSubscription, User
 from app.schemas.report import DeliverySchedule, ReportPreference, ReportSettings
 from app.services import mail, users
 from app.services.ledger_errors import InvalidEntry
-from app.services.portfolio_report import build_report
+from app.services.portfolio_report import build_report, period_start
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +27,7 @@ def next_delivery(frequency: str, now: datetime) -> datetime:
 
 def report_period(frequency: str, scheduled_for: datetime) -> tuple[date, date]:
     end = scheduled_for.astimezone(ZoneInfo(config.MARKET_TIMEZONE)).date() - timedelta(days=1)
-    start = end - timedelta(days=6) if frequency == "weekly" else end.replace(day=1)
-    return start, end
+    return period_start(frequency, end), end
 
 
 def _available(user: User) -> bool:

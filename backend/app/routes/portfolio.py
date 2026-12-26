@@ -12,13 +12,14 @@ from app.schemas.portfolio_health import PortfolioHealth
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
 from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod, RiskReport
-from app.schemas.report import ReportPreference, ReportSettings
+from app.schemas.report import ReportFrequency, ReportPreference, ReportPreview, ReportSettings
 from app.schemas.statement import Statement, StatementPreview
 from app.services import portfolio_history as portfolio_history_service
 from app.services import portfolio_performance as portfolio_performance_service
 from app.services.contributions import list_contributions
 from app.services.permissions import Permission
 from app.services.portfolio_health import portfolio_health
+from app.services.portfolio_report import preview_report
 from app.services.portfolio_risk import list_risk
 from app.services.report_schedule import report_settings, set_preference
 from app.services.statement import build_statement
@@ -26,6 +27,17 @@ from app.services.statement_export import positions_csv, version_of
 from app.services.total_return import list_total_return
 
 router = APIRouter(prefix="/portfolio", tags=["portfolio"])
+
+
+@router.get("/reports/preview", response_model=ReportPreview)
+def read_report_preview(
+    response: Response,
+    frequency: ReportFrequency = "weekly",
+    on: date | None = None,
+    db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "no-store"
+    return preview_report(db, frequency, on)
 
 
 @router.get("/reports", response_model=ReportSettings)

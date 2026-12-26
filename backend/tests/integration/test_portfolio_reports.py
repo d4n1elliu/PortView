@@ -20,6 +20,7 @@ from app.services.report_schedule import deliver_next, next_delivery, report_per
 from factories import buy, closes, make_security, make_user, sign_in
 
 URL = "/portfolio/reports"
+PREVIEW = URL + "/preview"
 ORIGIN = "https://app.example.com"
 OPEN = date(2026, 3, 13)
 START = date(2026, 3, 16)
@@ -37,6 +38,7 @@ def account(db, save, client_with_session, monkeypatch):
     monkeypatch.setenv("SMTP_FROM", "reports@example.com")
     monkeypatch.setattr(config, "CORS_ORIGINS", [ORIGIN])
     monkeypatch.setattr("app.services.statement.market_today", lambda: date(2026, 4, 2))
+    monkeypatch.setattr("app.services.portfolio_report.market_today", lambda: date(2026, 4, 2))
     user = save(make_user())
     client = client_with_session(db)
     sign_in(client, Role.ANALYST)
@@ -93,6 +95,7 @@ def test_preferences_require_login_and_only_accept_a_frequency_and_boolean(
 ):
     client = client_with_session(db)
     assert client.get(URL).status_code == 401
+    assert client.get(PREVIEW).status_code == 401
     assert client.put(URL, json=WEEKLY).status_code == 401
     save(make_user())
     sign_in(client, Role.ANALYST)
@@ -194,6 +197,69 @@ def test_report_uses_completed_periods_and_period_end_limits(db, save, portfolio
     assert "P&amp;L" in report.html and f"{ORIGIN}/account" in report.html
 
 
+def test_preview_matches_email_without_smtp_or_subscription(account, portfolio, db, monkeypatch):
+    client, _ = account
+    assert client.put(URL, json=WEEKLY | {"enabled": False}).status_code == 200
+    monkeypatch.delenv("SMTP_PASSWORD")
+    with patch("app.services.mail.send") as send:
+        response = client.get(PREVIEW, params={"on": "2026-03-18"})
+    send.assert_not_called()
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    data = response.json()
+    assert (data["date_from"], data["date_to"]) == (START.isoformat(), END.isoformat())
+    assert data["latest_end"] == "2026-03-29"
+    (section,) = data["sections"]
+    assert section["currency"] == "AUD"
+    assert Decimal(section["closing"]) == 312 and Decimal(section["pnl"]) == 12
+    assert not section["warnings"]
+    email = build_report(db, START, END, "weekly", ORIGIN)
+    assert f"{ORIGIN}/reports?frequency=weekly&on={END}" in email.text
+    assert f"{ORIGIN}/reports?frequency=weekly&amp;on={END}" in email.html
+    for key in ("performance", "highlights", "allocation"):
+        assert section[key] and all(line in email.text for line in section[key])
+    assert db.scalar(select(ReportSubscription)) is None
+    assert "private funding note" not in response.text
+
+
+@pytest.mark.parametrize(
+    "frequency,today,start,end",
+    [
+        ("weekly", date(2026, 1, 5), "2025-12-29", "2026-01-04"),
+        ("monthly", date(2024, 3, 1), "2024-02-01", "2024-02-29"),
+        ("monthly", date(2026, 1, 31), "2025-12-01", "2025-12-31"),
+    ],
+)
+def test_preview_defaults_to_last_completed_market_period(
+    account, monkeypatch, frequency, today, start, end
+):
+    client, _ = account
+    monkeypatch.setattr("app.services.portfolio_report.market_today", lambda: today)
+    data = client.get(PREVIEW, params={"frequency": frequency}).json()
+    assert data == {
+        "frequency": frequency,
+        "date_from": start,
+        "date_to": end,
+        "latest_end": end,
+        "sections": [],
+    }
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"frequency": "yearly"},
+        {"on": "2025-02-29"},
+        {"on": "2026-03-30"},
+        {"frequency": "monthly", "on": "2026-04-01"},
+        {"on": "9999-12-31"},
+    ],
+)
+def test_preview_rejects_invalid_and_incomplete_periods(account, params):
+    client, _ = account
+    assert client.get(PREVIEW, params=params).status_code == 422
+
+
 def test_currencies_and_income_do_not_mix_and_benchmark_gaps_are_flagged(
     db, save, portfolio, account
 ):
@@ -215,10 +281,13 @@ def test_currencies_and_income_do_not_mix_and_benchmark_gaps_are_flagged(
     assert "Closing value 312.00" in aud and "+6.00% · VAS unavailable" in aud
     assert "Closing value 103.00" in usd and "+3.00% · VAS unavailable" in usd
     assert "USD&amp;CO" in report.html and "USD&CO" not in report.html
+    client, _ = account
+    sections = client.get(PREVIEW, params={"on": END.isoformat()}).json()["sections"]
+    assert {s["currency"]: Decimal(s["closing"]) for s in sections} == {"AUD": 312, "USD": 103}
 
 
 @pytest.mark.parametrize("stale", [True, False])
-def test_missing_or_stale_prices_withhold_performance_and_allocation(db, portfolio, stale):
+def test_missing_or_stale_prices_withhold_performance_and_allocation(db, portfolio, stale, account):
     bhp, _ = portfolio
     query = delete(Price).where(Price.security_id == bhp.id)
     db.execute(query.where(Price.price_date > OPEN) if stale else query)
@@ -226,6 +295,10 @@ def test_missing_or_stale_prices_withhold_performance_and_allocation(db, portfol
     assert "Stale or missing prices for BHP" in text
     assert "Best by" not in text and "Time-weighted" not in text
     assert "Allocation checks need" in text
+    client, _ = account
+    (section,) = client.get(PREVIEW, params={"on": START.isoformat()}).json()["sections"]
+    assert section["pnl"] is None and section["warnings"]
+    assert not section["performance"] and not section["highlights"]
     if not stale:
         assert "Closing value unavailable" in text
 

@@ -4,10 +4,12 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from sqlalchemy import delete, func, insert, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import BENCHMARK_TICKER, PRICE_LOOKBACK_DAYS, PRICE_REFRESH_OVERLAP_DAYS
 from app.models import BenchmarkPrice, Price, Security
+from app.services.price_alerts import record_price_alerts
 from app.services.price_provider import DailyClose, PriceProvider, ProviderError
 from app.services.price_quality import price_status
 from app.services.prices import latest_price_dates, save_closes
@@ -25,10 +27,11 @@ class RefreshResult:
     failed: list[str] = field(default_factory=list)
     stale: list[str] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
+    alerts_failed: bool = False
 
     @property
     def needs_attention(self) -> bool:
-        return bool(self.failed or self.stale or self.missing)
+        return bool(self.failed or self.stale or self.missing or self.alerts_failed)
 
 
 def refresh_prices(db: Session, provider: PriceProvider, today: date) -> RefreshResult:
@@ -49,9 +52,19 @@ def refresh_prices(db: Session, provider: PriceProvider, today: date) -> Refresh
             raise
         return saved
 
-    return refresh_securities(
+    result = refresh_securities(
         list_securities(db), latest, provider, today, save, benchmark_start=earliest
     )
+    try:
+        record_price_alerts(db, today, latest)
+        db.commit()
+    except (SQLAlchemyError, ArithmeticError, ValueError) as error:
+        db.rollback()
+        result.alerts_failed = True
+        logger.error(
+            "Price alert processing failed (%s). Saved closes are intact.", type(error).__name__
+        )
+    return result
 
 
 def _replace_benchmark(db: Session, security_id: int, closes: list[DailyClose]) -> None:

@@ -14,6 +14,7 @@ import IncomePage from './pages/IncomePage'
 import HoldingsPage from './pages/HoldingsPage'
 import LoginPage from './pages/LoginPage'
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecovery'
+import PriceAlertsPage from './pages/PriceAlertsPage'
 import ResearchDocumentPage from './pages/ResearchDocumentPage'
 import ResearchPage from './pages/ResearchPage'
 import SecurityPage from './pages/SecurityPage'
@@ -36,6 +37,7 @@ function App() {
               <Route path={ROUTES.statement} element={<StatementPage />} />
               <Route path={ROUTES.holdings} element={<HoldingsPage />} />
               <Route path={ROUTES.watchlist} element={<WatchlistPage />} />
+              <Route path={ROUTES.priceAlerts} element={<PriceAlertsPage />} />
               <Route path={ROUTES.allocation} element={<AllocationPage />} />
               <Route path={ROUTES.cash} element={<CashPage />} />
               <Route path={ROUTES.income} element={<IncomePage />} />

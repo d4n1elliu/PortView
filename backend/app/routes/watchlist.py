@@ -3,8 +3,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Security, User
-from app.routes.dependencies import get_current_user, get_security
-from app.schemas.watchlist import WatchlistInput, WatchlistItem
+from app.routes.dependencies import PageParams, get_current_user, get_security, page_params
+from app.schemas.watchlist import AlertPage, ReadAlerts, WatchlistInput, WatchlistItem
+from app.services.price_alerts import list_alerts, mark_read
 from app.services.watchlist import remove_entry, save_entry, watchlist
 
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
@@ -16,6 +17,25 @@ def read_watchlist(
 ):
     response.headers["Cache-Control"] = "no-store"
     return watchlist(db, user.id)
+
+
+@router.get("/alerts", response_model=AlertPage)
+def read_alerts(
+    response: Response,
+    unread_only: bool = False,
+    page: PageParams = Depends(page_params),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "no-store"
+    return list_alerts(db, user.id, unread_only, page.limit, page.offset)
+
+
+@router.post("/alerts/read", status_code=status.HTTP_204_NO_CONTENT)
+def read_selected_alerts(
+    data: ReadAlerts, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    mark_read(db, user.id, data.ids)
 
 
 @router.put("/{ticker}", status_code=status.HTTP_204_NO_CONTENT)

@@ -15,6 +15,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Watchlist.** Follow securities privately and see which price targets the latest daily closes have reached, even for securities you don’t hold.
+- **Price alerts.** Review earlier target crossings, see unread alerts on the dashboard and mark individual alerts or a page as read.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Portfolio health.** Filter the latest alerts by severity and open the affected prices, trades, cash history, allocation or drawdown chart.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
@@ -111,7 +112,13 @@ flowchart LR
 
 All roles can use **Watchlist → Add security** to follow a ticker from the catalogue. Choose **At or above** or **At or below** to set a price in the security’s currency. Choose **Watch without a target** to clear it. Only the signed-in user can see or change their list. Watchlist changes leave trades, holdings and shared allocation targets untouched.
 
-PortView checks the latest stored daily close when you open or refresh the watchlist or dashboard. A target remains marked as reached while the close meets the condition, including equality. Stale or missing prices pause the check. After a split or consolidation is recorded or reversed, review the price per unit and save the target again. Alerts appear in the app only.
+PortView checks the latest stored daily close when you open or refresh the watchlist or dashboard. A target remains marked as reached while the close meets the condition, including equality. Stale or missing prices pause the check. After a split or consolidation is recorded or reversed, review the price per unit and save the target again.
+
+### Price alert history
+
+Open **Watchlist → Alert history** or follow the unread count on the dashboard. Each alert keeps the date, close, currency and target from the price refresh that detected it. Editing or removing a target leaves past alerts in your account. Opening the page leaves alerts unread. Mark one alert or the visible page as read.
+
+The existing weekday price job checks new closes in date order, including while you’re signed out. Saving a target that is already met doesn’t create an alert. Once a target is reached, a close must move outside the condition before it can trigger again. A retry skips previously checked dates, and corrections to those dates don’t rewrite alerts. Only closes that are still current at refresh time are eligible. Alerts appear in the app only.
 
 ### Portfolio health and alerts
 

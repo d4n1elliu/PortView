@@ -29,6 +29,7 @@ class PlanInput(BaseModel):
 
 class AllocationRow(BaseModel):
     ticker: str | None
+    sector: str | None = None
     quantity: UnitValue | None = None
     price: UnitValue | None = None
     price_date: date | None = None
@@ -47,6 +48,7 @@ class SimulatedTrade(BaseModel):
     units: UnitValue
     price: UnitValue
     amount: Decimal
+    projected_value: Decimal
     projected_pct: Decimal
 
 

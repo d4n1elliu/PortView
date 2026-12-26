@@ -226,16 +226,18 @@ def allocation(
     choices = currencies(db)
     if currency not in choices:
         raise InvalidEntry("Choose a portfolio currency.")
-    tickers = list(
-        db.scalars(
-            select(Security.ticker).where(Security.currency == currency).order_by(Security.ticker)
-        )
+    sectors = dict(
+        db.execute(
+            select(Security.ticker, Security.sector)
+            .where(Security.currency == currency)
+            .order_by(Security.ticker)
+        ).all()
     )
     saved = _current(db, currency)
     if draft and draft.revision != (saved.revision if saved else 0):
         raise LedgerConflict(CONFLICT)
     plan = draft or _settings(currency, saved)
-    weights = _weights(plan, set(tickers))
+    weights = _weights(plan, set(sectors))
     if save_as:
         saved = _save(db, plan, weights, saved, save_as)
         plan = _settings(currency, saved)
@@ -250,6 +252,9 @@ def allocation(
     if balance and balance.oversold:
         warnings.append("Review sales that exceeded the units held on Trades.")
     rows, total = _allocation_rows(data, plan, weights, balance, has_targets)
+    for row in rows:
+        if row.ticker is not None:
+            row.sector = sectors[row.ticker]
     for status in ("missing", "stale"):
         affected = [r.ticker for r in rows if r.price_status == status]
         if affected:
@@ -265,7 +270,7 @@ def allocation(
     report = AllocationReport(
         as_of=data.today,
         currencies=choices,
-        tickers=tickers,
+        tickers=list(sectors),
         plan=plan,
         saved_by=saved.recorded_by.name if saved else None,
         saved_at=saved.created_at if saved else None,

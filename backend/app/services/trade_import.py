@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import IMPORT_MAX_ROWS, MARKET_TIMEZONE
-from app.models import ImportBatch, LedgerEvent, Security, Trade, TradeSide, User
+from app.models import ImportBatch, LedgerEvent, Security, StockSplit, Trade, TradeSide, User
 from app.models.import_batch import FILE_NAME_LENGTH
 from app.schemas.trade_preview import PreviewRow, TradePreview
 from app.services.csv_parsing import (
@@ -20,6 +20,7 @@ from app.services.csv_parsing import (
 from app.services.import_batches import find_by_hash
 from app.services.market_time import market_today
 from app.services.positions import ZERO
+from app.services.splits import active_splits, by_ticker, split_units, timeline
 from app.services.trade_csv import REQUIRED_COLUMNS, ValidatedTrade, validate_rows
 from app.services.trades import list_trades_oldest_first
 
@@ -80,7 +81,13 @@ def _review(
 
     buys = sum(t.side == TradeSide.BUY for t in selected)
     # Bind confirmation to this file, selection and the relevant ledger history.
-    snapshot = [file_hash, sorted(keep), [(t.id, trade_key(t)) for t in saved]]
+    splits = active_splits(db, set(ids.values()))
+    snapshot = [
+        file_hash,
+        sorted(keep),
+        [(t.id, trade_key(t)) for t in saved],
+        sorted(s.id for s in splits),
+    ]
     review = hashlib.sha256(json.dumps(snapshot, default=str).encode()).hexdigest()
     return (
         TradePreview(
@@ -88,7 +95,7 @@ def _review(
             buys=buys,
             sells=len(selected) - buys,
             fees=fees,
-            errors=_validate_sales(saved, selected),
+            errors=_validate_sales(saved, selected, splits),
             review=review,
         ),
         ids,
@@ -157,31 +164,37 @@ def import_trades_csv(
     return len(trades)
 
 
-def _validate_sales(saved_trades: list[Trade], trades: list[ValidatedTrade]) -> list[RowError]:
-    sold = {trade.ticker for trade in trades if trade.side == TradeSide.SELL}
-    histories: dict[str, list[Trade | ValidatedTrade]] = {ticker: [] for ticker in sold}
+def _validate_sales(
+    saved_trades: list[Trade], trades: list[ValidatedTrade], splits: list[StockSplit]
+) -> list[RowError]:
+    actions = by_ticker(splits)
+    affected = {
+        trade.ticker for trade in trades if trade.side == TradeSide.SELL or trade.ticker in actions
+    }
+    histories: dict[str, list[Trade | ValidatedTrade]] = {ticker: [] for ticker in affected}
     for saved in saved_trades:
-        if saved.security.ticker in sold:
+        if saved.security.ticker in affected:
             histories[saved.security.ticker].append(saved)
     for trade in trades:
-        if trade.ticker in sold:
+        if trade.ticker in affected:
             histories[trade.ticker].append(trade)
 
     errors = []
-    for history in histories.values():
-        # A stable sort keeps saved trades first, then CSV rows in file order on the same date.
-        history.sort(key=lambda trade: trade.trade_date)
-        errors.extend(_sale_errors(history))
+    for ticker, history in histories.items():
+        errors.extend(_sale_errors(timeline(history, actions.get(ticker, ()))))
     return sorted(errors, key=lambda error: error.row)
 
 
-def _sale_errors(history: list[Trade | ValidatedTrade]) -> list[RowError]:
+def _sale_errors(history: list[Trade | ValidatedTrade | StockSplit]) -> list[RowError]:
     """Compare one security's balance with and without the proposed trades."""
     original = available = ZERO
     last_sale = None
     errors = []
     for trade in history:
-        if trade.side == TradeSide.BUY:
+        if isinstance(trade, StockSplit):
+            original = split_units(original, trade)
+            available = split_units(available, trade)
+        elif trade.side == TradeSide.BUY:
             available += trade.quantity
             if isinstance(trade, Trade):
                 original += trade.quantity

@@ -7,12 +7,13 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.models import Price, Security, Trade
+from app.models import Price, Security, StockSplit, Trade
 from app.services.income import income_by_security
 from app.services.market_time import market_today
 from app.services.positions import Position, calculate_position
 from app.services.price_quality import PriceStatus, price_status
 from app.services.prices import latest_prices
+from app.services.splits import active_splits, by_ticker, price_in_units
 from app.services.trades import list_trades_oldest_first
 from app.services.valuation import Valuation, portfolio_weights, value_position
 
@@ -37,7 +38,13 @@ def list_holdings(db: Session, include_closed: bool, as_of: date | None = None) 
     """
     as_of = as_of or market_today()
     trades = list_trades_oldest_first(db, up_to=as_of)
-    holdings = build_holdings(trades, include_closed, latest_prices(db, up_to=as_of), as_of=as_of)
+    holdings = build_holdings(
+        trades,
+        include_closed,
+        latest_prices(db, up_to=as_of),
+        as_of=as_of,
+        splits=active_splits(db),
+    )
     income = income_by_security(db, as_of)
     return [replace(h, cash_income=income.get(h.security.id, Decimal("0"))) for h in holdings]
 
@@ -59,6 +66,7 @@ def build_holdings(
     prices: Mapping[str, Price] | None = None,
     *,
     as_of: date | None = None,
+    splits: Iterable[StockSplit] = (),
 ) -> list[Holding]:
     """Group trades by security, then calculate and value each position. Uses no database.
 
@@ -67,6 +75,7 @@ def build_holdings(
     trades are wrong.
     """
     prices = prices or {}
+    actions = by_ticker(splits)
     as_of = as_of or market_today()
     trades_by_ticker: dict[str, list[Trade]] = {}
     for trade in trades:
@@ -76,7 +85,10 @@ def build_holdings(
     for ticker in sorted(trades_by_ticker):
         security_trades = trades_by_ticker[ticker]
         security = security_trades[0].security
-        position = calculate_position(security_trades)
+        events = actions.get(ticker, [])
+        position = calculate_position(
+            security_trades, (s for s in events if s.effective_date <= as_of)
+        )
         if not position.is_open:
             if include_closed or position.oversold_quantity > 0:
                 holdings.append(Holding(security, position))
@@ -86,7 +98,9 @@ def build_holdings(
         status = price_status(price.price_date if price else None, as_of)
         valuation = None
         if price is not None and status != "missing":
-            valuation = value_position(position, price.close, price.price_date)
+            valuation = value_position(
+                position, price_in_units(price, as_of, events), price.price_date
+            )
         holdings.append(Holding(security, position, valuation, price_status=status))
     return _with_weights(holdings)
 

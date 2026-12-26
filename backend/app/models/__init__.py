@@ -7,6 +7,7 @@ from app.models.ledger_event import LedgerEvent
 from app.models.price import Price
 from app.models.research import ResearchChunk, ResearchDocument
 from app.models.security import Security
+from app.models.stock_split import StockSplit
 from app.models.trade import Trade, TradeSide
 from app.models.user import Role, User
 from app.models.user_session import UserSession
@@ -23,6 +24,7 @@ __all__ = [
     "ResearchDocument",
     "Role",
     "Security",
+    "StockSplit",
     "Trade",
     "TradeSide",
     "User",

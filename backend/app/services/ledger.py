@@ -5,12 +5,13 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import ImportBatch, LedgerEvent, Trade, TradeSide, User
+from app.models import ImportBatch, LedgerEvent, StockSplit, Trade, TradeSide, User
 from app.schemas.ledger import Change, Correction
 from app.services.income import check_income_history
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MatchingTrade, MissingEntry
 from app.services.market_time import market_today
 from app.services.securities import security_ids_by_ticker
+from app.services.splits import active_splits, split_units, timeline
 from app.services.trade_csv import validate_row
 from app.services.trade_import import lock_securities, trade_key
 from app.services.trades import list_trades_oldest_first
@@ -43,11 +44,13 @@ def _lock_batch(db: Session, batch_id: int) -> ImportBatch:
     return batch
 
 
-def _shortfalls(trades: list[Trade]):
+def _shortfalls(trades: list[Trade], splits: list[StockSplit]):
     units = defaultdict(Decimal)
-    for trade in sorted(trades, key=lambda t: (t.trade_date, t.id)):
+    for trade in timeline(sorted(trades, key=lambda t: t.id), splits):
         security = trade.security_id
-        if trade.side == TradeSide.BUY:
+        if isinstance(trade, StockSplit):
+            units[security] = split_units(units[security], trade)
+        elif trade.side == TradeSide.BUY:
             units[security] += trade.quantity
         else:
             if trade.quantity > units[security]:
@@ -55,10 +58,12 @@ def _shortfalls(trades: list[Trade]):
             units[security] = max(Decimal(0), units[security] - trade.quantity)
 
 
-def _check_sales(before: list[Trade], after: list[Trade]):
+def check_sales(
+    before: list[Trade], after: list[Trade], prior: list[StockSplit], updated: list[StockSplit]
+):
     # Existing shortfalls may be repaired, but never increased or moved to another sale.
-    old = {(trade.id, trade.security_id): amount for trade, amount in _shortfalls(before)}
-    for trade, amount in _shortfalls(after):
+    old = {(trade.id, trade.security_id): amount for trade, amount in _shortfalls(before, prior)}
+    for trade, amount in _shortfalls(after, updated):
         if amount > old.get((trade.id, trade.security_id), 0):
             raise LedgerConflict(
                 f"Sale #{trade.id} on {trade.trade_date} would be short by {amount.normalize():f} units. Nothing changed.",
@@ -110,7 +115,8 @@ def correct_trade(db: Session, trade_id: int, change: Correction, user: User):
         fees=new.fees,
     )
     proposed = [candidate if row.id == trade.id else row for row in saved]
-    _check_sales(saved, proposed)
+    splits = active_splits(db, affected)
+    check_sales(saved, proposed, splits, splits)
     check_income_history(db, affected, proposed)
 
     before = _snapshot(trade, trade.security.ticker)
@@ -149,7 +155,8 @@ def rollback_import(db: Session, batch_id: int, change: Change, user: User):
     lock_securities(db, ids)
     saved = list_trades_oldest_first(db, security_ids=ids)
     proposed = [t for t in saved if t.import_batch_id != batch_id]
-    _check_sales(saved, proposed)
+    splits = active_splits(db, ids)
+    check_sales(saved, proposed, splits, splits)
     check_income_history(db, ids, proposed)
     batch.rolled_back_at = datetime.now(UTC)
     batch.revision += 1

@@ -5,10 +5,11 @@ sell removes units at the current average.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
-from app.models import Trade, TradeSide
+from app.models import StockSplit, Trade, TradeSide
+from app.services.splits import split_units, timeline
 
 ZERO = Decimal("0")
 
@@ -66,9 +67,16 @@ def apply_trade(position: Position, trade: Trade) -> tuple[Position, Decimal]:
     return updated, -proceeds
 
 
-def calculate_position(trades: Iterable[Trade]) -> Position:
+def apply_split(position: Position, split: StockSplit) -> Position:
+    return replace(position, quantity=split_units(position.quantity, split))
+
+
+def calculate_position(trades: Iterable[Trade], splits: Iterable[StockSplit] = ()) -> Position:
     """Return the position for one security's trades, given oldest first."""
     position = EMPTY_POSITION
-    for trade in trades:
-        position, _ = apply_trade(position, trade)
+    for event in timeline(trades, splits):
+        if isinstance(event, StockSplit):
+            position = apply_split(position, event)
+        else:
+            position, _ = apply_trade(position, event)
     return position

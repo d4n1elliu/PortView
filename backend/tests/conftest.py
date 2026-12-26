@@ -70,8 +70,10 @@ class FakeSession:
         pass
 
     def scalars(self, statement):
-        from app.models import Price
+        from app.models import Price, StockSplit
 
+        if statement.column_descriptions[0]["entity"] is StockSplit:
+            return []
         asks_for_prices = statement.column_descriptions[0]["entity"] is Price
         return self.prices if asks_for_prices else self.trades
 

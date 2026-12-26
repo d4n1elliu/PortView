@@ -104,9 +104,14 @@ export default function PriceAlertsPage() {
     <PageLayout>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Price alerts</h1>
-        <Link className={TEXT_LINK + ' text-sm'} to={ROUTES.watchlist}>
-          Back to watchlist
-        </Link>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <Link className={TEXT_LINK} to={ROUTES.account}>
+            Email preferences
+          </Link>
+          <Link className={TEXT_LINK} to={ROUTES.watchlist}>
+            Back to watchlist
+          </Link>
+        </div>
       </div>
       <Card
         title="Target history"

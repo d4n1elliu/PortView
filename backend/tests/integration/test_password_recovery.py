@@ -7,7 +7,7 @@ import pytest
 from app.config import MailSettings
 from app.models import Role
 from app.routes import auth
-from app.services import password_recovery, recovery_mail, users
+from app.services import mail, password_recovery, users
 from app.services.login_limiter import LoginLimiter
 from factories import USER_PASSWORD, make_user, sign_in
 
@@ -27,9 +27,9 @@ def outbox(monkeypatch, db):
     messages = []
     monkeypatch.setattr(auth, "_recovery_limiter", LoginLimiter())
     monkeypatch.setattr(auth, "_email_limiter", LoginLimiter(max_failures=3))
-    monkeypatch.setattr(auth, "recovery_mail", lambda: MAIL)
+    monkeypatch.setattr(auth, "mail_settings", lambda: MAIL)
     monkeypatch.setattr(password_recovery, "SessionLocal", lambda: nullcontext(db))
-    monkeypatch.setattr(recovery_mail, "send", lambda *args: messages.append(args))
+    monkeypatch.setattr(mail, "send", lambda *args: messages.append(args))
     return messages
 
 
@@ -150,7 +150,7 @@ def test_email_limit_does_not_disclose_the_account(client, user, outbox, monkeyp
 
 
 def test_disabled_mail_and_invalid_input_do_not_expose_details(client, user, outbox, monkeypatch):
-    monkeypatch.setattr(auth, "recovery_mail", lambda: None)
+    monkeypatch.setattr(auth, "mail_settings", lambda: None)
     assert request_link(client, user.email).status_code == 503
     assert outbox == []
     response = reset(client, "sample-token", NEW * 60)

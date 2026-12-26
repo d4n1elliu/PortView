@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import MailSettings
 from app.database import SessionLocal
 from app.models import User
-from app.services import recovery_mail, users
+from app.services import mail, users
 
 logger = logging.getLogger(__name__)
 LINK_MINUTES = 30
@@ -49,7 +49,7 @@ def send_link(settings: MailSettings, email: str) -> None:
     recipient, token = link
     # A URL fragment keeps the token out of HTTP logs.
     url = f"{settings.origin}/reset-password#token={token}"
-    recovery_mail.send(
+    mail.send(
         settings,
         recipient,
         "Reset your PortView password",

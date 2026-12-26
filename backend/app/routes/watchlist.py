@@ -1,11 +1,18 @@
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Security, User
 from app.routes.dependencies import PageParams, get_current_user, get_security, page_params
-from app.schemas.watchlist import AlertPage, ReadAlerts, WatchlistInput, WatchlistItem
-from app.services.price_alerts import list_alerts, mark_read
+from app.schemas.watchlist import (
+    AlertEmailPreference,
+    AlertEmailSettings,
+    AlertPage,
+    ReadAlerts,
+    WatchlistInput,
+    WatchlistItem,
+)
+from app.services.price_alerts import email_settings, list_alerts, mark_read, set_email_preference
 from app.services.watchlist import remove_entry, save_entry, watchlist
 
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
@@ -36,6 +43,26 @@ def read_selected_alerts(
     data: ReadAlerts, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     mark_read(db, user.id, data.ids)
+
+
+@router.get("/alerts/email", response_model=AlertEmailSettings)
+def read_email_preference(response: Response, user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    return email_settings(user)
+
+
+@router.put("/alerts/email", response_model=AlertEmailSettings)
+def update_email_preference(
+    data: AlertEmailPreference,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    settings = set_email_preference(db, user.id, data.enabled)
+    if settings is None:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Price alert emails are unavailable for this account."
+        )
+    return settings
 
 
 @router.put("/{ticker}", status_code=status.HTTP_204_NO_CONTENT)

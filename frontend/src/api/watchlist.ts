@@ -45,6 +45,25 @@ export function markAlertsRead(ids: number[]) {
   return postJson<void>('/watchlist/alerts/read', { ids })
 }
 
+export interface AlertEmailSettings {
+  enabled: boolean
+  available: boolean
+}
+
+const EMAIL_SETTINGS = '/watchlist/alerts/email'
+
+export function getAlertEmailSettings(signal: AbortSignal) {
+  return request<AlertEmailSettings>(EMAIL_SETTINGS, { signal })
+}
+
+export function setAlertEmails(enabled: boolean) {
+  return request<AlertEmailSettings>(EMAIL_SETTINGS, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled }),
+  })
+}
+
 export interface WatchlistItem {
   ticker: string
   name: string

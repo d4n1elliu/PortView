@@ -60,6 +60,7 @@ export interface LoginState {
 /** Restrict sign-in redirects to known pages. */
 export function returnPage(state: unknown): Page | undefined {
   const from = (state as Partial<LoginState> | null)?.from
+  if (from === ROUTES.account) return { path: ROUTES.account, label: 'Account' }
   if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
   if (from === ROUTES.priceAlerts) return { path: ROUTES.priceAlerts, label: 'Price alerts' }
   return PAGES.find((page) => page.path === from)

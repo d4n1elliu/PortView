@@ -120,7 +120,7 @@ class MailSettings:
     origin: str
 
 
-def recovery_mail() -> MailSettings | None:
+def mail_settings() -> MailSettings | None:
     host = os.getenv("SMTP_HOST", "").strip()
     username = os.getenv("SMTP_USERNAME", "").strip()
     password = os.getenv("SMTP_PASSWORD", "")
@@ -128,7 +128,7 @@ def recovery_mail() -> MailSettings | None:
     if not (host and username and password and sender and CORS_ORIGINS):
         return None
 
-    # Never trust the request host for reset links.
+    # Never trust the request host for email links.
     origin = CORS_ORIGINS[0].rstrip("/")
     try:
         url = urlsplit(origin)
@@ -144,3 +144,7 @@ def recovery_mail() -> MailSettings | None:
     if not 1 <= port <= 65535:
         return None
     return MailSettings(host, port, username, password, sender, origin)
+
+
+def price_alert_mail() -> MailSettings | None:
+    return mail_settings() if _optional_flag("PRICE_ALERT_EMAILS_ENABLED") else None

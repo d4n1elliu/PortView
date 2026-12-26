@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -9,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.config import AI_ENABLED, AI_TRACING, CORS_ORIGINS
+from app.config import AI_ENABLED, AI_TRACING, CORS_ORIGINS, price_alert_mail
 from app.database import get_db
 from app.request_log import LOG_FORMAT, log_request
 from app.routes import (
@@ -28,13 +29,14 @@ from app.routes import (
 )
 from app.routes.dependencies import get_current_user
 from app.routes.errors import register_error_handlers
+from app.services.price_alert_mail import run_sender
 
 logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def prepare_ai(app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if AI_ENABLED:
         from app.ai.memory import create_checkpoint_tables
 
@@ -44,10 +46,20 @@ async def prepare_ai(app: FastAPI) -> AsyncIterator[None]:
             logger.exception("Could not prepare the tables that hold conversations")
         if AI_TRACING:
             logger.info("Tracing is on: each answer's model and tool calls are sent to LangSmith")
-    yield
+    settings = price_alert_mail()
+    if settings is None:
+        yield
+        return
+    stop = asyncio.Event()
+    sender = asyncio.create_task(run_sender(settings, stop))
+    try:
+        yield
+    finally:
+        stop.set()
+        await sender
 
 
-app = FastAPI(title="PortView API", lifespan=prepare_ai)
+app = FastAPI(title="PortView API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

@@ -15,7 +15,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Watchlist.** Follow securities privately and see which price targets the latest daily closes have reached, even for securities you don’t hold.
-- **Price alerts.** Review earlier target crossings, see unread alerts on the dashboard and mark individual alerts or a page as read.
+- **Price alerts.** Get optional emails for new watchlist target crossings, review alert history and mark alerts as read.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Portfolio health.** Filter the latest alerts by severity and open the affected prices, trades, cash history, allocation or drawdown chart.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
@@ -118,7 +118,13 @@ PortView checks the latest stored daily close when you open or refresh the watch
 
 Open **Watchlist → Alert history** or follow the unread count on the dashboard. Each alert keeps the date, close, currency and target from the price refresh that detected it. Editing or removing a target leaves past alerts in your account. Opening the page leaves alerts unread. Mark one alert or the visible page as read.
 
-The existing weekday price job checks new closes in date order, including while you’re signed out. Saving a target that is already met doesn’t create an alert. Once a target is reached, a close must move outside the condition before it can trigger again. A retry skips previously checked dates, and corrections to those dates don’t rewrite alerts. Only closes that are still current at refresh time are eligible. Alerts appear in the app only.
+The weekday price job checks new closes in date order, including while you’re signed out. Saving a target that is already met doesn’t create an alert. Once a target is reached, a close must move outside the condition before it can trigger again. A retry skips previously checked dates, and corrections to those dates don’t rewrite alerts. Only closes that are still current at refresh time are eligible.
+
+### Watchlist emails
+
+In **Account → Price alert emails**, turn on email for new target crossings. Delivery is off by default. PortView sends the ticker, closing price, target and date to your account address. Opening an email leaves your unread count unchanged. Turning email off cancels pending deliveries. Turning it back on starts with the next new alert.
+
+The sender skips stale, missing or corrected closes, changed or removed targets, and targets awaiting split review. Your in-app history stays available even if delivery fails.
 
 ### Portfolio health and alerts
 
@@ -132,7 +138,7 @@ Open **Dashboard → Portfolio health**. Choose a severity to filter the list, o
 
 Checks run when you load or refresh the dashboard. The authenticated `GET /portfolio/health` endpoint reads the ledger and market data. It reports unavailable checks separately and keeps currencies separate. Allocation checks require current prices for open positions, reliable cash and trade history, and a positive portfolio value. Drift uses saved targets only.
 
-Choose **View alerts** or **View checks** to change the drawdown limit (default 10%, range 0.01–100%). **View drawdown** opens total return since inception. Drawdown checks need an open position, a single trading currency, current prices, no overselling and at least two valuations. The latest valuation must include the most recent trade. Only the limit is stored in this browser, shared by accounts using the same browser profile. Alerts stay on the dashboard and send no email.
+Choose **View alerts** or **View checks** to change the drawdown limit (default 10%, range 0.01–100%). **View drawdown** opens total return since inception. Drawdown checks need an open position, a single trading currency, current prices, no overselling and at least two valuations. The latest valuation must include the most recent trade. Only the limit is stored in this browser, shared by accounts using the same browser profile. Portfolio health alerts stay on the dashboard and send no email.
 
 ### Allocation and rebalancing
 
@@ -338,6 +344,12 @@ The server's settings are listed in `.env.prod.example`. Closing prices are refr
 
 The refresh saves each security independently. If a fetch or save fails, or a security still has stale or missing prices, the workflow reports a failure and opens or updates an issue. Check the run log for affected tickers. A day without new quotes is fine when the stored close is still current.
 
+### Delivering watchlist emails
+
+The price job queues emails in PostgreSQL alongside new alerts. The API on the VPS uses the same SMTP settings as password recovery. Keep SMTP credentials on the server. Production Compose enables the sender when mail is configured. Set `PRICE_ALERT_EMAILS_ENABLED=false` to pause delivery, or set it to `true` in `backend/.env` for local testing with a test database and inbox. Inactive accounts and addresses in `PASSWORD_LOCKED_EMAILS` cannot receive alerts.
+
+The backend checks the queue every five minutes on weekdays from 08:00 to 10:00 UTC around the scheduled refresh, and hourly otherwise. If delivery fails, the sender retries after five minutes and once more twenty minutes later. Pending emails expire after 24 hours. In `price_alert_emails`, `sent` means SMTP accepted the message. Check the mail provider for subsequent bounces. Retries use the same [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) per alert.
+
 ### Enable password recovery
 
 1. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` in `~/portfolio-analytics/.env.prod` on the server. Use a sender verified by your mail provider. Port 587 uses STARTTLS and port 465 uses implicit TLS. Keep credentials out of Git and disable link tracking for reset emails.
@@ -347,7 +359,7 @@ The refresh saves each security independently. If a fetch or save fails, or a se
 
 The latest link works once for 30 minutes. Wait at least two minutes before requesting another. Changing the password also cancels outstanding links. A successful reset ends all sessions for that user and triggers a confirmation email.
 
-PortView limits requests per address and IP in each backend process. It sends email in the background, so an accepted request does not guarantee delivery. If a message fails, check the backend logs for `Account email delivery failed` and your provider's delivery records.
+PortView limits requests per address and IP in each backend process. It sends email in the background, so an accepted request does not guarantee delivery. If a message fails, check the backend logs for `Email delivery failed` and your provider's delivery records.
 
 ## Known limitations
 

@@ -13,7 +13,7 @@ from app.models.stock_split import StockSplit
 from app.models.trade import Trade, TradeSide
 from app.models.user import Role, User
 from app.models.user_session import UserSession
-from app.models.watchlist import PriceAlert, WatchlistEntry
+from app.models.watchlist import PriceAlert, PriceAlertEmail, WatchlistEntry
 
 __all__ = [
     "AiUsage",
@@ -27,6 +27,7 @@ __all__ = [
     "LedgerEvent",
     "Price",
     "PriceAlert",
+    "PriceAlertEmail",
     "ResearchChunk",
     "ResearchDocument",
     "Role",

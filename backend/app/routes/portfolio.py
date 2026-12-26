@@ -6,13 +6,19 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
 from app.models.security import DEFAULT_CURRENCY
-from app.routes.dependencies import get_current_user, require_permission
+from app.routes.dependencies import PageParams, get_current_user, page_params, require_permission
 from app.schemas.contributions import ContributionReport
 from app.schemas.portfolio_health import PortfolioHealth
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
 from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod, RiskReport
-from app.schemas.report import ReportFrequency, ReportPreference, ReportPreview, ReportSettings
+from app.schemas.report import (
+    DeliveryHistory,
+    ReportFrequency,
+    ReportPreference,
+    ReportPreview,
+    ReportSettings,
+)
 from app.schemas.statement import Statement, StatementPreview
 from app.services import portfolio_history as portfolio_history_service
 from app.services import portfolio_performance as portfolio_performance_service
@@ -21,7 +27,7 @@ from app.services.permissions import Permission
 from app.services.portfolio_health import portfolio_health
 from app.services.portfolio_report import preview_report
 from app.services.portfolio_risk import list_risk
-from app.services.report_schedule import report_settings, set_preference
+from app.services.report_schedule import delivery_history, report_settings, set_preference
 from app.services.statement import build_statement
 from app.services.statement_export import positions_csv, version_of
 from app.services.total_return import list_total_return
@@ -38,6 +44,17 @@ def read_report_preview(
 ):
     response.headers["Cache-Control"] = "no-store"
     return preview_report(db, frequency, on)
+
+
+@router.get("/reports/history", response_model=DeliveryHistory)
+def read_report_history(
+    response: Response,
+    page: PageParams = Depends(page_params),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "no-store"
+    return delivery_history(db, user.id, page.limit, page.offset)
 
 
 @router.get("/reports", response_model=ReportSettings)

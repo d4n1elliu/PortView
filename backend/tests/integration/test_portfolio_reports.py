@@ -12,6 +12,7 @@ from app.models import (
     CashTransfer,
     IncomePayment,
     Price,
+    ReportDelivery,
     ReportSubscription,
     Role,
 )
@@ -21,6 +22,7 @@ from factories import buy, closes, make_security, make_user, sign_in
 
 URL = "/portfolio/reports"
 PREVIEW = URL + "/preview"
+HISTORY = URL + "/history"
 ORIGIN = "https://app.example.com"
 OPEN = date(2026, 3, 13)
 START = date(2026, 3, 16)
@@ -96,6 +98,7 @@ def test_preferences_require_login_and_only_accept_a_frequency_and_boolean(
     client = client_with_session(db)
     assert client.get(URL).status_code == 401
     assert client.get(PREVIEW).status_code == 401
+    assert client.get(HISTORY).status_code == 401
     assert client.put(URL, json=WEEKLY).status_code == 401
     save(make_user())
     sign_in(client, Role.ANALYST)
@@ -220,6 +223,7 @@ def test_preview_matches_email_without_smtp_or_subscription(account, portfolio, 
         assert section[key] and all(line in email.text for line in section[key])
     assert db.scalar(select(ReportSubscription)) is None
     assert "private funding note" not in response.text
+    assert client.get(HISTORY).json()["items"] == []
 
 
 @pytest.mark.parametrize(
@@ -322,6 +326,46 @@ def test_due_mail_only_goes_to_owner_once_and_advances(db, account, subscription
     assert datetime.fromisoformat(client.get(URL).json()["weekly"]["last_sent_at"]) == DUE
 
 
+def test_history_is_private_and_survives_cancelling_a_schedule(db, save, account, subscription):
+    client, user = account
+    with patch("app.services.mail.send", return_value=True):
+        deliver_next(db, config.portfolio_report_mail(), DUE)
+    assert client.put(URL, json=WEEKLY | {"enabled": False}).status_code == 200
+    result = client.get(HISTORY)
+    assert result.headers["cache-control"] == "no-store"
+    assert result.json()["total"] == 1
+    (delivery,) = result.json()["items"]
+    assert datetime.fromisoformat(delivery.pop("updated_at")) == DUE
+    assert delivery == {
+        "frequency": "weekly",
+        "date_from": START.isoformat(),
+        "date_to": END.isoformat(),
+        "attempts": 1,
+        "status": "sent",
+        "next_retry_at": None,
+    }
+    assert user.email not in result.text and "private funding note" not in result.text
+    save(make_user(Role.OPERATIONS, 2))
+    sign_in(client, Role.OPERATIONS)
+    other = client.get(HISTORY, params={"user_id": user.id}).json()
+    assert other["items"] == [] and other["total"] == 0
+
+
+def test_generation_error_records_only_the_outcome_and_moves_on(db, account, subscription, caplog):
+    client, _ = account
+    with (
+        patch("app.services.report_schedule.build_report", side_effect=ValueError("private data")),
+        patch("app.services.mail.send") as send,
+    ):
+        deliver_next(db, config.portfolio_report_mail(), DUE)
+    send.assert_not_called()
+    response = client.get(HISTORY)
+    assert "private data" not in response.text + caplog.text
+    (record,) = response.json()["items"]
+    assert record["status"] == "invalid" and record["attempts"] == 0
+    assert subscription.scheduled_for > DUE
+
+
 def test_deposit_and_pending_income_are_separate_from_investment_returns(
     db, save, portfolio, account
 ):
@@ -370,18 +414,34 @@ def test_month_start_on_monday_sends_one_of_each_to_the_same_account(
     assert any("25 May 2026 – 31 May 2026" in title for title in subjects)
     assert subscription.scheduled_for == due + timedelta(days=7)
     assert monthly.scheduled_for == due + timedelta(days=30)
+    client, _ = account
+    first = client.get(HISTORY, params={"limit": 1}).json()
+    second = client.get(HISTORY, params={"limit": 1, "offset": 1}).json()
+    assert first["total"] == second["total"] == 2
+    assert first["items"][0]["frequency"] == "weekly"
+    assert second["items"][0]["frequency"] == "monthly"
+    assert client.get(HISTORY, params={"offset": -1}).status_code == 422
 
 
 @pytest.mark.parametrize("success", [True, False])
-def test_retries_have_a_stable_key_and_a_limit(db, subscription, success):
+def test_retries_have_a_stable_key_and_a_limit(db, subscription, success, account):
+    client, _ = account
     settings = config.portfolio_report_mail()
     with patch("app.services.mail.send", side_effect=[False, False, success]) as send:
         for minute in (0, 1, 5, 24, 25, 26):
             deliver_next(db, settings, DUE + timedelta(minutes=minute))
+            if minute < 25:
+                (item,) = client.get(HISTORY).json()["items"]
+                assert item["status"] == "retrying"
+                assert item["attempts"] == (1 if minute < 5 else 2)
+                assert datetime.fromisoformat(item["next_retry_at"]) == subscription.next_attempt_at
     assert send.call_count == 3
     assert len({call.kwargs["idempotency_key"] for call in send.call_args_list}) == 1
     assert subscription.attempts == 0 and subscription.next_attempt_at == DUE + timedelta(days=7)
     assert subscription.last_sent_at == (DUE + timedelta(minutes=25) if success else None)
+    (final,) = client.get(HISTORY).json()["items"]
+    assert final["status"] == ("sent" if success else "failed")
+    assert final["attempts"] == 3 and final["next_retry_at"] is None
 
 
 @pytest.mark.parametrize("reason", ["expired", "inactive", "locked", "empty", "cancelled"])
@@ -406,6 +466,10 @@ def test_skip_expired_empty_and_ineligible_reports(db, account, subscription, re
     with patch("app.services.mail.send") as send:
         deliver_next(db, settings, now)
     send.assert_not_called()
+    delivery = db.scalars(select(ReportDelivery)).one()
+    assert delivery.status == (reason if reason in ("empty", "expired") else "cancelled")
+    assert delivery.next_retry_at is None
+    assert delivery.attempts == (1 if reason == "cancelled" else 0)
     if reason in ("expired", "empty"):
         assert subscription.scheduled_for > now and subscription.last_sent_at is None
     else:

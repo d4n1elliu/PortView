@@ -4,6 +4,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.models import DeliveryStatus
+from app.schemas.common import Page
+
 ReportFrequency = Literal["weekly", "monthly"]
 
 
@@ -47,3 +50,18 @@ class ReportPreview(BaseModel):
     date_to: date
     latest_end: date
     sections: list[ReportSection]
+
+
+class DeliveryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    frequency: ReportFrequency
+    date_from: date
+    date_to: date
+    status: DeliveryStatus
+    attempts: int
+    updated_at: datetime
+    next_retry_at: datetime | None
+
+
+class DeliveryHistory(Page[DeliveryRead]):
+    timezone: str

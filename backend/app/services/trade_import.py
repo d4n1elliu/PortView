@@ -1,4 +1,6 @@
 import hashlib
+import json
+from collections import Counter
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -7,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import IMPORT_MAX_ROWS, MARKET_TIMEZONE
 from app.models import ImportBatch, Security, Trade, TradeSide, User
 from app.models.import_batch import FILE_NAME_LENGTH
+from app.schemas.trade_preview import PreviewRow, TradePreview
 from app.services.csv_parsing import (
     ImportDuplicateError,
     ImportRowsError,
@@ -17,36 +20,106 @@ from app.services.csv_parsing import (
 from app.services.import_batches import find_by_hash
 from app.services.market_time import market_today
 from app.services.positions import ZERO
-from app.services.securities import security_ids_by_ticker
 from app.services.trade_csv import REQUIRED_COLUMNS, ValidatedTrade, validate_rows
 from app.services.trades import list_trades_oldest_first
 
 
-def import_trades_csv(db: Session, file_name: str, content: bytes, user: User) -> int:
-    """Save every row of a trades CSV, or save nothing.
+def trade_key(trade: Trade | ValidatedTrade) -> tuple:
+    ticker = trade.ticker if isinstance(trade, ValidatedTrade) else trade.security.ticker
+    return ticker, trade.trade_date, trade.side, trade.quantity, trade.price, trade.fees
 
-    Returns the number of trades imported. Raises ImportDuplicateError if the
-    same file was imported before, ImportFileError if the file cannot be
-    read, or ImportRowsError if any row is invalid.
-    """
+
+def lock_securities(db: Session, ids: set[int]) -> None:
+    db.scalars(
+        select(Security.id).where(Security.id.in_(ids)).order_by(Security.id).with_for_update()
+    ).all()
+
+
+def _review(
+    db: Session, content: bytes, keep: set[int], *, lock: bool
+) -> tuple[TradePreview, dict[str, int], str]:
     rows = read_rows(decode_csv(content), REQUIRED_COLUMNS, IMPORT_MAX_ROWS)
-    security_ids = security_ids_by_ticker(db)
-
-    trades, errors = validate_rows(rows, set(security_ids), market_today())
+    securities = {s.ticker: s for s in db.scalars(select(Security))}
+    trades, errors = validate_rows(rows, set(securities), market_today())
     if errors:
         raise ImportRowsError(errors)
 
-    # Lock in a consistent order so concurrent imports cannot sell the same units.
-    affected = {security_ids[trade.ticker] for trade in trades}
-    db.scalars(
-        select(Security.id).where(Security.id.in_(affected)).order_by(Security.id).with_for_update()
-    ).all()
+    ids = {trade.ticker: securities[trade.ticker].id for trade in trades}
+    if lock:
+        lock_securities(db, set(ids.values()))
     file_hash = hashlib.sha256(content).hexdigest()
     earlier = find_by_hash(db, file_hash)
     if earlier is not None:
         raise ImportDuplicateError(_already_imported(earlier))
 
-    _validate_sales(db, trades, security_ids)
+    saved = list_trades_oldest_first(db, security_ids=set(ids.values()))
+    matches = Counter(trade_key(trade) for trade in saved)
+    seen = {}
+    preview = []
+    selected = []
+    fees = {}
+    for trade in trades:
+        key = trade_key(trade)
+        currency = securities[trade.ticker].currency
+        first_row = seen.get(key)
+        count = matches[key]
+        include = (not count and first_row is None) or trade.row_number in keep
+        preview.append(
+            PreviewRow(
+                trade=trade,
+                currency=currency,
+                saved_matches=count,
+                repeats_row=first_row,
+                selected=include,
+            )
+        )
+        seen.setdefault(key, trade.row_number)
+        if include:
+            selected.append(trade)
+            fees[currency] = fees.get(currency, ZERO) + trade.fees
+
+    buys = sum(t.side == TradeSide.BUY for t in selected)
+    # Bind confirmation to this file, selection and the relevant ledger history.
+    snapshot = [file_hash, sorted(keep), [(t.id, trade_key(t)) for t in saved]]
+    review = hashlib.sha256(json.dumps(snapshot, default=str).encode()).hexdigest()
+    return (
+        TradePreview(
+            rows=preview,
+            buys=buys,
+            sells=len(selected) - buys,
+            fees=fees,
+            errors=_validate_sales(saved, selected),
+            review=review,
+        ),
+        ids,
+        file_hash,
+    )
+
+
+def preview_trades(db: Session, content: bytes, keep: set[int]) -> TradePreview:
+    return _review(db, content, keep, lock=False)[0]
+
+
+def import_trades_csv(
+    db: Session,
+    file_name: str,
+    content: bytes,
+    user: User,
+    *,
+    keep: set[int] | None = None,
+    review: str | None = None,
+) -> int:
+    preview, security_ids, file_hash = _review(db, content, keep or set(), lock=True)
+    duplicates = any(row.saved_matches or row.repeats_row for row in preview.rows)
+    if (review is not None or duplicates or keep) and review != preview.review:
+        raise ImportDuplicateError(
+            "Preview this file again before importing. The trades or selection may have changed."
+        )
+    if preview.errors:
+        raise ImportRowsError(preview.errors)
+    trades = [row.trade for row in preview.rows if row.selected]
+    if not trades:
+        raise ImportDuplicateError("Every row was skipped. Nothing was saved.")
 
     batch = ImportBatch(
         file_name=file_name[:FILE_NAME_LENGTH],
@@ -72,17 +145,12 @@ def import_trades_csv(db: Session, file_name: str, content: bytes, user: User) -
     return len(trades)
 
 
-def _validate_sales(
-    db: Session, trades: list[ValidatedTrade], security_ids: dict[str, int]
-) -> None:
+def _validate_sales(saved_trades: list[Trade], trades: list[ValidatedTrade]) -> list[RowError]:
     sold = {trade.ticker for trade in trades if trade.side == TradeSide.SELL}
-    if not sold:
-        return
-
     histories: dict[str, list[Trade | ValidatedTrade]] = {ticker: [] for ticker in sold}
-    ids = {security_ids[ticker] for ticker in sold}
-    for saved in list_trades_oldest_first(db, security_ids=ids):
-        histories[saved.security.ticker].append(saved)
+    for saved in saved_trades:
+        if saved.security.ticker in sold:
+            histories[saved.security.ticker].append(saved)
     for trade in trades:
         if trade.ticker in sold:
             histories[trade.ticker].append(trade)
@@ -92,8 +160,7 @@ def _validate_sales(
         # A stable sort keeps saved trades first, then CSV rows in file order on the same date.
         history.sort(key=lambda trade: trade.trade_date)
         errors.extend(_sale_errors(history))
-    if errors:
-        raise ImportRowsError(sorted(errors, key=lambda error: error.row))
+    return sorted(errors, key=lambda error: error.row)
 
 
 def _sale_errors(history: list[Trade | ValidatedTrade]) -> list[RowError]:

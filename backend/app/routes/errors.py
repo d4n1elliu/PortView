@@ -8,7 +8,7 @@ from app.services.csv_parsing import ImportDuplicateError, ImportFileError, Impo
 
 IMPORT_ERROR_RESPONSES = {
     400: {"description": "The file is not a readable CSV for this import."},
-    409: {"description": "The same file was imported before."},
+    409: {"description": "The file or selection conflicts with saved trades."},
     413: {"description": "The file is too large."},
     422: {"model": ImportRejected, "description": "One or more rows are invalid."},
 }

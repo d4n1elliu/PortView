@@ -140,6 +140,11 @@ def test_history_performance_and_securities_can_be_read(db, portfolio):
     assert [point["date"] for point in history] == ["2026-11-09", "2026-11-10"]
     assert performance["as_of"] == "2026-11-10"
     assert "growth" not in performance
+    assert performance["basis"] == "price"
+    total = call(db, "get_portfolio_performance", basis="total")
+    assert "growth" not in total
+    assert total["currency"] == "AUD"
+    assert total["basis"] == "total" and total["attribution"]["inception"]["cash_income"] == "0.00"
     assert [security["ticker"] for security in call(db, "list_securities")] == ["BHP", "CBA"]
 
 

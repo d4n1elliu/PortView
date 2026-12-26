@@ -11,6 +11,7 @@ const PRICES: SecurityPrice[] = [
 function trade(tradeDate: string, side: TradeSide = 'BUY'): Trade {
   return {
     id: 1,
+    revision: 1,
     trade_date: tradeDate,
     ticker: 'BHP',
     security_name: 'BHP Group Limited',

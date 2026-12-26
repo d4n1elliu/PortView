@@ -1,7 +1,15 @@
 import type { SortBy } from '../lib/sorting'
 import type { TradeFilters } from '../lib/trades'
-import { request, requestFile, postForm } from './client'
-import type { ImportBatch, ImportResult, Page, Trade, TradePreview, TradeSortKey } from './types'
+import { request, requestFile, postForm, postJson } from './client'
+import type {
+  ImportBatch,
+  LedgerEvent,
+  ImportResult,
+  Page,
+  Trade,
+  TradePreview,
+  TradeSortKey,
+} from './types'
 
 /** Columns of the trades CSV, in the order the backend documents them. */
 export const TRADE_CSV_COLUMNS = ['trade_date', 'ticker', 'side', 'quantity', 'price', 'fees']
@@ -52,6 +60,35 @@ export function importTrades(file: File, keep: number[], review: string) {
   return postForm<ImportResult>('/trades/import', { file, keep: keep.join(','), review })
 }
 
-export function listImports(limit: number, signal?: AbortSignal): Promise<Page<ImportBatch>> {
-  return request<Page<ImportBatch>>(`/trades/imports?limit=${limit}`, { signal })
+export function listImports(
+  limit: number,
+  offset: number,
+  signal?: AbortSignal,
+): Promise<Page<ImportBatch>> {
+  return request<Page<ImportBatch>>('/trades/imports?limit=' + limit + '&offset=' + offset, {
+    signal,
+  })
+}
+
+export function listEvents(offset: number, signal: AbortSignal) {
+  return request<Page<LedgerEvent>>('/trades/events?limit=10&offset=' + offset, { signal })
+}
+
+export function batchTrades(id: number, signal: AbortSignal) {
+  return request<Trade[]>('/trades/imports/' + id + '/trades', { signal })
+}
+
+export function rollbackBatch(batch: ImportBatch, reason: string) {
+  return postJson<ImportBatch>('/trades/imports/' + batch.id + '/rollback', {
+    revision: batch.revision,
+    reason,
+  })
+}
+
+export function correctTrade(trade: Trade, data: FormData) {
+  return postJson<Trade>('/trades/' + trade.id + '/correct', {
+    ...Object.fromEntries(data),
+    revision: trade.revision,
+    allow_match: data.has('allow_match'),
+  })
 }

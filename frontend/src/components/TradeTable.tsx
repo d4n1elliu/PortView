@@ -4,6 +4,7 @@ import Badge from './Badge'
 import type { BadgeTone } from './Badge'
 import DataTable from './DataTable'
 import type { Column } from './DataTable'
+import { TEXT_LINK } from '../lib/styles'
 import TickerLink from './TickerLink'
 import type { SortBy } from '../lib/sorting'
 
@@ -49,18 +50,35 @@ const COLUMNS: (Column<Trade> & { sortKey?: TradeSortKey })[] = [
 
 interface TradeTableProps {
   trades: Trade[]
-  sort: SortBy<TradeSortKey>
-  onSort: (sortKey: TradeSortKey) => void
+  onCorrect?: (trade: Trade) => void
+  sort?: SortBy<TradeSortKey>
+  onSort?: (sortKey: TradeSortKey) => void
 }
 
-function TradeTable({ trades, sort, onSort }: TradeTableProps) {
+function TradeTable({ trades, sort, onSort, onCorrect }: TradeTableProps) {
+  const columns = [...COLUMNS]
+  if (!onSort) columns.unshift({ header: 'ID', render: (row) => row.id })
+  if (onCorrect)
+    columns.push({
+      header: 'Action',
+      render: (row) => (
+        <button
+          type="button"
+          className={TEXT_LINK}
+          aria-label={'Correct ' + row.ticker + ' trade ' + row.id}
+          onClick={() => onCorrect(row)}
+        >
+          Correct
+        </button>
+      ),
+    })
   return (
     <DataTable
-      columns={COLUMNS}
+      columns={columns}
       rows={trades}
       getRowKey={(trade) => trade.id}
       sort={sort}
-      onSort={(sortKey) => onSort(sortKey as TradeSortKey)}
+      onSort={onSort ? (sortKey) => onSort(sortKey as TradeSortKey) : undefined}
     />
   )
 }

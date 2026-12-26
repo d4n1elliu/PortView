@@ -172,6 +172,7 @@ export type TradeSide = 'BUY' | 'SELL'
 export type TradeSortKey = 'trade_date' | 'ticker' | 'side' | 'quantity' | 'price' | 'fees'
 
 export interface Trade {
+  revision: number
   id: number
   /** Date only, as "YYYY-MM-DD". */
   trade_date: string
@@ -208,7 +209,20 @@ export interface TradePreview {
   errors: ImportRowError[]
 }
 
+export interface LedgerEvent {
+  id: number
+  action: string
+  entity_id: number
+  actor: string
+  created_at: string
+  reason: string | null
+  before: Record<string, string | number | null> | null
+  after: Record<string, string | number | null> | null
+}
+
 export interface ImportBatch {
+  revision: number
+  rolled_back_at: string | null
   id: number
   file_name: string
   row_count: number

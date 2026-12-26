@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { messageFrom } from '../api/client'
+import { TEXT_INPUT } from '../lib/styles'
+import Alert from './Alert'
+import Button from './Button'
+
+interface Props {
+  title: string
+  children: ReactNode
+  action?: string
+  onClose: () => void
+  onSave?: (data: FormData) => Promise<void>
+  reason?: boolean
+}
+
+function ReviewDialog({ title, children, action, onClose, onSave, reason = true }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="review-title"
+      onCancel={(e) => {
+        e.preventDefault()
+        if (!busy) onClose()
+      }}
+      className="m-auto max-h-[90dvh] w-[min(46rem,94vw)] rounded-xl bg-white text-slate-900 shadow-xl backdrop:bg-slate-950/40"
+    >
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (!onSave || !action || busy) return
+          const data = new FormData(e.currentTarget)
+          if (reason && !String(data.get('reason') ?? '').trim()) {
+            setError('Enter a reason for this change.')
+            return
+          }
+          setBusy(true)
+          setError('')
+          try {
+            await onSave(data)
+            onClose()
+          } catch (err) {
+            setError(messageFrom(err, 'Could not save this change.'))
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        <div className="space-y-4 p-5 sm:p-6">
+          <h2 id="review-title" className="text-lg font-semibold">
+            {title}
+          </h2>
+          <fieldset className="min-w-0 space-y-4 text-sm" disabled={busy}>
+            {children}
+            {action && reason && (
+              <label className="block font-medium">
+                Reason for change
+                <input className={TEXT_INPUT + ' mt-1'} name="reason" maxLength={500} required />
+              </label>
+            )}
+            {error && <Alert variant="error">{error}</Alert>}
+            {error.startsWith('Another trade matches') && (
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name="allow_match" required />
+                This is a separate trade
+              </label>
+            )}
+          </fieldset>
+        </div>
+        <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white px-5 py-4">
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            {action ? 'Cancel' : 'Close'}
+          </Button>
+          {action && (
+            <Button type="submit" disabled={busy}>
+              {busy ? 'Saving…' : action}
+            </Button>
+          )}
+        </div>
+      </form>
+    </dialog>
+  )
+}
+export default ReviewDialog

@@ -2,10 +2,13 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
 
 from app.services.price_quality import PriceStatus
 
+UnitValue = Annotated[
+    Decimal, PlainSerializer(lambda v: f"{v:.6f}", return_type=str, when_used="json")
+]
 Limit = Annotated[Decimal, Field(gt=0, le=100, max_digits=5, decimal_places=2)]
 
 
@@ -26,8 +29,8 @@ class PlanInput(BaseModel):
 
 class AllocationRow(BaseModel):
     ticker: str | None
-    quantity: Decimal | None = None
-    price: Decimal | None = None
+    quantity: UnitValue | None = None
+    price: UnitValue | None = None
     price_date: date | None = None
     price_status: PriceStatus | None = None
     value: Decimal | None
@@ -41,8 +44,8 @@ class AllocationRow(BaseModel):
 class SimulatedTrade(BaseModel):
     ticker: str
     side: Literal["BUY", "SELL"]
-    units: Decimal
-    price: Decimal
+    units: UnitValue
+    price: UnitValue
     amount: Decimal
     projected_pct: Decimal
 

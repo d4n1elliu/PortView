@@ -190,6 +190,25 @@ def test_split_adjusted_fractional_exit_cannot_sell_more_than_held(client, save)
     assert sale["projected_pct"] == "0.00" and report["simulation"]["projected_cash"] == "100.00"
 
 
+def test_split_adjusted_price_is_rounded_only_for_display(client, save):
+    security = make_security("BHP")
+    save(
+        security,
+        buy(security, "10000", "1", on=START),
+        *closes(security, {TODAY - timedelta(days=1): "1"}),
+        StockSplit(
+            security=security, effective_date=TODAY, new_units=3, old_units=1, recorded_by_id=1
+        ),
+    )
+    deposit(client, "10000")
+    report = client.post(PATH, json=plan()).json()
+    assert report == client.get(PATH).json()
+    assert report["rows"][0]["quantity"] == "30000.000000"
+    assert report["rows"][0]["price"] == "0.333333"
+    assert report["rows"][0]["value"] == "10000.00"
+    assert report["simulation"]["projected_cash"] == "10000.00"
+
+
 def test_largest_gap_is_funded_first_and_buying_never_spends_reserved_cash(client, save):
     a, b, c = (make_security(t) for t in ("AAA", "BBB", "CCC"))
     save(

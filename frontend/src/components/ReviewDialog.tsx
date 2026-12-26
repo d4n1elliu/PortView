@@ -9,12 +9,21 @@ interface Props {
   title: string
   children: ReactNode
   action?: string
+  saveDisabled?: boolean
   onClose: () => void
   onSave?: (data: FormData) => Promise<void>
   reason?: boolean
 }
 
-function ReviewDialog({ title, children, action, onClose, onSave, reason = true }: Props) {
+function ReviewDialog({
+  title,
+  children,
+  action,
+  onClose,
+  onSave,
+  reason = true,
+  saveDisabled,
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [matchingTrade, setMatchingTrade] = useState(false)
@@ -37,7 +46,7 @@ function ReviewDialog({ title, children, action, onClose, onSave, reason = true 
       <form
         onSubmit={async (e) => {
           e.preventDefault()
-          if (!onSave || !action || busy) return
+          if (!onSave || !action || busy || saveDisabled) return
           const data = new FormData(e.currentTarget)
           if (reason && !String(data.get('reason') ?? '').trim()) {
             setError('Enter a reason for this change.')
@@ -71,7 +80,7 @@ function ReviewDialog({ title, children, action, onClose, onSave, reason = true 
             disabled={busy}
             onChange={(e) => {
               const field = e.target
-              if (matchingTrade && !['reason', 'allow_match'].includes(field.name)) {
+              if (!['reason', 'allow_match'].includes(field.name)) {
                 setMatchingTrade(false)
                 setError('')
               }
@@ -98,7 +107,7 @@ function ReviewDialog({ title, children, action, onClose, onSave, reason = true 
             {action ? 'Cancel' : 'Close'}
           </Button>
           {action && (
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy || saveDisabled}>
               {busy ? 'Saving…' : action}
             </Button>
           )}

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, String
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -40,6 +40,7 @@ class Trade(CreatedAtMixin, Base):
     )
 
     revision: Mapped[int] = mapped_column(server_default="1")
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     id: Mapped[int] = mapped_column(primary_key=True)
     security_id: Mapped[int] = mapped_column(ForeignKey("securities.id"), index=True)
     trade_date: Mapped[date] = mapped_column(Date, index=True)

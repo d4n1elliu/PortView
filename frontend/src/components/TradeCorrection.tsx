@@ -1,7 +1,7 @@
 import type { Trade } from '../api/types'
 import { correctTrade } from '../api/trades'
 import { useToday } from '../hooks/useToday'
-import { formatDate, formatCurrency, formatQuantity, UNIT_PRICE_DECIMALS } from '../lib/format'
+import { formatDate, formatCurrency, formatQuantity } from '../lib/format'
 import { TEXT_INPUT } from '../lib/styles'
 import ReviewDialog from './ReviewDialog'
 
@@ -10,6 +10,16 @@ interface Props {
   tickers: string[]
   onClose: () => void
   onChanged: () => void
+}
+
+export function TradeSummary({ trade }: { trade: Trade }) {
+  return (
+    <p className="rounded-md bg-slate-50 p-3 text-slate-700">
+      {formatDate(trade.trade_date)} · {trade.side} {formatQuantity(trade.quantity)} {trade.ticker}{' '}
+      at {formatCurrency(trade.price, trade.currency, 6)} · Fees{' '}
+      {formatCurrency(trade.fees, trade.currency)} ({trade.currency})
+    </p>
+  )
 }
 
 export default function TradeCorrection({ trade, tickers, onClose, onChanged }: Props) {
@@ -24,11 +34,7 @@ export default function TradeCorrection({ trade, tickers, onClose, onChanged }: 
         onChanged()
       }}
     >
-      <p className="rounded-md bg-slate-50 p-3 text-slate-700">
-        {formatDate(trade.trade_date)} · {trade.side} {formatQuantity(trade.quantity)}{' '}
-        {trade.ticker} at {formatCurrency(trade.price, trade.currency, UNIT_PRICE_DECIMALS)} · Fees{' '}
-        {formatCurrency(trade.fees, trade.currency)}
-      </p>
+      <TradeSummary trade={trade} />
       <div className="grid gap-3 sm:grid-cols-3">
         <label>
           Date

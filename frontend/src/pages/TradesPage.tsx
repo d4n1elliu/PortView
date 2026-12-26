@@ -1,26 +1,29 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { useLocation } from 'react-router'
-import { exportTrades, listTrades } from '../api/trades'
+import { listSecurities } from '../api/securities'
+import { exportTrades, listTrades, voidTrade } from '../api/trades'
 import type { TradeQuery } from '../api/trades'
 import type { Trade, TradeSortKey } from '../api/types'
-import CorporateActions from '../components/CorporateActions'
 import Alert from '../components/Alert'
-import LedgerActivity from '../components/LedgerActivity'
-import TradeCorrection from '../components/TradeCorrection'
+import Button from '../components/Button'
 import Card from '../components/Card'
+import CorporateActions from '../components/CorporateActions'
 import DownloadButton from '../components/DownloadButton'
 import ImportHistory from '../components/ImportHistory'
+import LedgerActivity from '../components/LedgerActivity'
 import LoadError from '../components/LoadError'
 import PageLayout from '../components/PageLayout'
 import Pagination from '../components/Pagination'
+import ReviewDialog from '../components/ReviewDialog'
 import RoleNote from '../components/RoleNote'
+import TradeCorrection, { TradeSummary } from '../components/TradeCorrection'
+import TradeEntry from '../components/TradeEntry'
 import TradeFilters from '../components/TradeFilters'
 import TradeImport from '../components/TradeImport'
 import TradeTable from '../components/TradeTable'
 import { PAGE_SIZE } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { useTickers } from '../hooks/useTickers'
 import { useAuth } from '../lib/auth'
 import { formatRange } from '../lib/format'
 import { can } from '../lib/roles'
@@ -46,9 +49,13 @@ function TradesPage() {
     keepPreviousData: true,
   })
   const [editing, setEditing] = useState<Trade>()
+  const [adding, setAdding] = useState(false)
+  const [voiding, setVoiding] = useState<Trade>()
   const [version, setVersion] = useState(0)
   const [notice, setNotice] = useState('')
-  const tickers = useTickers()
+  const { state: catalogue, reload: reloadCatalogue } = useApiQuery(listSecurities)
+  const securities = catalogue.status === 'loaded' ? catalogue.data : []
+  const tickers = securities.map((security) => security.ticker)
   const { state: auth } = useAuth()
 
   const user = auth.status === 'signedIn' ? auth.user : null
@@ -74,15 +81,36 @@ function TradesPage() {
   }
 
   return (
-    <PageLayout title="Trades">
+    <PageLayout>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Trades</h1>
+        {canImport && (
+          <Button disabled={!securities.length} onClick={() => setAdding(true)}>
+            Record trade
+          </Button>
+        )}
+      </div>
+      {canImport && catalogue.status === 'error' && (
+        <LoadError message={catalogue.message} onRetry={reloadCatalogue} />
+      )}
+      {canImport && catalogue.status === 'loaded' && !securities.length && (
+        <Alert variant="info">
+          The security catalogue is empty. Add securities before recording trades.
+        </Alert>
+      )}
+      {notice && <Alert variant="success">{notice}</Alert>}
       {canImport && <TradeImport tickers={tickers} onImported={() => refresh()} />}
       {user && !canImport && (
-        <RoleNote title="Import trades" role={user.role} can="view trades" cannot="import them" />
+        <RoleNote
+          title="Manage trades"
+          role={user.role}
+          can="view trades"
+          cannot="record, import or change them"
+        />
       )}
 
       <CorporateActions tickers={tickers} onChanged={() => setVersion((v) => v + 1)} />
 
-      {notice && <Alert variant="success">{notice}</Alert>}
       <Card
         title="Trades"
         padded={false}
@@ -113,7 +141,7 @@ function TradesPage() {
 
         {page && page.total === 0 && !filtered && (
           <p className={`px-6 pb-6 ${MUTED_TEXT}`}>
-            No trades yet.{canImport && ' Import a CSV file to get started.'}
+            No trades yet.{canImport && ' Record a trade or import a CSV file to get started.'}
           </p>
         )}
 
@@ -127,7 +155,7 @@ function TradesPage() {
               trades={page.items}
               sort={query.sort}
               onSort={handleSort}
-              onCorrect={canImport ? setEditing : undefined}
+              actions={canImport ? { correct: setEditing, void: setVoiding } : undefined}
             />
             <Pagination
               offset={offset}
@@ -147,7 +175,33 @@ function TradesPage() {
       <div id="audit">
         <LedgerActivity key={'events' + version} />
       </div>
-      {editing && (
+      {canImport && adding && (
+        <TradeEntry
+          securities={securities}
+          onClose={() => setAdding(false)}
+          onSaved={(trade) =>
+            refresh(`${trade.ticker} trade #${trade.id} recorded. See audit history for details.`)
+          }
+        />
+      )}
+      {canImport && voiding && (
+        <ReviewDialog
+          title={'Void trade #' + voiding.id}
+          action="Void trade"
+          onClose={() => setVoiding(undefined)}
+          onSave={async (data) => {
+            await voidTrade(voiding, String(data.get('reason')).trim())
+            refresh(`Trade #${voiding.id} voided. See audit history for details.`)
+          }}
+        >
+          <TradeSummary trade={voiding} />
+          <Alert variant="warning">
+            This removes the trade from holdings, cash and performance calculations. The original
+            details and your reason stay in audit history.
+          </Alert>
+        </ReviewDialog>
+      )}
+      {canImport && editing && (
         <TradeCorrection
           trade={editing}
           tickers={tickers}

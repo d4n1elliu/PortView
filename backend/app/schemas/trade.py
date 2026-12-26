@@ -13,6 +13,7 @@ class TradeRead(BaseModel):
     """
 
     revision: int
+    voided_at: datetime | None
     id: int
     trade_date: date
     ticker: str
@@ -29,6 +30,7 @@ class TradeRead(BaseModel):
         """Build the response from a Trade whose security has been loaded."""
         return cls(
             revision=trade.revision,
+            voided_at=trade.voided_at,
             id=trade.id,
             trade_date=trade.trade_date,
             ticker=trade.security.ticker,

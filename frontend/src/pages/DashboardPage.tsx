@@ -93,7 +93,7 @@ function Valuation({ allHoldings }: { allHoldings: Holding[] }) {
       <p className={MUTED_TEXT}>
         No trades yet.{' '}
         <Link to={ROUTES.trades} className={TEXT_LINK}>
-          Import trades
+          Record or import trades
         </Link>{' '}
         to get started.
       </p>

@@ -237,6 +237,7 @@ export type TradeSortKey = 'trade_date' | 'ticker' | 'side' | 'quantity' | 'pric
 
 export interface Trade {
   revision: number
+  voided_at: string | null
   id: number
   /** Date only, as "YYYY-MM-DD". */
   trade_date: string
@@ -255,6 +256,14 @@ export type TradeFields = Pick<
   Trade,
   'trade_date' | 'ticker' | 'side' | 'quantity' | 'price' | 'fees'
 >
+
+export interface EntryPreview {
+  currency: string
+  gross: string
+  cash_change: string
+  saved_matches: number
+  review: string
+}
 
 export interface PreviewRow {
   trade: TradeFields & { row_number: number }

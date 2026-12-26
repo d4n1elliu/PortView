@@ -12,6 +12,7 @@ function trade(tradeDate: string, side: TradeSide = 'BUY'): Trade {
   return {
     id: 1,
     revision: 1,
+    voided_at: null,
     trade_date: tradeDate,
     ticker: 'BHP',
     security_name: 'BHP Group Limited',

@@ -15,6 +15,7 @@ afterEach(() => {
 const trade = {
   id: 10,
   revision: 2,
+  voided_at: null,
   trade_date: '2026-02-02',
   side: 'BUY' as const,
   ticker: 'BHP',
@@ -64,7 +65,7 @@ it('shows the affected trades before rollback and requires confirmation', async 
     id: 3,
     revision: 2,
     file_name: 'test.csv',
-    row_count: 1,
+    row_count: 2,
     created_at: trade.created_at,
     imported_by: 'Operations',
     rolled_back_at: null,
@@ -72,7 +73,9 @@ it('shows the affected trades before rollback and requires confirmation', async 
   const fetch = vi
     .fn()
     .mockResolvedValueOnce(Response.json({ items: [batch], total: 1, offset: 0, limit: 10 }))
-    .mockResolvedValueOnce(Response.json([trade]))
+    .mockResolvedValueOnce(
+      Response.json([trade, { ...trade, id: 11, voided_at: trade.created_at }]),
+    )
     .mockResolvedValueOnce(Response.json(batch))
   vi.stubGlobal('fetch', fetch)
   const changed = vi.fn()
@@ -83,6 +86,8 @@ it('shows the affected trades before rollback and requires confirmation', async 
   )
   fireEvent.click(await screen.findByText(/test.csv/))
   expect(await screen.findByText('Confirm rollback')).toBeTruthy()
+  expect(screen.getByText('11 · Voided')).toBeTruthy()
+  expect(screen.getByText(/removes 1 active trade,/)).toBeTruthy()
   expect(changed).not.toHaveBeenCalled()
   fireEvent.change(screen.getByLabelText('Reason for change'), { target: { value: 'Wrong file' } })
   fireEvent.click(screen.getByText('Confirm rollback'))

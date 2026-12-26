@@ -18,6 +18,8 @@ const LABELS: Record<string, string> = {
   import: 'Imported batch',
   rollback: 'Rolled back batch',
   correction: 'Corrected trade',
+  record_trade: 'Recorded trade',
+  void_trade: 'Voided trade',
 }
 
 function Snapshot({

@@ -2,11 +2,13 @@ import type { SortBy } from '../lib/sorting'
 import type { TradeFilters } from '../lib/trades'
 import { request, requestFile, postForm, postJson } from './client'
 import type {
+  EntryPreview,
   ImportBatch,
   LedgerEvent,
   ImportResult,
   Page,
   Trade,
+  TradeFields,
   TradePreview,
   TradeSortKey,
 } from './types'
@@ -50,6 +52,18 @@ export function listTrades(
 
 export function exportTrades(query: TradeQuery): Promise<Blob> {
   return requestFile(`/trades/export?${tradeQueryString(query)}`)
+}
+
+export function previewTrade(input: TradeFields, signal: AbortSignal) {
+  return postJson<EntryPreview>('/trades/preview', input, signal)
+}
+
+export function recordTrade(input: TradeFields, review: string, allowMatch: boolean) {
+  return postJson<Trade>('/trades', { ...input, review, allow_match: allowMatch })
+}
+
+export function voidTrade(trade: Trade, reason: string) {
+  return postJson<void>('/trades/' + trade.id + '/void', { revision: trade.revision, reason })
 }
 
 export function previewTrades(file: File, keep: number[]) {

@@ -29,6 +29,8 @@ function BatchReview({
   const [offset, setOffset] = useState(0)
   const load = useCallback((signal: AbortSignal) => batchTrades(batch.id, signal), [batch.id])
   const { state, reload } = useApiQuery(load)
+  const activeCount =
+    state.status === 'loaded' ? state.data.filter((row) => !row.voided_at).length : 0
   const canRollback =
     canImport &&
     !batch.rolled_back_at &&
@@ -69,9 +71,12 @@ function BatchReview({
       </LoadState>
       {canRollback && (
         <Alert variant="warning">
-          Rolling back this import removes {formatCount(batch.row_count, 'trade', 'trades')} from
-          the active portfolio, including any corrections. The batch and audit history will be
-          retained.
+          {activeCount
+            ? 'Rolling back this import removes ' +
+              formatCount(activeCount, 'active trade', 'active trades') +
+              ', including any corrections.'
+            : 'All trades in this import were voided. Rolling back allows this file to be imported again.'}{' '}
+          The batch and audit history will be retained.
         </Alert>
       )}
     </ReviewDialog>

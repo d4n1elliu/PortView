@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -11,12 +12,30 @@ class Change(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
 
 
-class Correction(Change):
+class TradeInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid", str_max_length=64)
     ticker: str
     trade_date: str
     side: str
     quantity: str
     price: str
+    fees: str = "0"
+
+
+class EntryPreview(BaseModel):
+    currency: str
+    gross: Decimal
+    cash_change: Decimal
+    saved_matches: int
+    review: str
+
+
+class ConfirmTrade(TradeInput):
+    review: str = Field(min_length=64, max_length=64)
+    allow_match: bool = Field(False, strict=True)
+
+
+class Correction(TradeInput, Change):
     fees: str
     allow_match: bool = False
 

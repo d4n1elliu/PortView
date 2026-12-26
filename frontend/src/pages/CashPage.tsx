@@ -139,7 +139,7 @@ export default function CashPage() {
               <p className="px-6 pb-6 text-sm text-slate-600">
                 {filtered
                   ? 'No entries match these filters.'
-                  : 'No cash activity yet. Start with your opening deposit or import a trade.'}
+                  : 'No cash activity yet. Start with your opening deposit, then record or import trades.'}
               </p>
             ) : (
               <>

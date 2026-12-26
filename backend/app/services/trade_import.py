@@ -95,7 +95,7 @@ def _review(
             buys=buys,
             sells=len(selected) - buys,
             fees=fees,
-            errors=_validate_sales(saved, selected, splits),
+            errors=validate_sales(saved, selected, splits),
             review=review,
         ),
         ids,
@@ -164,7 +164,7 @@ def import_trades_csv(
     return len(trades)
 
 
-def _validate_sales(
+def validate_sales(
     saved_trades: list[Trade], trades: list[ValidatedTrade], splits: list[StockSplit]
 ) -> list[RowError]:
     actions = by_ticker(splits)

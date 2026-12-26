@@ -87,6 +87,18 @@ function stat(label: string) {
 }
 
 describe('Dashboard valuations', () => {
+  it('includes cash received on closed and open holdings exactly once', async () => {
+    renderDashboard([
+      makeHolding({ ticker: 'TLS', cash_income: '12.45' }),
+      { ...closed, cash_income: '7.80' },
+    ])
+    expect(await screen.findByText('Cash income')).toBeTruthy()
+    expect(stat('Cash income')).toBe('$20.25')
+    expect(stat('Market value')).toBe('$4,500.00')
+    expect(stat('Realised P&L')).toBe('+$10.00')
+    expect(stat('Total P&L')).toBe('+$530.25')
+  })
+
   it('keeps realised profit, returns and value history after the last sale', async () => {
     renderDashboard([closed], true)
 

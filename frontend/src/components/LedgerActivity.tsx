@@ -7,6 +7,8 @@ import LoadState from './LoadState'
 import Pagination from './Pagination'
 
 const LABELS: Record<string, string> = {
+  income: 'Recorded payment',
+  void_income: 'Voided payment',
   import: 'Imported batch',
   rollback: 'Rolled back batch',
   correction: 'Corrected trade',

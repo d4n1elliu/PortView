@@ -40,6 +40,10 @@ function ValuationSummary({ summary, profit, currency }: ValuationSummaryProps) 
           value: <Profit amount={profit.realisedPnl} currency={currency} />,
         },
         {
+          label: 'Cash income',
+          value: formatCurrency(profit.cashIncome, currency),
+        },
+        {
           label: 'Total P&L',
           value:
             profit.totalPnl === null ? (

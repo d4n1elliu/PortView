@@ -6,6 +6,7 @@ export const ROUTES = {
   dashboard: '/dashboard',
   forgotPassword: '/forgot-password',
   holdings: '/holdings',
+  income: '/income',
   login: '/login',
   research: '/research',
   researchDocument: '/research/:id',
@@ -24,6 +25,7 @@ const PAGES: Page[] = [
   { path: ROUTES.dashboard, label: 'Dashboard' },
   { path: ROUTES.holdings, label: 'Holdings' },
   { path: ROUTES.trades, label: 'Trades' },
+  { path: ROUTES.income, label: 'Income' },
   { path: ROUTES.assistant, label: 'Assistant', needsAi: true },
   { path: ROUTES.research, label: 'Research', needsAi: true },
 ]

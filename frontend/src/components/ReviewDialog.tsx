@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { messageFrom } from '../api/client'
+import { ApiError, messageFrom } from '../api/client'
 import { TEXT_INPUT } from '../lib/styles'
 import Alert from './Alert'
 import Button from './Button'
@@ -17,6 +17,7 @@ interface Props {
 function ReviewDialog({ title, children, action, onClose, onSave, reason = true }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
+  const [matchingTrade, setMatchingTrade] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     const dialog = ref.current!
@@ -48,6 +49,13 @@ function ReviewDialog({ title, children, action, onClose, onSave, reason = true 
             await onSave(data)
             onClose()
           } catch (err) {
+            setMatchingTrade(
+              err instanceof ApiError &&
+                !!err.body &&
+                typeof err.body === 'object' &&
+                'code' in err.body &&
+                err.body.code === 'matching_trade',
+            )
             setError(messageFrom(err, 'Could not save this change.'))
           } finally {
             setBusy(false)
@@ -58,7 +66,17 @@ function ReviewDialog({ title, children, action, onClose, onSave, reason = true 
           <h2 id="review-title" className="text-lg font-semibold">
             {title}
           </h2>
-          <fieldset className="min-w-0 space-y-4 text-sm" disabled={busy}>
+          <fieldset
+            className="min-w-0 space-y-4 text-sm"
+            disabled={busy}
+            onChange={(e) => {
+              const field = e.target
+              if (matchingTrade && !['reason', 'allow_match'].includes(field.name)) {
+                setMatchingTrade(false)
+                setError('')
+              }
+            }}
+          >
             {children}
             {action && reason && (
               <label className="block font-medium">
@@ -67,7 +85,7 @@ function ReviewDialog({ title, children, action, onClose, onSave, reason = true 
               </label>
             )}
             {error && <Alert variant="error">{error}</Alert>}
-            {error.startsWith('Another trade matches') && (
+            {matchingTrade && (
               <label className="flex items-center gap-2">
                 <input type="checkbox" name="allow_match" required />
                 This is a separate trade

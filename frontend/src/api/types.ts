@@ -47,6 +47,7 @@ export interface Holding {
   average_cost: string | null
   cost_basis: string
   realised_pnl: string
+  cash_income: string
   /** Units sold that were never held. */
   oversold_quantity: string
   price_status: 'current' | 'stale' | 'missing' | null

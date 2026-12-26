@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
+import { useLocation } from 'react-router'
 import { exportTrades, listTrades } from '../api/trades'
 import type { TradeQuery } from '../api/trades'
 import type { Trade, TradeSortKey } from '../api/types'
@@ -29,6 +30,10 @@ import { NEWEST_FIRST, NO_TRADE_FILTERS, hasTradeFilters } from '../lib/trades'
 const EXPORT_FILE_NAME = 'trades.csv'
 
 function TradesPage() {
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#audit') document.getElementById('audit')?.scrollIntoView()
+  }, [hash])
   const [query, setQuery] = useState<TradeQuery>({ filters: NO_TRADE_FILTERS, sort: NEWEST_FIRST })
   const [offset, setOffset] = useState(0)
 
@@ -136,7 +141,9 @@ function TradesPage() {
         canImport={canImport}
         onRolledBack={() => refresh('Import rolled back. Portfolio figures have been updated.')}
       />
-      <LedgerActivity key={'events' + version} />
+      <div id="audit">
+        <LedgerActivity key={'events' + version} />
+      </div>
       {editing && (
         <TradeCorrection
           trade={editing}

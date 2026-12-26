@@ -52,6 +52,8 @@ class IncomePage(Page[PaymentRead]):
 
 
 class IncomeMonth(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     month: int
     dividends: Decimal = Decimal("0.00")
     distributions: Decimal = Decimal("0.00")

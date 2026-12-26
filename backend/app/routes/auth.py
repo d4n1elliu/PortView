@@ -13,7 +13,14 @@ from app.routes.dependencies import (
     get_current_session,
     get_current_user,
 )
-from app.schemas.user import ForgotPassword, LoginRequest, PasswordChange, ResetPassword, UserRead
+from app.schemas.user import (
+    ForgotPassword,
+    LoginRequest,
+    PasswordChange,
+    PasswordResetAccepted,
+    ResetPassword,
+    UserRead,
+)
 from app.services import password_recovery
 from app.services import user_sessions as user_sessions_service
 from app.services import users as users_service
@@ -113,7 +120,9 @@ def _limit_recovery(request: Request) -> None:
         )
 
 
-@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/forgot-password", status_code=status.HTTP_202_ACCEPTED, response_model=PasswordResetAccepted
+)
 def forgot_password(body: ForgotPassword, request: Request, tasks: BackgroundTasks):
     """Accept a reset request without disclosing whether the account exists."""
     _limit_recovery(request)

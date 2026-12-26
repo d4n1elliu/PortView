@@ -6,6 +6,7 @@ import { listSecurityPrices } from '../api/securities'
 import { listTrades } from '../api/trades'
 import type { Holding, TradeSortKey } from '../api/types'
 import Alert from '../components/Alert'
+import CorporateActions from '../components/CorporateActions'
 import Card from '../components/Card'
 import LoadError from '../components/LoadError'
 import LoadState from '../components/LoadState'
@@ -28,8 +29,12 @@ import { ROUTES } from '../routes'
 function SecurityPage() {
   const ticker = (useParams().ticker ?? '').toUpperCase()
 
+  return <SecurityView key={ticker} ticker={ticker} />
+}
+
+function SecurityView({ ticker }: { ticker: string }) {
   const loadHolding = useCallback((signal: AbortSignal) => getHolding(ticker, signal), [ticker])
-  const { state, reload } = useApiQuery(loadHolding)
+  const { state, reload } = useApiQuery(loadHolding, { keepPreviousData: true })
 
   return (
     <PageLayout title={ticker}>
@@ -43,13 +48,19 @@ function SecurityPage() {
         />
       )}
       {state.status === 'loaded' && state.data !== null && (
-        <SecurityDetails key={ticker} holding={state.data} />
+        <SecurityDetails holding={state.data} reloadHolding={reload} />
       )}
     </PageLayout>
   )
 }
 
-function SecurityDetails({ holding }: { holding: Holding }) {
+function SecurityDetails({
+  holding,
+  reloadHolding,
+}: {
+  holding: Holding
+  reloadHolding: () => void
+}) {
   const { ticker, currency } = holding
   const [sort, setSort] = useState(NEWEST_FIRST)
   const { state: auth } = useAuth()
@@ -93,7 +104,18 @@ function SecurityDetails({ holding }: { holding: Holding }) {
       )}
       <SecurityPosition holding={holding} />
 
+      <CorporateActions
+        ticker={ticker}
+        onChanged={() => {
+          reloadHolding()
+          reloadPrices()
+        }}
+      />
+
       <Card title="Closing price" aside={pricesAsAt(holding.price_date)}>
+        <p className={MUTED_TEXT}>
+          Closing prices reflect recorded splits. Trade markers show the original executions.
+        </p>
         <LoadState
           state={prices}
           onRetry={reloadPrices}

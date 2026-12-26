@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 import { exportTrades, listTrades } from '../api/trades'
 import type { TradeQuery } from '../api/trades'
 import type { Trade, TradeSortKey } from '../api/types'
+import CorporateActions from '../components/CorporateActions'
 import Alert from '../components/Alert'
 import LedgerActivity from '../components/LedgerActivity'
 import TradeCorrection from '../components/TradeCorrection'
@@ -78,6 +79,8 @@ function TradesPage() {
       {user && !canImport && (
         <RoleNote title="Import trades" role={user.role} can="view trades" cannot="import them" />
       )}
+
+      <CorporateActions tickers={tickers} onChanged={() => setVersion((v) => v + 1)} />
 
       {notice && <Alert variant="success">{notice}</Alert>}
       <Card

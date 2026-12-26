@@ -119,7 +119,17 @@ function PositionCharts({ coverage, currency }: { coverage: PriceCoverage; curre
 
   return (
     <>
-      <Card title="Sector allocation" aside={priceDateLabel}>
+      <Card
+        title="Sector allocation"
+        aside={
+          <span className="flex flex-wrap gap-x-3">
+            <span>{priceDateLabel}</span>
+            <Link className={TEXT_LINK} to={ROUTES.allocation}>
+              View allocation
+            </Link>
+          </span>
+        }
+      >
         <RankedBarChart
           label="Share of market value in each sector"
           bars={sectorAllocation(holdings).map((share) => sectorBar(share, currency))}

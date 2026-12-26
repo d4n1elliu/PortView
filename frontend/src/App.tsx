@@ -6,6 +6,7 @@ import RequireAi from './components/RequireAi'
 import RequireAuth from './components/RequireAuth'
 import SessionGate from './components/SessionGate'
 import AccountPage from './pages/AccountPage'
+import AllocationPage from './pages/AllocationPage'
 import AssistantPage from './pages/AssistantPage'
 import CashPage from './pages/CashPage'
 import DashboardPage from './pages/DashboardPage'
@@ -31,6 +32,7 @@ function App() {
             <Route element={<RequireAuth />}>
               <Route path={ROUTES.dashboard} element={<DashboardPage />} />
               <Route path={ROUTES.holdings} element={<HoldingsPage />} />
+              <Route path={ROUTES.allocation} element={<AllocationPage />} />
               <Route path={ROUTES.cash} element={<CashPage />} />
               <Route path={ROUTES.income} element={<IncomePage />} />
               <Route path={ROUTES.trades} element={<TradesPage />} />

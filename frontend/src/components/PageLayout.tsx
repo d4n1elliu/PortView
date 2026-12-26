@@ -29,7 +29,7 @@ function PageLayout({ title, children }: PageLayoutProps) {
               {APP_NAME}
             </p>
             <p
-              className={`text-balance text-xs text-slate-500 ${signedIn ? 'hidden sm:block' : ''}`}
+              className={`text-balance text-xs text-slate-500 ${signedIn ? 'hidden sm:block lg:max-xl:hidden' : ''}`}
             >
               {APP_TAGLINE}
             </p>

@@ -12,6 +12,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Cash.** Track deposits, withdrawals and the effect of trades and income. Review running balances by currency and date, including after the last sale.
 - **Income.** Record cash dividends and distributions, filter by ticker or calendar year and see separate totals for each currency.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
+- **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
@@ -85,7 +86,7 @@ flowchart LR
 
 **Portfolio value.** The Dashboard adds cash to the market value of holdings in the same currency. It withholds that total for incomplete cash history or missing prices and flags stale quotes. Deposits and withdrawals affect net deposits and cash. They leave profit and investment returns unchanged. Market value history and time-weighted returns cover invested positions and exclude idle cash.
 
-**Audit history.** Trades shows the actor, timestamp, reason where required and details for imports, corrections, rollbacks, payments, transfers, voids, splits and reversals recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments, transfers or corporate actions.
+**Audit history.** Trades shows the actor, timestamp, reason where required and details for imports, corrections, rollbacks, payments, transfers, voids, splits, reversals and allocation targets recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments, transfers or corporate actions.
 
 **Prices are stored, not fetched live.** A job saves each security's closing price from Yahoo Finance on weekdays. The pages only read stored prices, so they keep working if Yahoo is unavailable.
 
@@ -93,13 +94,24 @@ flowchart LR
 
 **Each role has its own permissions.**
 
-| Role              | View everything | Export trades | Import trades | Upload research |
-| ----------------- | --------------- | ------------- | ------------- | --------------- |
-| Operations        | Yes             | Yes           | Yes           | Yes             |
-| Portfolio Manager | Yes             | Yes           | No            | No              |
-| Analyst           | Yes             | No            | No            | Yes             |
+| Role              | View everything | Export trades | Import trades | Upload research | Save targets |
+| ----------------- | --------------- | ------------- | ------------- | --------------- | ------------ |
+| Operations        | Yes             | Yes           | Yes           | Yes             | Yes          |
+| Portfolio Manager | Yes             | Yes           | No            | No              | Yes          |
+| Analyst           | Yes             | No            | No            | Yes             | No           |
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
+
+### Allocation and rebalancing
+
+Open **Allocation**, choose a currency and select **Try a scenario** or **Edit targets**. The first scenario starts from current weights where available. Add securities from the same currency, enter percentages and choose **Preview rebalance**. A zero target models a full exit. The remainder goes to cash.
+
+- **Weights** include cash and open holdings in the selected currency. PortView makes no currency conversions. A position at 35% with a 30% target has +5 percentage points of drift. By default, alerts flag absolute drift of at least 5 percentage points and individual securities above 25%. Both limits are editable and only control highlighting.
+- **Simulation** values sales first, then uses available cash above the cash target to fund the largest shortfalls first. Trades round down to whole units except for full exits. Rounding can leave cash above or below target. Estimates use split-adjusted closing prices and exclude fees, tax and price changes. PortView never places orders, creates trades or moves cash from this page.
+- **Data checks** pause simulations for missing or stale prices on holdings or target securities, oversold positions, incomplete funding or a zero portfolio value. Review the affected prices, trades or cash history. Record the actual opening deposit on **Cash** if funding is missing.
+- **Saving** shares targets and alert limits for that currency. Every signed-in user can preview. Operations and Portfolio Managers can save, and **Trades → Audit history** shows each revision. If someone saves a change first, reload the latest plan before editing again. The assistant can read current weights, saved targets, warnings and drift. Its allocation tool omits names, drafts and simulated trades.
+
+The authenticated API provides `GET /allocation?currency=AUD`, `POST /allocation/preview` and `POST /allocation`. Submit the current plan revision with each preview or save. Percentages and percentage points use a 0–100 scale.
 
 ### Performance
 
@@ -248,6 +260,8 @@ The site runs on a VPS as two Docker containers: Caddy, which serves the React a
 Deployment runs `alembic upgrade head` before starting the new containers. Migration `62ae7cc9135b` adds `stock_splits` and a nullable `prices.adjusted_through`. Existing quotes and trades are preserved. Active splits block downgrading this revision. A schema downgrade past the ledger revision stops if it would reactivate rolled-back trades.
 
 Revision `8bd514a7c612` creates a separate `benchmark_prices` table. The next successful price refresh with adjusted quotes populates it. Each refresh replaces the adjusted series together because distributions can revise earlier values. The standard price history CSV supplies ordinary closes only. Until adjusted history is available, portfolio total return works without a benchmark line.
+
+Revision `af38173b0c25` adds `allocation_plans`. Existing ledgers stay unchanged and no new settings are needed. Downgrade is blocked while saved targets exist.
 
 Revision `09ac2ee391fb` creates `cash_transfers` without changing earlier records or generating deposits. No environment settings are required. Downgrade is blocked while any transfers exist, including voided entries.
 

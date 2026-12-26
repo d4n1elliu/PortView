@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 
 import { listHoldings } from '../api/holdings'
 import type { Holding } from '../api/types'
-import { getWatchlist } from '../api/watchlist'
+import { getWatchlist, unreadPriceAlerts } from '../api/watchlist'
 import Alert from '../components/Alert'
 import Card from '../components/Card'
 import CashOverview from '../components/CashOverview'
@@ -19,7 +19,7 @@ import type { RankedBar } from '../components/RankedBarChart'
 import ValuationSummary from '../components/ValuationSummary'
 import WatchlistHighlights from '../components/WatchlistHighlights'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { formatCurrency, formatPercent, formatProfit } from '../lib/format'
+import { formatCount, formatCurrency, formatPercent, formatProfit } from '../lib/format'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { allPositionsClosed, commonCurrency } from '../lib/holdings'
 import {
@@ -38,16 +38,28 @@ function loadAllHoldings(signal: AbortSignal) {
 function DashboardPage() {
   const { state, reload } = useApiQuery(loadAllHoldings)
   const watchlist = useApiQuery(getWatchlist)
+  const alerts = useApiQuery(unreadPriceAlerts)
 
   function refreshDashboard() {
     reload()
     watchlist.reload()
+    alerts.reload()
   }
 
   return (
     <PageLayout>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold">Dashboard</h1>
+          {alerts.state.status === 'loaded' && alerts.state.data > 0 && (
+            <Link
+              className="rounded-full bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700"
+              to={ROUTES.priceAlerts + '?unread=1'}
+            >
+              {formatCount(alerts.state.data, 'unread price alert', 'unread price alerts')}
+            </Link>
+          )}
+        </div>
         <Link
           className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
           to={ROUTES.statement}

@@ -52,6 +52,7 @@ function show(rows: WatchlistItem[], path: string = ROUTES.watchlist) {
   const load = vi.fn(() => Response.json(rows))
   vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
     if (url.endsWith('/securities')) return Response.json([reached, pending])
+    if (url.includes('/watchlist/alerts?')) return Response.json({ unread: 1 })
     if (url.endsWith('/watchlist')) return load()
     return write(url, options)
   })
@@ -85,6 +86,9 @@ it('starts empty and adds a security without a target from its detail link', asy
   load.mockReturnValueOnce(Response.json([{ ...reached, target: null, status: 'watching' }]))
   fireEvent.click(dialog.getByRole('button', { name: 'Add security' }))
   expect(await screen.findByText('Watching')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Alert history (1 unread)' }).getAttribute('href')).toBe(
+    ROUTES.priceAlerts,
+  )
   expect(write).toHaveBeenCalledWith(
     expect.stringMatching(/\/watchlist\/BHP$/),
     expect.objectContaining({

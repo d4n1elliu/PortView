@@ -1,10 +1,48 @@
-import { request } from './client'
+import { postJson, request } from './client'
+import type { Page } from './types'
 
 export type Direction = 'at_or_above' | 'at_or_below'
 
 export interface PriceTarget {
   direction: Direction
   price: string
+}
+
+export interface PriceAlert {
+  id: number
+  ticker: string
+  currency: string
+  price_date: string
+  close: string
+  target: PriceTarget
+  is_read: boolean
+}
+
+export interface AlertPage extends Page<PriceAlert> {
+  unread: number
+}
+
+export function listPriceAlerts(
+  unreadOnly: boolean,
+  limit: number,
+  offset: number,
+  signal: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    unread_only: String(unreadOnly),
+    limit: String(limit),
+    offset: String(offset),
+  })
+  return request<AlertPage>('/watchlist/alerts?' + params, { signal })
+}
+
+export async function unreadPriceAlerts(signal: AbortSignal) {
+  const page = await listPriceAlerts(true, 1, 0, signal)
+  return page.unread
+}
+
+export function markAlertsRead(ids: number[]) {
+  return postJson<void>('/watchlist/alerts/read', { ids })
 }
 
 export interface WatchlistItem {

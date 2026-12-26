@@ -17,6 +17,7 @@ export const ROUTES = {
   statement: '/statement',
   trades: '/trades',
   watchlist: '/watchlist',
+  priceAlerts: '/watchlist/alerts',
 } as const
 
 interface Page {
@@ -60,5 +61,6 @@ export interface LoginState {
 export function returnPage(state: unknown): Page | undefined {
   const from = (state as Partial<LoginState> | null)?.from
   if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
+  if (from === ROUTES.priceAlerts) return { path: ROUTES.priceAlerts, label: 'Price alerts' }
   return PAGES.find((page) => page.path === from)
 }

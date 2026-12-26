@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { listSecurities } from '../api/securities'
-import { getWatchlist, removeWatch } from '../api/watchlist'
+import { getWatchlist, removeWatch, unreadPriceAlerts } from '../api/watchlist'
 import type { WatchlistItem } from '../api/watchlist'
 import Alert from '../components/Alert'
 import Button from '../components/Button'
@@ -15,6 +15,7 @@ import WatchedSecurity from '../components/WatchedSecurity'
 import WatchlistEditor from '../components/WatchlistEditor'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { FOCUS_OUTLINE, MUTED_TEXT } from '../lib/styles'
+import { ROUTES } from '../routes'
 
 const filters = {
   all: 'All',
@@ -38,6 +39,7 @@ async function loadWatchlist(signal: AbortSignal) {
 
 export default function WatchlistPage() {
   const { state, reload, isRefreshing } = useApiQuery(loadWatchlist, { keepPreviousData: true })
+  const alerts = useApiQuery(unreadPriceAlerts)
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
@@ -84,12 +86,22 @@ export default function WatchlistPage() {
             Follow securities privately, even if you don’t hold them.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={ROUTES.priceAlerts}
+            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
+          >
+            Alert history
+            {alerts.state.status === 'loaded' &&
+              alerts.state.data > 0 &&
+              ' (' + alerts.state.data + ' unread)'}
+          </Link>
           <Button
             variant="secondary"
             disabled={isRefreshing}
             onClick={() => {
               setNotice('')
+              alerts.reload()
               reload()
             }}
           >
@@ -212,8 +224,8 @@ export default function WatchlistPage() {
           }}
           onClose={() => setRemoving(undefined)}
         >
-          This removes {removing.ticker} and its target from your watchlist. Your holdings and
-          trades stay unchanged.
+          This removes {removing.ticker} and its target from your watchlist. Past alerts, holdings
+          and trades stay unchanged.
         </ReviewDialog>
       )}
     </PageLayout>

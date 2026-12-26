@@ -1,20 +1,13 @@
-"""Application settings, read from environment variables.
-
-This is the only file that loads backend/.env. Other files import the settings
-they need from here, so this is the one place to see what the app needs in
-order to run.
-"""
-
 import os
+from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
-# Copies the values in backend/.env into environment variables. A variable
-# that is already set (in the shell, or on a hosting platform) is left alone,
-# so it takes priority over .env.
+# Environment variables take precedence over backend/.env.
 load_dotenv(BACKEND_DIR / ".env")
 
 _PSYCOPG_SCHEME = "postgresql+psycopg://"
@@ -35,7 +28,6 @@ def _use_psycopg_driver(url: str) -> str:
 
 
 def _require(name: str) -> str:
-    """Return an environment variable, or stop with a clear error if it is unset."""
     value = os.getenv(name, "").strip()
     if not value:
         raise RuntimeError(
@@ -46,7 +38,6 @@ def _require(name: str) -> str:
 
 
 def _optional_int(name: str, default: int) -> int:
-    """Return an environment variable as a whole number, or the default if unset."""
     value = os.getenv(name, "").strip()
     return int(value) if value else default
 
@@ -56,20 +47,17 @@ def _optional_flag(name: str) -> bool:
 
 
 def _optional_list(name: str, default: list[str]) -> list[str]:
-    """Return a comma-separated environment variable as a list, or the default."""
     value = os.getenv(name, "").strip()
     return [item.strip() for item in value.split(",") if item.strip()] if value else default
 
 
 DATABASE_URL = _use_psycopg_driver(_require("DATABASE_URL"))
 
-# Web addresses allowed to call the API from a browser.
 CORS_ORIGINS = _optional_list("CORS_ORIGINS", ["http://localhost:5173"])
 
 # Time zone that decides what "today" is for trade dates.
 MARKET_TIMEZONE = os.getenv("MARKET_TIMEZONE", "").strip() or "Australia/Sydney"
 
-# Limits on uploaded CSV files.
 IMPORT_MAX_FILE_BYTES = _optional_int("IMPORT_MAX_FILE_BYTES", 1024 * 1024)
 IMPORT_MAX_ROWS = _optional_int("IMPORT_MAX_ROWS", 5000)
 RESEARCH_MAX_FILE_BYTES = _optional_int("RESEARCH_MAX_FILE_BYTES", 10 * 1024 * 1024)
@@ -95,7 +83,6 @@ PASSWORD_LOCKED_EMAILS = [email.lower() for email in _optional_list("PASSWORD_LO
 
 BENCHMARK_TICKER = os.getenv("BENCHMARK_TICKER", "").strip().upper() or "VAS"
 
-# How long a sign in lasts before the user has to sign in again.
 SESSION_MINUTES = _optional_int("SESSION_MINUTES", 480)
 
 
@@ -119,6 +106,41 @@ def cookie_secure(origins: list[str]) -> bool:
 
 COOKIE_SECURE = cookie_secure(CORS_ORIGINS)
 
-# Page sizes for endpoints that return lists.
 DEFAULT_PAGE_SIZE = _optional_int("DEFAULT_PAGE_SIZE", 50)
 MAX_PAGE_SIZE = _optional_int("MAX_PAGE_SIZE", 500)
+
+
+@dataclass(frozen=True)
+class MailSettings:
+    host: str
+    port: int
+    username: str
+    password: str = field(repr=False)
+    sender: str
+    origin: str
+
+
+def recovery_mail() -> MailSettings | None:
+    host = os.getenv("SMTP_HOST", "").strip()
+    username = os.getenv("SMTP_USERNAME", "").strip()
+    password = os.getenv("SMTP_PASSWORD", "")
+    sender = os.getenv("SMTP_FROM", "").strip()
+    if not (host and username and password and sender and CORS_ORIGINS):
+        return None
+
+    # Never trust the request host for reset links.
+    origin = CORS_ORIGINS[0].rstrip("/")
+    try:
+        url = urlsplit(origin)
+        port = _optional_int("SMTP_PORT", 587)
+        if not url.hostname or url.username or url.path or url.query or url.fragment:
+            return None
+        if url.scheme != "https" and not (
+            url.scheme == "http" and url.hostname in {"localhost", "127.0.0.1", "::1"}
+        ):
+            return None
+    except ValueError:
+        return None
+    if not 1 <= port <= 65535:
+        return None
+    return MailSettings(host, port, username, password, sender, origin)

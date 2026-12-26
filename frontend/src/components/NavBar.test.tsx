@@ -24,7 +24,7 @@ function renderPage(state: AuthState = { status: 'signedIn', user }) {
   const signOut = vi.fn()
   render(
     <MemoryRouter initialEntries={[ROUTES.dashboard]}>
-      <AuthContext value={{ state, signIn: vi.fn(), signOut }}>
+      <AuthContext value={{ state, signIn: vi.fn(), signOut, resetPassword: vi.fn() }}>
         <PageLayout>
           <button type="button">Page action</button>
         </PageLayout>

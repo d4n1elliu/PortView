@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { getCurrentUser, login, logout } from '../api/auth'
+import { getCurrentUser, login, logout, resetPassword as submitReset } from '../api/auth'
 import { isAbortError, setSessionExpiredHandler } from '../api/client'
 import { AuthContext } from '../lib/auth'
 import type { AuthState } from '../lib/auth'
@@ -39,7 +39,15 @@ function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'signedOut', reason: 'choseTo' })
   }, [])
 
-  const auth = useMemo(() => ({ state, signIn, signOut }), [state, signIn, signOut])
+  const resetPassword = useCallback(async (token: string, newPassword: string) => {
+    await submitReset(token, newPassword)
+    setState(SIGNED_OUT)
+  }, [])
+
+  const auth = useMemo(
+    () => ({ state, signIn, signOut, resetPassword }),
+    [state, signIn, signOut, resetPassword],
+  )
 
   return <AuthContext value={auth}>{children}</AuthContext>
 }

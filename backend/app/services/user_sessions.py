@@ -1,5 +1,3 @@
-"""Start, find and end the sessions that keep users signed in."""
-
 from datetime import datetime, timedelta
 from uuid import uuid4
 
@@ -35,17 +33,14 @@ def end_session(db: Session, session: UserSession, now: datetime) -> None:
     db.commit()
 
 
-def end_other_sessions(db: Session, kept: UserSession, now: datetime) -> None:
-    db.execute(
-        update(UserSession)
-        .where(
-            UserSession.user_id == kept.user_id,
-            UserSession.id != kept.id,
-            UserSession.ended_at.is_(None),
-        )
-        .values(ended_at=now)
+def end_user_sessions(db: Session, user_id: int, now: datetime, keep_id: str | None = None) -> None:
+    """The caller commits revocation with the password change."""
+    statement = update(UserSession).where(
+        UserSession.user_id == user_id, UserSession.ended_at.is_(None)
     )
-    db.commit()
+    if keep_id is not None:
+        statement = statement.where(UserSession.id != keep_id)
+    db.execute(statement.values(ended_at=now))
 
 
 def _delete_expired_sessions(db: Session, user: User, now: datetime) -> None:

@@ -1,5 +1,3 @@
-"""Request and response shapes for signing in."""
-
 from pydantic import BaseModel, Field
 
 from app.models import User
@@ -14,6 +12,15 @@ class LoginRequest(BaseModel):
 
 class PasswordChange(BaseModel):
     current_password: str = Field(max_length=1024)
+    new_password: str = Field(max_length=1024)
+
+
+class ForgotPassword(BaseModel):
+    email: str = Field(min_length=1, max_length=254)
+
+
+class ResetPassword(BaseModel):
+    token: str = Field(min_length=1, max_length=128)
     new_password: str = Field(max_length=1024)
 
 

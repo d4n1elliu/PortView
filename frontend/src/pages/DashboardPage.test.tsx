@@ -61,7 +61,14 @@ function renderDashboard(holdings: Holding[], withHistory = false) {
   vi.stubGlobal('fetch', fetch)
   render(
     <MemoryRouter initialEntries={[ROUTES.dashboard]}>
-      <AuthContext value={{ state: { status: 'signedOut' }, signIn: vi.fn(), signOut: vi.fn() }}>
+      <AuthContext
+        value={{
+          state: { status: 'signedOut' },
+          signIn: vi.fn(),
+          signOut: vi.fn(),
+          resetPassword: vi.fn(),
+        }}
+      >
         <Routes>
           <Route path={ROUTES.dashboard} element={<DashboardPage />} />
           <Route path={ROUTES.holdings} element={<HoldingsPage />} />

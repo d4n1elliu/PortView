@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 
 import Alert from '../components/Alert'
 import Button from '../components/Button'
@@ -11,7 +11,8 @@ import TextField from '../components/TextField'
 import { useSignInAttempt } from '../hooks/useSignInAttempt'
 import { useAuth } from '../lib/auth'
 import { formatTimer } from '../lib/format'
-import { HOME, returnPage } from '../routes'
+import { TEXT_LINK } from '../lib/styles'
+import { HOME, ROUTES, returnPage } from '../routes'
 
 function LoginPage() {
   const { state } = useAuth()
@@ -22,12 +23,10 @@ function LoginPage() {
   const cameFrom = returnPage(useLocation().state)
   const locked = signIn.lockSecondsLeft > 0
 
-  // A successful sign in changes the state, which sends the user on from here,
-  // back to the page they first asked for.
   if (state.status === 'signedIn') return <Navigate to={cameFrom?.path ?? HOME} replace />
 
   async function handleSubmit(event: FormEvent) {
-    event.preventDefault() // Stop the browser reloading the page.
+    event.preventDefault()
     const signedIn = await signIn.attempt(email, password)
     if (signedIn === false) {
       setPassword('')
@@ -63,9 +62,14 @@ function LoginPage() {
               onChange={setPassword}
               inputRef={passwordBox}
             />
-            <Button type="submit" disabled={signIn.submitting || locked}>
-              {submitLabel(signIn.submitting, signIn.lockSecondsLeft)}
-            </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button type="submit" disabled={signIn.submitting || locked}>
+                {submitLabel(signIn.submitting, signIn.lockSecondsLeft)}
+              </Button>
+              <Link to={ROUTES.forgotPassword} state={{ email }} className={`text-sm ${TEXT_LINK}`}>
+                Forgot password?
+              </Link>
+            </div>
           </form>
         </Card>
       </div>

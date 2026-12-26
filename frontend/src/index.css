@@ -16,6 +16,17 @@
   }
 }
 
+@media (forced-colors: none) {
+  select:not([multiple], [size]) {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: url('./chevron-down.svg');
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+  }
+}
+
 @media print {
   body:has(.statement-page) {
     background: white;

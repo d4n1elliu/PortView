@@ -10,7 +10,8 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 - **Trades.** Preview CSV imports, review possible duplicates, then filter, sort and export saved trades. Operations can correct trades and roll back imports.
 - **Income.** Record cash dividends and distributions, filter by ticker or calendar year and see separate totals for each currency.
-- **Holdings.** Positions are calculated from the trades, now or as at any past date. Each security has its own page with its position, price chart and trades.
+- **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
+- **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and its return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
 - **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
@@ -58,7 +59,13 @@ flowchart LR
 
 ## Key decisions
 
-**Positions come from trades.** There is no holdings table. A position is worked out by adding up its trades, using the weighted average cost method, so the trade ledger is the single source of truth and a position can be shown as at any past date. Money and quantities use exact decimals, never floats.
+**Positions come from the ledger.** PortView replays trades and active splits using weighted average cost and decimal arithmetic. It keeps the original trade quantities, prices and fees intact.
+
+**Stock splits and consolidations.** In **Corporate actions**, Operations can select **Record split**, enter the effective date and the issuer’s ratio, then preview the position before and after the change. A 2-for-1 split turns 100 units at an average cost of $40 into 200 at $20. A 1-for-5 consolidation turns 100 units into 20. Total cost, realised profit and cash flow stay unchanged. Splits apply before trades on the effective date. Import trades in the units used at execution.
+
+**Historical prices.** New Yahoo closes carry the date through which they reflect splits. For older rows without that information, check the price source before confirming. Choose **Original prices** for closes in the old units, **Already adjusted for this split** for closes in the new units, or **Adjusted from a date** for a mix where the later rows were adjusted. Enter the first adjusted closing date in that last case. PortView uses the units held on each valuation date and shows charts and benchmark prices in current units.
+
+**Reversals.** Only one active split is allowed per ticker and date. To correct a split, reverse it with a reason and record the replacement. PortView rechecks the ledger on confirmation and reversal. It blocks changes that leave a later sale short or require rounding units beyond six decimal places.
 
 **Sales are checked in trade date order.** On the same date, saved trades come first, followed by CSV rows in file order. PortView rejects the entire file if a sale exceeds the available units or leaves too few for a later recorded sale. The error identifies the CSV row to check.
 
@@ -68,7 +75,7 @@ flowchart LR
 
 **Cash income.** On Income, enter the net amount received for the whole position in the security's currency. The payment date may fall after a sale. To correct a receipt, void it with a reason and enter the replacement. Total P&L includes realised trading profit, unrealised profit and recorded income. Market value, cost basis and time-weighted returns against the benchmark exclude income. Historical holdings include payments through the selected date.
 
-**Audit history.** Trades shows the actor, timestamp, reason where required and details for imports, corrections, rollbacks, payments and voids recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades or payments.
+**Audit history.** Trades shows the actor, timestamp, reason where required and details for imports, corrections, rollbacks, payments, voids, splits and reversals recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments or corporate actions.
 
 **Prices are stored, not fetched live.** A job saves each security's closing price from Yahoo Finance on weekdays. The pages only read stored prices, so they keep working if Yahoo is unavailable.
 
@@ -210,7 +217,7 @@ The site runs on a VPS as two Docker containers: Caddy, which serves the React a
 2. After a merge passes CI on `main`, the Deploy workflow publishes `ghcr.io/d4n1elliu/portview-backend` and `ghcr.io/d4n1elliu/portview-web`. It connects to the server over SSH, pulls both images tagged with the tested commit SHA, runs the migrations and restarts the containers.
 3. It finishes by checking the site's health endpoint, and fails if the site does not come up healthy.
 
-Deployment runs `alembic upgrade head` before starting the new containers. The ledger and income revisions add audit records, batch status, revision numbers and cash receipts. A schema downgrade past the ledger revision stops if it would reactivate rolled-back trades.
+Deployment runs `alembic upgrade head` before starting the new containers. Migration `62ae7cc9135b` adds `stock_splits` and a nullable `prices.adjusted_through`. Existing quotes and trades are preserved. Active splits block downgrading this revision. A schema downgrade past the ledger revision stops if it would reactivate rolled-back trades.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 
@@ -230,6 +237,7 @@ PortView limits requests per address and IP in each backend process. It sends em
 ## Known limitations
 
 - Prices are daily closing prices for ASX tickers only. Cash income is entered manually. PortView does not estimate entitlements, calculate tax credits or automatically reinvest dividends.
+- Operations enters splits manually. PortView supports exact fractional units up to six decimal places. Issuer-specific rounding and cash in lieu of fractions are unsupported.
 - Currencies are not converted. The Dashboard shows a warning if positions use more than one.
 - Short selling is unsupported. If a historical sale exceeded the units held at the time, PortView flags the ticker and counts only the units held and their share of the fees when calculating returns.
 - There is no public sign-up. The seed script creates the demo accounts.

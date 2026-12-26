@@ -15,6 +15,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
+- **Risk and drawdown.** Compare volatility and declines with the benchmark. Check when the largest decline started, where it bottomed out and whether the portfolio recovered.
 - **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
 - **AI assistant.** Ask questions about the portfolio in plain English. Answers stream in, show which tools were used, and conversations are saved.
 - **Research.** Upload research notes as PDF, Markdown or text. The assistant searches them and cites the passages it uses.
@@ -108,6 +109,17 @@ On the Dashboard, use **Price return** for trading and price changes alone, or *
 - **Payment dates.** Each active receipt counts once at the first valuation on or after payment. Voiding a payment removes it from the calculation. Payments after the last valuation wait for the next one. PortView flags receipts from before portfolio history or without a price for the security at the relevant valuation. While the portfolio is fully sold, later payments use the final sale proceeds plus any intervening income as their base.
 - **Contribution.** The difference between total and price return is the income contribution in percentage points, including compounding. Net income shows the cash amount counted during the period. For example, if a $1,000 holding closes at $980 and pays $20 on the same day, price return is −2%, income adds 2 percentage points and total return is 0%.
 - **Benchmark.** Price return uses the configured benchmark’s closing prices. Total return uses [Yahoo Finance’s adjusted closes](https://ca.finance.yahoo.com/quote/VAS.AX/history/) for the benchmark (VAS by default). The comparison requires a matching currency and an adjusted close on every portfolio valuation date in the selected period. Benchmark adjustment timing can differ from the portfolio’s net payment dates. Neither view creates trades or reinvests cash.
+
+### Risk and drawdown
+
+Open **Dashboard → Performance → Risk & drawdown**. Select a period and choose **Price return** or **Total return**. The period buttons show investment returns. The risk summary and chart use the same time-weighted growth series. Deposits and withdrawals leave the series unchanged.
+
+- **Drawdown** measures how far growth has fallen from its highest level in the selected period. Each period starts with a fresh peak. Since inception also considers the original investment before the first close. When the first close shows a loss, the chart uses that first valuation date for the opening peak. [CFA Institute explains the peak-to-trough measure.](https://blogs.cfainstitute.org/blog/2013/02/12/sculpting-investment-portfolios-maximum-drawdown-and-optimal-portfolio-strategy/)
+- **Recovery** occurs at the first valuation back at or above the peak. For example, a fall from 100 to 80 followed by a rise to 90 gives a maximum drawdown of −20% and a current drawdown of −10%. Recovery time runs from the trough to recovery. Total duration runs from the peak to recovery or the latest valuation for an ongoing decline. All durations use calendar days.
+- **Annualised volatility** uses the sample standard deviation of consecutive close-to-close returns multiplied by √252. See [Volatility Metrics for Mutual Funds](https://www.dol.gov/sites/dolgov/files/ebsa/researchers/analysis/retirement/volatility-metrics-for-mutual-funds.pdf#page=7). Drawdown needs two valuations. Volatility needs at least two returns from positive starting values. PortView withholds volatility if any gap exceeds seven calendar days or the average gap exceeds two. Short histories, carried-forward prices and flat periods after a sale can affect estimates.
+- **Benchmark risk** requires the same currency and a quote on every valuation date. Price comparisons use split-adjusted prices. Total return comparisons use distribution-adjusted closes. An incomplete benchmark leaves the portfolio analysis available.
+
+The authenticated endpoint is `GET /portfolio/risk?basis=total&period=3m`. The default is price return since inception. Supported periods are `1m`, `3m`, `ytd`, `1y` and `inception`. The assistant reads the same summaries without the daily chart data.
 
 ## AI features
 

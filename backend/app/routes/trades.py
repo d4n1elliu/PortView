@@ -18,9 +18,11 @@ from app.routes.dependencies import (
 from app.routes.errors import IMPORT_ERROR_RESPONSES
 from app.schemas.common import ImportResult, Page
 from app.schemas.import_batch import ImportBatchRead
+from app.schemas.ledger import Change, Correction, EventRead
 from app.schemas.trade import TradeRead
 from app.schemas.trade_preview import TradePreview
 from app.services import import_batches as import_batches_service
+from app.services import ledger
 from app.services import trades as trades_service
 from app.services.permissions import Permission
 from app.services.trade_export import trades_to_csv
@@ -29,6 +31,7 @@ from app.services.trades import TradeQuery, TradeSort
 
 router = APIRouter(prefix="/trades", tags=["trades"])
 
+operations = require_permission(Permission.IMPORT_TRADES)
 EXPORT_FILE_NAME = "trades.csv"
 
 
@@ -106,7 +109,7 @@ def kept_rows(keep: str = Form("")) -> set[int]:
     "/import/preview",
     response_model=TradePreview,
     responses=IMPORT_ERROR_RESPONSES,
-    dependencies=[Depends(require_permission(Permission.IMPORT_TRADES))],
+    dependencies=[Depends(operations)],
 )
 def preview_import(
     upload: UploadedFile = Depends(read_csv_upload),
@@ -121,7 +124,7 @@ def preview_import(
     response_model=ImportResult,
     status_code=status.HTTP_201_CREATED,
     responses=IMPORT_ERROR_RESPONSES,
-    dependencies=[Depends(require_permission(Permission.IMPORT_TRADES))],
+    dependencies=[Depends(operations)],
 )
 def import_trades(
     keep: set[int] = Depends(kept_rows),
@@ -136,3 +139,31 @@ def import_trades(
             db, upload.file_name, upload.content, user, keep=keep, review=review
         )
     )
+
+
+@router.get("/events", response_model=Page[EventRead])
+def activity(page: PageParams = Depends(page_params), db: Session = Depends(get_db)):
+    events, total = ledger.list_events(db, page.limit, page.offset)
+    return page_of([EventRead.from_event(event) for event in events], total, page)
+
+
+@router.get("/imports/{batch_id}/trades", response_model=list[TradeRead])
+def review_batch(batch_id: int, db: Session = Depends(get_db)):
+    return [TradeRead.from_trade(row) for row in ledger.batch_trades(db, batch_id)]
+
+
+@router.post("/{trade_id}/correct", response_model=TradeRead)
+def correct(
+    trade_id: int,
+    change: Correction,
+    db: Session = Depends(get_db),
+    user: User = Depends(operations),
+):
+    return TradeRead.from_trade(ledger.correct_trade(db, trade_id, change, user))
+
+
+@router.post("/imports/{batch_id}/rollback", response_model=ImportBatchRead)
+def rollback(
+    batch_id: int, change: Change, db: Session = Depends(get_db), user: User = Depends(operations)
+):
+    return ImportBatchRead.from_batch(ledger.rollback_import(db, batch_id, change, user))

@@ -9,6 +9,7 @@ from app.models import Price, Trade
 from app.services.inserts import insert_missing
 from app.services.market_time import market_today
 from app.services.price_provider import DailyClose
+from app.services.trades import active_trade
 
 
 def _latest_dates(up_to: date):
@@ -41,7 +42,10 @@ def list_prices_of_traded_securities(db: Session) -> list[Price]:
     statement = (
         select(Price)
         .options(joinedload(Price.security))
-        .where(Price.price_date <= market_today(), Price.security_id.in_(select(Trade.security_id)))
+        .where(
+            Price.price_date <= market_today(),
+            Price.security_id.in_(select(Trade.security_id).where(active_trade())),
+        )
     )
     return list(db.scalars(statement))
 

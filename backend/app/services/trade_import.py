@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import IMPORT_MAX_ROWS, MARKET_TIMEZONE
-from app.models import ImportBatch, Security, Trade, TradeSide, User
+from app.models import ImportBatch, LedgerEvent, Security, Trade, TradeSide, User
 from app.models.import_batch import FILE_NAME_LENGTH
 from app.schemas.trade_preview import PreviewRow, TradePreview
 from app.services.csv_parsing import (
@@ -140,7 +140,19 @@ def import_trades_csv(
         )
         for trade in trades
     )
-    # One transaction: if any insert fails, the database undoes them all.
+    db.flush()
+    db.add(
+        LedgerEvent(
+            actor_id=user.id,
+            action="import",
+            entity_id=batch.id,
+            after={
+                "file": batch.file_name,
+                "trades": len(trades),
+                "skipped": len(preview.rows) - len(trades),
+            },
+        )
+    )
     db.commit()
     return len(trades)
 

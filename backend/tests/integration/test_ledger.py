@@ -60,3 +60,81 @@ def test_invalid_selection_and_empty_import_save_nothing(operations):
     review = upload(client, BUY, BUY, preview=True).json()["review"]
     assert upload(client, BUY, BUY, review=review).status_code == 409
     assert client.get("/trades/imports").json()["total"] == 1
+
+
+def change(trade, **updates):
+    fields = ("trade_date", "ticker", "side", "quantity", "price", "fees", "revision")
+    return {**{key: trade[key] for key in fields}, "reason": "Broker correction", **updates}
+
+
+def test_correct_and_rollback_keep_an_audit_trail(operations, db, save):
+    from datetime import date
+
+    from app.services.securities import find_by_ticker
+    from factories import closes
+
+    client = operations
+    assert upload(client, BUY).status_code == 201
+    trade = client.get("/trades").json()["items"][0]
+    batch = client.get("/trades/imports").json()["items"][0]
+    correct = f"/trades/{trade['id']}/correct"
+    path = f"/trades/imports/{batch['id']}"
+    reason = {"revision": 1, "reason": "Wrong portfolio"}
+    assert client.post(correct, json=change(trade, reason="  ")).status_code == 422
+    assert client.post(correct, json=change(trade, quantity="0")).status_code == 422
+    assert client.post(correct, json=change(trade, trade_date="2999-01-01")).status_code == 422
+    updated = client.post(correct, json=change(trade, ticker="CBA", quantity="12", fees="3")).json()
+    assert updated["revision"] == 2 and updated["ticker"] == "CBA"
+    assert client.post(correct, json=change(trade, price="40")).status_code == 409
+    assert client.post(path + "/rollback", json=reason).status_code == 409
+    assert client.get("/holdings").json()[0]["cost_basis"] == "243.00"
+    save(*closes(find_by_ticker(db, "CBA"), {date(2026, 2, 3): "22"}))
+    assert client.get("/portfolio/history").json()[0]["market_value"] == "264.00"
+    reason["revision"] = 2
+    assert client.post(path + "/rollback", json=reason).json()["rolled_back_at"]
+    assert client.post(path + "/rollback", json=reason).status_code == 409
+    assert client.post(correct, json=change(updated, price="40")).status_code == 409
+    assert client.get("/trades").json()["total"] == 0
+    assert len(client.get("/trades/export").text.splitlines()) == 1
+    assert client.get("/holdings?include_closed=true").json() == []
+    assert client.get("/portfolio/history").json() == []
+    assert client.get("/portfolio/performance").json()["growth"] == []
+    assert client.get(path + "/trades").json()[0]["ticker"] == "CBA"
+    events = client.get("/trades/events").json()["items"]
+    assert [e["action"] for e in events] == ["rollback", "correction", "import"]
+    assert events[0]["actor"] == "Test operations" and events[0]["reason"] == "Wrong portfolio"
+    assert events[1]["before"]["ticker"] == "BHP" and events[1]["after"]["ticker"] == "CBA"
+    assert upload(client, BUY).status_code == 201
+    assert client.get("/trades/imports").json()["total"] == 2
+
+
+def test_rollback_and_corrections_must_cover_later_sales(operations):
+    client = operations
+    upload(client, BUY)
+    batch = client.get("/trades/imports").json()["items"][0]
+    trade = client.get("/trades").json()["items"][0]
+    upload(client, SELL)
+    for update in (
+        {"quantity": "7"},
+        {"ticker": "CBA"},
+        {"trade_date": "2026-02-04"},
+        {"side": "SELL"},
+    ):
+        response = client.post(f"/trades/{trade['id']}/correct", json=change(trade, **update))
+        assert response.status_code == 409 and "short" in response.json()["detail"]
+    response = client.post(
+        f"/trades/imports/{batch['id']}/rollback", json={"reason": "Incorrect file", "revision": 1}
+    )
+    assert response.status_code == 409 and "8 units" in response.json()["detail"]
+    assert client.get("/trades/events").json()["total"] == 2
+    assert client.get("/holdings").json()[0]["quantity"] == "2.000000"
+
+
+@pytest.mark.parametrize("role", [Role.ANALYST, Role.PORTFOLIO_MANAGER])
+def test_ledger_writes_require_operations(db, save, client_with_session, role):
+    save(make_user(role))
+    client = client_with_session(db)
+    sign_in(client, role)
+    assert upload(client, BUY, preview=True).status_code == 403
+    for path in ("/trades/1/correct", "/trades/imports/1/rollback"):
+        assert client.post(path, json={}).status_code == 403

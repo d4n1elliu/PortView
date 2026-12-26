@@ -45,6 +45,7 @@ class Trade(CreatedAtMixin, Base):
         CheckConstraint("fees >= 0", name="fees_not_negative"),
     )
 
+    revision: Mapped[int] = mapped_column(server_default="1")
     id: Mapped[int] = mapped_column(primary_key=True)
     security_id: Mapped[int] = mapped_column(ForeignKey("securities.id"), index=True)
     trade_date: Mapped[date] = mapped_column(Date, index=True)

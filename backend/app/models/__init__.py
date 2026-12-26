@@ -2,6 +2,7 @@
 from app.models.ai_usage import AiUsage
 from app.models.conversation import Conversation
 from app.models.import_batch import ImportBatch
+from app.models.ledger_event import LedgerEvent
 from app.models.price import Price
 from app.models.research import ResearchChunk, ResearchDocument
 from app.models.security import Security
@@ -13,6 +14,7 @@ __all__ = [
     "AiUsage",
     "Conversation",
     "ImportBatch",
+    "LedgerEvent",
     "Price",
     "ResearchChunk",
     "ResearchDocument",

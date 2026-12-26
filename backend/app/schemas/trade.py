@@ -12,6 +12,7 @@ class TradeRead(BaseModel):
     Decimals are sent as JSON strings such as "45.250000" to keep precision.
     """
 
+    revision: int
     id: int
     trade_date: date
     ticker: str
@@ -27,6 +28,7 @@ class TradeRead(BaseModel):
     def from_trade(cls, trade: Trade) -> "TradeRead":
         """Build the response from a Trade whose security has been loaded."""
         return cls(
+            revision=trade.revision,
             id=trade.id,
             trade_date=trade.trade_date,
             ticker=trade.security.ticker,

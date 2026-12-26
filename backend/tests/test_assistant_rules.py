@@ -13,6 +13,7 @@ READ_ONLY_TOOLS = {
     "get_portfolio_history",
     "get_portfolio_performance",
     "get_portfolio_risk",
+    "get_return_contributions",
     "list_trades",
     "list_securities",
     "get_security_prices",

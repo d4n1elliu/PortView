@@ -11,7 +11,7 @@ from app.ai.providers import get_chat_model
 from app.ai.tools import MAX_ROWS, portfolio_tools
 from app.ai.usage import record_usage
 from app.main import app
-from app.models import AiUsage, AllocationPlan, CashTransfer, Role
+from app.models import AiUsage, AllocationPlan, CashTransfer, Role, Security
 from factories import buy, closes, make_security, make_user, sell, sign_in
 
 MONDAY = date(2026, 11, 9)
@@ -200,6 +200,20 @@ def test_history_performance_and_securities_can_be_read(db, portfolio):
     assert total["currency"] == "AUD"
     assert total["basis"] == "total" and total["attribution"]["inception"]["cash_income"] == "0.00"
     assert [security["ticker"] for security in call(db, "list_securities")] == ["BHP", "CBA"]
+
+
+def test_contribution_tool_reports_percentage_points_for_closed_positions(db, portfolio, save):
+    partial = call(db, "get_return_contributions")
+    assert partial["unpriced"] == ["CBA"] and partial["portfolio_return"] == "0.050000"
+    security = db.scalar(select(Security).where(Security.ticker == "CBA"))
+    save(*closes(security, {MONDAY: "150", TUESDAY: "160"}))
+    result = call(db, "get_return_contributions", basis="total")
+    assert result["currency"] == "AUD" and result["period"] == "inception"
+    bhp, cba = result["holdings"]
+    assert bhp["ticker"] == "BHP" and bhp["contribution_pp"] == "3.636400"
+    assert cba["ticker"] == "CBA" and cba["closed"]
+    assert result["sectors"][0]["contribution_pp"] == "5.454500"
+    assert call(db, "get_return_contributions", period="3m")["holdings"] == []
 
 
 def test_risk_tool_returns_the_selected_summary_without_chart_data(db, portfolio):

@@ -13,7 +13,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
-- **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and its return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
+- **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
 - **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
 - **AI assistant.** Ask questions about the portfolio in plain English. Answers stream in, show which tools were used, and conversations are saved.
 - **Research.** Upload research notes as PDF, Markdown or text. The assistant searches them and cites the passages it uses.
@@ -73,15 +73,13 @@ flowchart LR
 
 **Corrections and rollbacks.** Operations can select **Correct** on a trade or select a filename in **Import history** to review its trades and roll back the whole batch, including corrections. A reason is required. Changes that create or increase a shortfall or leave a payment without a preceding purchase are rejected. A rolled-back batch stays in history, leaves active calculations and can be reimported. Individual trades from before batch tracking can still be corrected.
 
-**Cash income.** On Income, enter the net amount received for the whole position in the security's currency. The payment date may fall after a sale. To correct a receipt, void it with a reason and enter the replacement. Total P&L includes realised trading profit, unrealised profit and recorded income. Market value, cost basis and time-weighted returns against the benchmark exclude income. Historical holdings include payments through the selected date.
+**Cash income.** On Income, enter the net amount received for the whole position in the security's currency. The payment date may fall after a sale. To correct a receipt, void it with a reason and enter the replacement. Total P&L includes realised trading profit, unrealised profit and recorded income. Market value and cost basis exclude cash income. Historical holdings include payments through the selected date.
 
 **Audit history.** Trades shows the actor, timestamp, reason where required and details for imports, corrections, rollbacks, payments, voids, splits and reversals recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments or corporate actions.
 
 **Prices are stored, not fetched live.** A job saves each security's closing price from Yahoo Finance on weekdays. The pages only read stored prices, so they keep working if Yahoo is unavailable.
 
 **Price coverage.** A close is stale after more than three weekdays, measured against the market date or the selected historical date. Weekends are excluded and weekday public holidays count. Stale closes remain in valuations. Missing prices leave market value, unrealised results and allocation partial. Total P&L stays unavailable until every open position has a price. Closed positions retain realised P&L and do not count towards coverage.
-
-**Returns are time-weighted.** Each day's gain is measured on the value held at the start of that day, so money going in or out does not count as a gain or a loss. The benchmark is VAS, an ETF that follows the ASX 300.
 
 **Each role has its own permissions.**
 
@@ -92,6 +90,15 @@ flowchart LR
 | Analyst           | Yes             | No            | No            | Yes             |
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
+
+### Performance
+
+On the Dashboard, use **Price return** for trading and price changes alone, or **Total return** to include recorded net dividends and distributions. The selected period applies to the chart, the breakdown and the comparison. The API defaults to price return. Use `GET /portfolio/performance?basis=total` to include income.
+
+- **Time weighting.** PortView subtracts net purchases from the closing market value, adds any income for that valuation and divides by the previous market value to get the daily growth factor. The first investment uses its purchase cost as the starting value. PortView multiplies daily factors across the period. A split changes units and leaves cash flows unchanged.
+- **Payment dates.** Each active receipt counts once at the first valuation on or after payment. Voiding a payment removes it from the calculation. Payments after the last valuation wait for the next one. PortView flags receipts from before portfolio history or without a price for the security at the relevant valuation. While the portfolio is fully sold, later payments use the final sale proceeds plus any intervening income as their base.
+- **Contribution.** The difference between total and price return is the income contribution in percentage points, including compounding. Net income shows the cash amount counted during the period. For example, if a $1,000 holding closes at $980 and pays $20 on the same day, price return is −2%, income adds 2 percentage points and total return is 0%.
+- **Benchmark.** Price return uses the configured benchmark’s closing prices. Total return uses [Yahoo Finance’s adjusted closes](https://ca.finance.yahoo.com/quote/VAS.AX/history/) for the benchmark (VAS by default). The comparison requires a matching currency and an adjusted close on every portfolio valuation date in the selected period. Benchmark adjustment timing can differ from the portfolio’s net payment dates. Neither view creates trades or reinvests cash.
 
 ## AI features
 
@@ -218,6 +225,8 @@ The site runs on a VPS as two Docker containers: Caddy, which serves the React a
 3. It finishes by checking the site's health endpoint, and fails if the site does not come up healthy.
 
 Deployment runs `alembic upgrade head` before starting the new containers. Migration `62ae7cc9135b` adds `stock_splits` and a nullable `prices.adjusted_through`. Existing quotes and trades are preserved. Active splits block downgrading this revision. A schema downgrade past the ledger revision stops if it would reactivate rolled-back trades.
+
+Revision `8bd514a7c612` creates a separate `benchmark_prices` table. The next successful price refresh with adjusted quotes populates it. Each refresh replaces the adjusted series together because distributions can revise earlier values. The standard price history CSV supplies ordinary closes only. Until adjusted history is available, portfolio total return works without a benchmark line.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 

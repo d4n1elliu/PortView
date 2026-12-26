@@ -322,11 +322,13 @@ portview/
 │   └── tests/            pytest tests, with real PostgreSQL tests in integration/
 ├── frontend/
 │   └── src/
-│       ├── api/          Typed calls to the backend
+│       ├── api/          API calls and generated TypeScript types
 │       ├── components/   Shared components
 │       ├── hooks/        Shared hooks
 │       ├── lib/          Helpers such as formatting
 │       └── pages/        One component per screen
+├── contracts/            OpenAPI schema and TypeScript generator
+├── scripts/sync-api.sh   Regenerate the schema and client types
 └── .github/workflows/    CI, deploy and the daily price refresh
 ```
 
@@ -375,6 +377,20 @@ npm run dev
 ```
 
 **To use the AI features,** add `AI_ENABLED=true` and `ANTHROPIC_API_KEY` to `backend/.env`. Every other setting is optional and listed in `backend/.env.example` with its default.
+
+## API contract
+
+FastAPI defines the contract. After changing an endpoint or schema, regenerate both tracked files from the repository root. The export runs without a database connection, a running server or local settings.
+
+```bash
+npm ci --prefix contracts --ignore-scripts
+./scripts/sync-api.sh
+./scripts/sync-api.sh --check
+```
+
+Use the dependency versions pinned in `backend/requirements.txt`. The script uses the active Python environment or `backend/.venv`. For an isolated setup, run `python3.12 -m venv contracts/.venv` and `contracts/.venv/bin/python -m pip install -r backend/requirements.txt`. This environment takes precedence when present.
+
+Commit `contracts/openapi.json` and `frontend/src/api/generated/schema.ts` with the API changes. CI checks each file without rewriting it. The generator has its own npm lockfile so the frontend can keep its existing TypeScript version. Normal builds use the committed types.
 
 ## Tests and linting
 

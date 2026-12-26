@@ -1,65 +1,17 @@
 import { postJson, request } from './client'
-import type { Page } from './types'
+import type { paths } from './generated/schema'
 import { PAGE_SIZE } from '../config'
 
-export interface Payment {
-  id: number
-  ticker: string
-  kind: 'dividend' | 'distribution'
-  paid_on: string
-  amount: string
-  currency: string
-  recorded_by: string
-}
+type Income = paths['/income']
+type Analytics = paths['/income/analytics']['get']
 
-interface IncomeAmounts {
-  dividends: string
-  distributions: string
-  total: string
-}
-
-interface IncomeTotals extends IncomeAmounts {
-  currency: string
-}
-
-export interface IncomePage extends Page<Payment> {
-  years: number[]
-  totals: IncomeTotals[]
-}
-
-export interface IncomeMonth extends IncomeAmounts {
-  month: number
-  previous_total: string
-}
-
-export interface SectorIncome {
-  sector: string
-  total: string
-  share: string
-}
-
-export interface HoldingIncome extends SectorIncome {
-  ticker: string
-  trailing_income: string
-  yield_on_cost: string | null
-  yield_status: 'available' | 'traded' | 'closed' | 'incomplete'
-}
-
-export interface IncomeComparison extends IncomeTotals {
-  previous_total: string
-  change: string
-  change_fraction: string | null
-  months: IncomeMonth[]
-  holdings: HoldingIncome[]
-  sectors: SectorIncome[]
-}
-
-export interface IncomeReport {
-  years: number[]
-  as_of: string
-  previous_as_of: string
-  currencies: IncomeComparison[]
-}
+export type IncomePage = Income['get']['responses'][200]['content']['application/json']
+export type Payment = Income['post']['responses'][201]['content']['application/json']
+export type IncomeReport = Analytics['responses'][200]['content']['application/json']
+export type IncomeComparison = IncomeReport['currencies'][number]
+export type IncomeMonth = IncomeComparison['months'][number]
+export type SectorIncome = IncomeComparison['sectors'][number]
+export type HoldingIncome = IncomeComparison['holdings'][number]
 
 function incomeFilters(ticker: string, year: string) {
   const params = new URLSearchParams()

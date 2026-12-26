@@ -1,1 +1,2 @@
 contracts/openapi.json text eol=lf linguist-generated=true
+frontend/src/api/generated/schema.ts text eol=lf linguist-generated=true

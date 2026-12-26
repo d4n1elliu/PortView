@@ -19,9 +19,7 @@ def main() -> None:
     schema = json.dumps(app.openapi(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     if args.check:
         if not CONTRACT.is_file() or CONTRACT.read_bytes() != schema.encode():
-            raise SystemExit(
-                "contracts/openapi.json is out of date. Run python -m scripts.export_openapi from backend/."
-            )
+            raise SystemExit("contracts/openapi.json is out of date. Run ./scripts/sync-api.sh.")
         return
 
     CONTRACT.parent.mkdir(exist_ok=True)

@@ -55,7 +55,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: |
+            frontend/package-lock.json
+            contracts/package-lock.json
+      - run: npm ci --prefix ../contracts --ignore-scripts
+      - run: npm --prefix ../contracts run generate -- --check
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check

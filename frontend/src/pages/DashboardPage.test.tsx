@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -278,7 +278,7 @@ describe('Dashboard valuations', () => {
     expect(await screen.findByText(/more than one currency/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'View closed positions' })).toBeTruthy()
     expect(screen.queryByText('Total P&L')).toBeNull()
-    expect(fetch).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
     expect(fetch.mock.calls[1][0]).toMatch(/\/cash\/balances$/)
   })
 })
@@ -337,7 +337,7 @@ describe('Dashboard trade warnings', () => {
 
     expect(await screen.findByRole('link', { name: 'Import trades' })).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
-    expect(fetch).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
     expect(fetch.mock.calls[1][0]).toMatch(/\/cash\/balances$/)
   })
 })

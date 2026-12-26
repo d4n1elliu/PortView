@@ -18,6 +18,7 @@ import Card from './Card'
 import LoadState from './LoadState'
 import Pagination from './Pagination'
 import Profit from './Profit'
+import ReturnComparison from './ReturnComparison'
 import TimeSeriesChart from './TimeSeriesChart'
 import type { TimeSeriesLine } from './TimeSeriesChart'
 
@@ -145,6 +146,7 @@ function ValueBreakdown({ history }: { history: History }) {
           Some valuations use stale closes. See the marked dates in the table.
         </p>
       )}
+      {history.returns && <ReturnComparison returns={history.returns} currency={currency} />}
       {points.length > 1 && (
         <>
           <div

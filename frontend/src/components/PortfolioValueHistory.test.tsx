@@ -4,7 +4,11 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import type { PortfolioValueHistory as History, PortfolioValuePoint } from '../api/types'
+import type {
+  PortfolioReturns,
+  PortfolioValueHistory as History,
+  PortfolioValuePoint,
+} from '../api/types'
 import PortfolioValueHistory from './PortfolioValueHistory'
 
 const chart = vi.hoisted(() => vi.fn())
@@ -53,6 +57,19 @@ const history: History = {
   investment_change: '20.00',
   cash_incomplete_from: null,
   points: [deposit, closing],
+  returns: null,
+}
+
+const comparison: PortfolioReturns = {
+  start_date: deposit.date,
+  end_date: closing.date,
+  money_weighted: { period_return: '0.04', annualised: null, reason: null },
+  time_weighted: { period_return: '0.04', annualised: null, reason: null },
+  flows: [
+    { date: deposit.date, kind: 'deposit', amount: '-500.00' },
+    { date: closing.date, kind: 'withdrawal', amount: '50.00' },
+    { date: closing.date, kind: 'closing', amount: '470.00' },
+  ],
 }
 
 function setup(...responses: History[]) {
@@ -69,6 +86,79 @@ function setup(...responses: History[]) {
 function stat(name: string) {
   return screen.getByText(name, { selector: 'dt' }).nextElementSibling?.textContent
 }
+
+it('shows period returns and signed investor flows without annualising a short period', async () => {
+  const fetch = setup({ ...history, returns: comparison })
+  const panel = within(await screen.findByRole('region', { name: 'Returns including cash' }))
+  expect(panel.getAllByText('+4.00%')).toHaveLength(2)
+  expect(panel.queryByText(/Annualised XIRR/)).toBeNull()
+  expect(panel.getByText(/365 days/)).toBeTruthy()
+  fireEvent.click(panel.getByText('Cash flows used for XIRR'))
+  const table = within(panel.getByRole('table', { name: 'Investor cash flows in AUD' }))
+  expect(table.getByRole('row', { name: /01 Mar 2026 Deposit -\$500.00/ })).toBeTruthy()
+  expect(table.getByRole('row', { name: /Withdrawal \+\$50.00/ })).toBeTruthy()
+  expect(table.getByRole('row', { name: /Closing value \+\$470.00/ })).toBeTruthy()
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('separates annualised XIRR from period returns and updates both when switching currencies', async () => {
+  const long: PortfolioReturns = {
+    ...comparison,
+    start_date: '2024-03-31',
+    money_weighted: { period_return: '0.21', annualised: '0.1', reason: null },
+    time_weighted: { period_return: '0.1449', annualised: '0.07', reason: null },
+  }
+  const flat = { period_return: '0', annualised: null, reason: null }
+  setup(
+    { ...history, returns: long },
+    {
+      ...history,
+      currency: 'USD',
+      returns: { ...comparison, money_weighted: flat, time_weighted: flat },
+    },
+  )
+  await screen.findByText('Annualised XIRR +10.00%')
+  expect(stat('Money-weighted return')).toContain('+21.00%')
+  expect(stat('Time-weighted return')).toContain('+14.49%')
+  expect(screen.getByText('Annualised +7.00%')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Value history currency'), { target: { value: 'USD' } })
+  await screen.findByRole('img', { name: /USD/ })
+  expect(stat('Money-weighted return')).toBe('0.00%')
+  expect(screen.queryByText(/Annualised XIRR/)).toBeNull()
+})
+
+it('preserves the other comparison rate when one calculation is unreliable', async () => {
+  const reason = 'These cash flows do not give a reliable, unique XIRR.'
+  setup({
+    ...history,
+    returns: {
+      ...comparison,
+      money_weighted: { period_return: null, annualised: null, reason },
+      time_weighted: { period_return: '-0.035', annualised: null, reason: null },
+    },
+  })
+  await screen.findByText(reason)
+  expect(stat('Money-weighted return')).toContain('—')
+  expect(stat('Time-weighted return')).toBe('-3.50%')
+})
+
+it('explains a shared warning once and never displays missing rates as zero', async () => {
+  const reason = 'Returns need current opening and closing prices.'
+  const unavailable = { period_return: null, annualised: null, reason }
+  setup({
+    ...history,
+    returns: {
+      start_date: null,
+      end_date: null,
+      flows: [],
+      money_weighted: unavailable,
+      time_weighted: unavailable,
+    },
+  })
+  await screen.findByText(reason)
+  expect(screen.queryByText('0.00%')).toBeNull()
+  expect(screen.queryByText('Cash flows used for XIRR')).toBeNull()
+})
 
 it('distinguishes investment change from transfers and switches to the cash breakdown locally', async () => {
   const fetch = setup(history)

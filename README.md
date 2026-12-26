@@ -11,6 +11,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Security catalogue.** Search securities, check price coverage and review archived tickers. Operations can add ASX securities, edit their details and archive or restore unused entries.
 - **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
 - **Cash.** Track deposits, withdrawals and the effect of trades and income. Review running balances by currency and date, including after the last sale.
+- **Money-weighted returns.** See how the timing and size of transfers affect your return and compare it with the time-weighted return including cash.
 - **Income.** Record cash dividends and distributions, filter by ticker or calendar year and see separate totals for each currency.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
 - **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
@@ -227,6 +228,17 @@ CBA,20,AUD,2026-03-31
 - The `currency` and `as_of` columns are optional. If present, every row must match the statement currency and end date (YYYY-MM-DD). If omitted, verify these yourself. Remove unused columns from the template. Trade history and duplicate tickers are rejected.
 - **Difference** is the broker balance minus the PortView balance. A missing position counts as zero. Closed positions with zero units on both sides are skipped. **Check ledger** flags oversold positions or unavailable cash. A cash-only check skips holdings. A positions-only check skips cash.
 - Select **Needs review only** to hide matches. Review trades and cash in a new tab, then refresh the statement and run the check again after any corrections. Closing the comparison, editing statement filters or refreshing the statement clears broker data.
+
+### Money-weighted returns
+
+Open **Dashboard → Portfolio value over time → Returns including cash**. Choose a currency and period. Both returns include the same holdings and cash. For example, if $200 of shares gain 6% and $100 stays in cash, the account gains $12 on $300, or 4%. The separate **Performance** chart measures the invested positions.
+
+- **Money-weighted return** uses dated cash flows. Open **Cash flows used for XIRR** to see opening value and deposits as negative amounts, and withdrawals and closing value as positive amounts. PortView combines flows on the same date. Trading costs, dividends and distributions already affect the closing value.
+- **Time-weighted return** links returns between net transfers. Each transfer uses the closing balance before adding the net transfer. When the account starts from zero, the first net deposit supplies the starting capital.
+- **Dates and annualisation.** The opening value is dated the day before the selected period. A new account starts with its first funding date. A full withdrawal can end the calculation early. The dashboard shows the return over the measured dates and adds annualised rates after 365 days. Weekly and monthly reports show the period’s money-weighted return. See [Microsoft’s XIRR calculation](https://support.microsoft.com/en-us/excel/functions/xirr-function) and [CFA Institute’s short-period example](https://www.gipsstandards.org/standards/gips-standards-for-firms/gips-standards-handbook-for-firms/).
+- **Unavailable rates.** Check funding, sales and prices at the period boundaries. Time weighting also requires a current valuation on each net transfer date. XIRR needs net flows of opposite signs on different dates. PortView withholds a result if it cannot verify a unique rate, including cases where modelled withdrawals exceed the balance before a later deposit.
+
+The `returns` field on `GET /portfolio/value-history` includes the two rates, dates, signed cash flows and reasons for missing results. Rates are decimal fractions. The flow list excludes transfer references and user details.
 
 ### Performance
 

@@ -26,7 +26,10 @@ const aud: ReportSection = {
   pnl: '12.00',
   warnings: [],
   highlights: ['Best by P&L BHP 32.00 · Worst by P&L ABC -20.00'],
-  performance: ['Time-weighted total return +6.00% · VAS +5.00%'],
+  performance: [
+    'Money-weighted return +4.00% including cash',
+    'Time-weighted total return +6.00% · VAS +5.00%',
+  ],
   allocation: ['No allocation limits breached.'],
 }
 
@@ -83,7 +86,7 @@ it('prints the loaded report with separate currency sections and unavailable val
   expect(screen.getByText('USD portfolio')).toBeTruthy()
   expect(screen.getByText('$312.00')).toBeTruthy()
   expect(screen.getByText('+$12.00')).toBeTruthy()
-  expect(screen.getByText(aud.performance[0])).toBeTruthy()
+  for (const line of aud.performance) expect(screen.getByText(line)).toBeTruthy()
   expect(screen.getByText(aud.highlights[0])).toBeTruthy()
   expect(screen.getByText(usd.warnings[0])).toBeTruthy()
   expect(screen.getAllByText('Unavailable')).toHaveLength(3)

@@ -85,6 +85,26 @@ export interface PortfolioValuePoint {
   stale: boolean
 }
 
+export interface InvestorFlow {
+  date: string
+  kind: 'opening' | 'deposit' | 'withdrawal' | 'closing'
+  amount: string
+}
+
+export interface ReturnRate {
+  period_return: string | null
+  annualised: string | null
+  reason: string | null
+}
+
+export interface PortfolioReturns {
+  start_date: string | null
+  end_date: string | null
+  money_weighted: ReturnRate
+  time_weighted: ReturnRate
+  flows: InvestorFlow[]
+}
+
 export interface PortfolioValueHistory {
   currency: string
   period: PerformancePeriod
@@ -95,6 +115,7 @@ export interface PortfolioValueHistory {
   investment_change: string | null
   cash_incomplete_from: string | null
   points: PortfolioValuePoint[]
+  returns: PortfolioReturns | null
 }
 
 export interface PeriodReturn {

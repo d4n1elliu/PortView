@@ -32,6 +32,16 @@ const signedPercentFormatter = new Intl.NumberFormat(LOCALE, {
   signDisplay: 'exceptZero',
 })
 
+const pointsFormatter = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+  signDisplay: 'exceptZero',
+})
+
+export function formatPoints(fraction: number): string {
+  return pointsFormatter.format(fraction * 100) + ' pp'
+}
+
 const quantityFormatter = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 6 })
 
 /** Format a date-only value such as "2026-03-16" as "16 Mar 2026". */

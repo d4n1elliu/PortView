@@ -44,6 +44,11 @@ describe('returnSeries', () => {
     expect(series.benchmarkReturns).toEqual([])
   })
 
+  it('does not plot missing benchmark dates as a complete loss', () => {
+    const gap = [{ ...GROWTH[1] }, { ...GROWTH[2], benchmark: null }]
+    expect(returnSeries(gap, period({})).benchmarkReturns).toEqual([])
+  })
+
   it('is empty when the period has no return', () => {
     const empty = { dates: [], returns: [], benchmarkReturns: [] }
 

@@ -7,6 +7,7 @@ import LoadState from './LoadState'
 import Pagination from './Pagination'
 
 const LABELS: Record<string, string> = {
+  allocation: 'Saved allocation targets',
   deposit: 'Recorded deposit',
   withdrawal: 'Recorded withdrawal',
   void_cash: 'Voided transfer',

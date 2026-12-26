@@ -57,7 +57,16 @@ describe('Header navigation', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Dashboard', 'Holdings', 'Trades', 'Income', 'Cash', 'Assistant', 'Research'])
+    ).toEqual([
+      'Dashboard',
+      'Holdings',
+      'Allocation',
+      'Trades',
+      'Income',
+      'Cash',
+      'Assistant',
+      'Research',
+    ])
     expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('Dashboard')
     expect(screen.getByRole('link', { name: 'Account for Alex Morgan' }).getAttribute('href')).toBe(
       ROUTES.account,

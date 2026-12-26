@@ -2,6 +2,7 @@ import { chunkAnchor } from './lib/research'
 
 export const ROUTES = {
   account: '/account',
+  allocation: '/allocation',
   assistant: '/assistant',
   cash: '/cash',
   dashboard: '/dashboard',
@@ -25,6 +26,7 @@ interface Page {
 const PAGES: Page[] = [
   { path: ROUTES.dashboard, label: 'Dashboard' },
   { path: ROUTES.holdings, label: 'Holdings' },
+  { path: ROUTES.allocation, label: 'Allocation' },
   { path: ROUTES.trades, label: 'Trades' },
   { path: ROUTES.income, label: 'Income' },
   { path: ROUTES.cash, label: 'Cash' },

@@ -9,6 +9,7 @@ READ_ONLY_TOOLS = {
     "list_holdings",
     "get_holding",
     "get_cash_balances",
+    "get_portfolio_allocation",
     "get_portfolio_history",
     "get_portfolio_performance",
     "get_portfolio_risk",

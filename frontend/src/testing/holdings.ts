@@ -11,6 +11,7 @@ export function makeHolding(fields: Partial<Holding> = {}): Holding {
     average_cost: '40.000000',
     cost_basis: '4000.00',
     realised_pnl: '0.00',
+    cash_income: '0.00',
     oversold_quantity: '0.000000',
     last_price: '45.000000',
     price_date: '2026-11-13',

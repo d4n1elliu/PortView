@@ -69,9 +69,9 @@ function Returns({ performance }: { performance: Performance }) {
         formatAxisValue={formatSignedPercent}
       />
       <p className={MUTED_TEXT}>
-        Time-weighted return: buying and selling do not count as gains or losses. Dividends are not
-        included. Each position enters the calculation at its first available close. Later gaps use
-        its last known close.
+        Time-weighted returns exclude cash dividends and distributions. Buying and selling do not
+        count as gains or losses. Each position enters the calculation at its first available close.
+        Later gaps use its last known close.
         {benchmark !== null && ` The benchmark is the price of ${benchmark} over the same dates.`}
         {benchmark !== null &&
           excess !== null &&

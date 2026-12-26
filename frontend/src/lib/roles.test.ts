@@ -28,7 +28,7 @@ describe('allowedActions', () => {
   it('always starts with viewing, then names each permission', () => {
     expect(allowedActions(user([]))).toBe('View everything')
     expect(allowedActions(user(['export_trades', 'import_trades']))).toBe(
-      'View everything, Export trades, Import trades',
+      'View everything, Export trades, Manage trades and income',
     )
   })
 })

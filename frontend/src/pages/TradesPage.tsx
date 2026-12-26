@@ -1,8 +1,12 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-import { exportTrades, listImports, listTrades } from '../api/trades'
+import { useLocation } from 'react-router'
+import { exportTrades, listTrades } from '../api/trades'
 import type { TradeQuery } from '../api/trades'
-import type { TradeSortKey } from '../api/types'
+import type { Trade, TradeSortKey } from '../api/types'
+import Alert from '../components/Alert'
+import LedgerActivity from '../components/LedgerActivity'
+import TradeCorrection from '../components/TradeCorrection'
 import Card from '../components/Card'
 import DownloadButton from '../components/DownloadButton'
 import ImportHistory from '../components/ImportHistory'
@@ -13,7 +17,7 @@ import RoleNote from '../components/RoleNote'
 import TradeFilters from '../components/TradeFilters'
 import TradeImport from '../components/TradeImport'
 import TradeTable from '../components/TradeTable'
-import { IMPORT_HISTORY_SIZE, PAGE_SIZE } from '../config'
+import { PAGE_SIZE } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useTickers } from '../hooks/useTickers'
 import { useAuth } from '../lib/auth'
@@ -25,11 +29,11 @@ import { NEWEST_FIRST, NO_TRADE_FILTERS, hasTradeFilters } from '../lib/trades'
 
 const EXPORT_FILE_NAME = 'trades.csv'
 
-function loadLatestImports(signal: AbortSignal) {
-  return listImports(IMPORT_HISTORY_SIZE, signal)
-}
-
 function TradesPage() {
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#audit') document.getElementById('audit')?.scrollIntoView()
+  }, [hash])
   const [query, setQuery] = useState<TradeQuery>({ filters: NO_TRADE_FILTERS, sort: NEWEST_FIRST })
   const [offset, setOffset] = useState(0)
 
@@ -40,7 +44,9 @@ function TradesPage() {
   const { state: trades, reload: reloadTrades } = useApiQuery(loadTrades, {
     keepPreviousData: true,
   })
-  const { state: imports, reload: reloadImports } = useApiQuery(loadLatestImports)
+  const [editing, setEditing] = useState<Trade>()
+  const [version, setVersion] = useState(0)
+  const [notice, setNotice] = useState('')
   const tickers = useTickers()
   const { state: auth } = useAuth()
 
@@ -59,19 +65,21 @@ function TradesPage() {
     showFromFirstPage({ ...query, sort: nextSort(query.sort, sortKey) })
   }
 
-  function handleImported() {
+  function refresh(message = '') {
+    setNotice(message)
     setOffset(0)
     reloadTrades()
-    reloadImports()
+    setVersion((v) => v + 1)
   }
 
   return (
     <PageLayout title="Trades">
-      {canImport && <TradeImport tickers={tickers} onImported={handleImported} />}
+      {canImport && <TradeImport tickers={tickers} onImported={() => refresh()} />}
       {user && !canImport && (
         <RoleNote title="Import trades" role={user.role} can="view trades" cannot="import them" />
       )}
 
+      {notice && <Alert variant="success">{notice}</Alert>}
       <Card
         title="Trades"
         padded={false}
@@ -112,7 +120,12 @@ function TradesPage() {
 
         {page && page.total > 0 && (
           <>
-            <TradeTable trades={page.items} sort={query.sort} onSort={handleSort} />
+            <TradeTable
+              trades={page.items}
+              sort={query.sort}
+              onSort={handleSort}
+              onCorrect={canImport ? setEditing : undefined}
+            />
             <Pagination
               offset={offset}
               pageSize={PAGE_SIZE}
@@ -123,7 +136,22 @@ function TradesPage() {
         )}
       </Card>
 
-      <ImportHistory state={imports} onRetry={reloadImports} />
+      <ImportHistory
+        key={'imports' + version}
+        canImport={canImport}
+        onRolledBack={() => refresh('Import rolled back. Portfolio figures have been updated.')}
+      />
+      <div id="audit">
+        <LedgerActivity key={'events' + version} />
+      </div>
+      {editing && (
+        <TradeCorrection
+          trade={editing}
+          tickers={tickers}
+          onClose={() => setEditing(undefined)}
+          onChanged={() => refresh('Trade corrected. See audit history for details.')}
+        />
+      )}
     </PageLayout>
   )
 }

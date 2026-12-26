@@ -5,10 +5,11 @@ from fastapi.responses import JSONResponse
 
 from app.schemas.common import ImportRejected, ImportRowError
 from app.services.csv_parsing import ImportDuplicateError, ImportFileError, ImportRowsError
+from app.services.ledger_errors import InvalidEntry, LedgerError, MatchingTrade, MissingEntry
 
 IMPORT_ERROR_RESPONSES = {
     400: {"description": "The file is not a readable CSV for this import."},
-    409: {"description": "The same file was imported before."},
+    409: {"description": "The file or selection conflicts with saved trades."},
     413: {"description": "The file is too large."},
     422: {"model": ImportRejected, "description": "One or more rows are invalid."},
 }
@@ -48,7 +49,20 @@ async def _invalid_request(request: Request, error: RequestValidationError):
     return await request_validation_exception_handler(request, error)
 
 
+def _ledger_error(request: Request, error: LedgerError) -> JSONResponse:
+    code = 409
+    if isinstance(error, MissingEntry):
+        code = 404
+    elif isinstance(error, InvalidEntry):
+        code = 422
+    content = {"detail": str(error)}
+    if isinstance(error, MatchingTrade):
+        content["code"] = "matching_trade"
+    return JSONResponse(status_code=code, content=content)
+
+
 def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(LedgerError, _ledger_error)
     app.add_exception_handler(RequestValidationError, _invalid_request)
     app.add_exception_handler(ImportFileError, _file_error)
     app.add_exception_handler(ImportDuplicateError, _duplicate_error)

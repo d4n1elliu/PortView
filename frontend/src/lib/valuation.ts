@@ -17,6 +17,7 @@ export interface ValuationSummary {
 
 export interface ProfitSummary {
   realisedPnl: number
+  cashIncome: number
   totalPnl: number | null
 }
 
@@ -45,11 +46,13 @@ export function summariseValuation(holdings: ValuedHolding[]): ValuationSummary 
 }
 
 export function summariseProfit(holdings: Holding[]): ProfitSummary {
+  const income = holdings.map((h) => h.cash_income)
   const realised = holdings.map((holding) => holding.realised_pnl)
   const unrealised = valuedHoldings(holdings).map((holding) => holding.unrealised_pnl)
   return {
     realisedPnl: sumMoney(realised),
-    totalPnl: holdings.some(isUnpriced) ? null : sumMoney([...realised, ...unrealised]),
+    cashIncome: sumMoney(income),
+    totalPnl: holdings.some(isUnpriced) ? null : sumMoney([...realised, ...unrealised, ...income]),
   }
 }
 

@@ -101,10 +101,6 @@ export function postForm<T>(path: string, fields: Record<string, string | File>)
   return request<T>(path, { method: 'POST', body: form })
 }
 
-export function uploadFile<T>(path: string, file: File): Promise<T> {
-  return postForm<T>(path, { file })
-}
-
 export function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError'
 }

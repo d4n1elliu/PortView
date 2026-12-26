@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -18,16 +18,20 @@ from app.routes.dependencies import (
 from app.routes.errors import IMPORT_ERROR_RESPONSES
 from app.schemas.common import ImportResult, Page
 from app.schemas.import_batch import ImportBatchRead
+from app.schemas.ledger import Change, Correction, EventRead
 from app.schemas.trade import TradeRead
+from app.schemas.trade_preview import TradePreview
 from app.services import import_batches as import_batches_service
+from app.services import ledger
 from app.services import trades as trades_service
 from app.services.permissions import Permission
 from app.services.trade_export import trades_to_csv
-from app.services.trade_import import import_trades_csv
+from app.services.trade_import import import_trades_csv, preview_trades
 from app.services.trades import TradeQuery, TradeSort
 
 router = APIRouter(prefix="/trades", tags=["trades"])
 
+operations = require_permission(Permission.IMPORT_TRADES)
 EXPORT_FILE_NAME = "trades.csv"
 
 
@@ -92,22 +96,74 @@ def list_imports(page: PageParams = Depends(page_params), db: Session = Depends(
     return page_of([ImportBatchRead.from_batch(batch) for batch in batches], total, page)
 
 
+def kept_rows(keep: str = Form("")) -> set[int]:
+    if not keep:
+        return set()
+    try:
+        return {int(row) for row in keep.split(",")}
+    except ValueError:
+        raise HTTPException(422, "Invalid row selection.") from None
+
+
+@router.post(
+    "/import/preview",
+    response_model=TradePreview,
+    responses=IMPORT_ERROR_RESPONSES,
+    dependencies=[Depends(operations)],
+)
+def preview_import(
+    upload: UploadedFile = Depends(read_csv_upload),
+    keep: set[int] = Depends(kept_rows),
+    db: Session = Depends(get_db),
+):
+    return preview_trades(db, upload.content, keep)
+
+
 @router.post(
     "/import",
     response_model=ImportResult,
     status_code=status.HTTP_201_CREATED,
     responses=IMPORT_ERROR_RESPONSES,
-    dependencies=[Depends(require_permission(Permission.IMPORT_TRADES))],
+    dependencies=[Depends(operations)],
 )
 def import_trades(
+    keep: set[int] = Depends(kept_rows),
+    review: str | None = Form(None),
     upload: UploadedFile = Depends(read_csv_upload),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Import trades from a CSV file. Either every row is saved or none are.
+    """Recheck and save the selected rows atomically. Matches require a current preview."""
+    return ImportResult(
+        imported=import_trades_csv(
+            db, upload.file_name, upload.content, user, keep=keep, review=review
+        )
+    )
 
-    Sales must be covered on the trade date and leave enough units for recorded sales.
-    On the same day, saved trades come first, then CSV rows in file order.
-    Needs the permission to import trades. A file that was imported before is refused.
-    """
-    return ImportResult(imported=import_trades_csv(db, upload.file_name, upload.content, user))
+
+@router.get("/events", response_model=Page[EventRead])
+def activity(page: PageParams = Depends(page_params), db: Session = Depends(get_db)):
+    events, total = ledger.list_events(db, page.limit, page.offset)
+    return page_of([EventRead.from_event(event) for event in events], total, page)
+
+
+@router.get("/imports/{batch_id}/trades", response_model=list[TradeRead])
+def review_batch(batch_id: int, db: Session = Depends(get_db)):
+    return [TradeRead.from_trade(row) for row in ledger.batch_trades(db, batch_id)]
+
+
+@router.post("/{trade_id}/correct", response_model=TradeRead)
+def correct(
+    trade_id: int,
+    change: Correction,
+    db: Session = Depends(get_db),
+    user: User = Depends(operations),
+):
+    return TradeRead.from_trade(ledger.correct_trade(db, trade_id, change, user))
+
+
+@router.post("/imports/{batch_id}/rollback", response_model=ImportBatchRead)
+def rollback(
+    batch_id: int, change: Change, db: Session = Depends(get_db), user: User = Depends(operations)
+):
+    return ImportBatchRead.from_batch(ledger.rollback_import(db, batch_id, change, user))

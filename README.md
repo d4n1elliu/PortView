@@ -8,7 +8,8 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 ## Features
 
-- **Trades.** Import trades from a CSV file, then filter, sort and export them. An import is all or nothing, and the same file cannot be imported twice.
+- **Trades.** Preview CSV imports, review possible duplicates, then filter, sort and export saved trades. Operations can correct trades and roll back imports.
+- **Income.** Record cash dividends and distributions, filter by ticker or calendar year and see separate totals for each currency.
 - **Holdings.** Positions are calculated from the trades, now or as at any past date. Each security has its own page with its position, price chart and trades.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and its return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
@@ -60,6 +61,14 @@ flowchart LR
 **Positions come from trades.** There is no holdings table. A position is worked out by adding up its trades, using the weighted average cost method, so the trade ledger is the single source of truth and a position can be shown as at any past date. Money and quantities use exact decimals, never floats.
 
 **Sales are checked in trade date order.** On the same date, saved trades come first, followed by CSV rows in file order. PortView rejects the entire file if a sale exceeds the available units or leaves too few for a later recorded sale. The error identifies the CSV row to check.
+
+**Import review.** On Trades, choose a CSV and select **Preview trades**. The preview checks the trade date, ticker, side, quantity, unit price and fees against existing trades and earlier rows. Matches are skipped by default. Select a match only for a separate execution, then choose **Update preview**. Review the totals and confirm. PortView rechecks the selected trades and saves them together. If the ledger changed, preview again. A file already linked to an active import cannot be imported twice.
+
+**Corrections and rollbacks.** Operations can select **Correct** on a trade or select a filename in **Import history** to review its trades and roll back the whole batch, including corrections. A reason is required. Changes that create or increase a shortfall or leave a payment without a preceding purchase are rejected. A rolled-back batch stays in history, leaves active calculations and can be reimported. Individual trades from before batch tracking can still be corrected.
+
+**Cash income.** On Income, enter the net amount received for the whole position in the security's currency. The payment date may fall after a sale. To correct a receipt, void it with a reason and enter the replacement. Total P&L includes realised trading profit, unrealised profit and recorded income. Market value, cost basis and time-weighted returns against the benchmark exclude income. Historical holdings include payments through the selected date.
+
+**Audit history.** Trades shows the actor, timestamp, reason where required and details for imports, corrections, rollbacks, payments and voids recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades or payments.
 
 **Prices are stored, not fetched live.** A job saves each security's closing price from Yahoo Finance on weekdays. The pages only read stored prices, so they keep working if Yahoo is unavailable.
 
@@ -201,6 +210,8 @@ The site runs on a VPS as two Docker containers: Caddy, which serves the React a
 2. After a merge passes CI on `main`, the Deploy workflow publishes `ghcr.io/d4n1elliu/portview-backend` and `ghcr.io/d4n1elliu/portview-web`. It connects to the server over SSH, pulls both images tagged with the tested commit SHA, runs the migrations and restarts the containers.
 3. It finishes by checking the site's health endpoint, and fails if the site does not come up healthy.
 
+Deployment runs `alembic upgrade head` before starting the new containers. The ledger and income revisions add audit records, batch status, revision numbers and cash receipts. A schema downgrade past the ledger revision stops if it would reactivate rolled-back trades.
+
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 
 The refresh saves each security independently. If a fetch or save fails, or a security still has stale or missing prices, the workflow reports a failure and opens or updates an issue. Check the run log for affected tickers. A day without new quotes is fine when the stored close is still current.
@@ -218,7 +229,7 @@ PortView limits requests per address and IP in each backend process. It sends em
 
 ## Known limitations
 
-- Prices are daily closing prices for ASX tickers only, and dividends are not counted.
+- Prices are daily closing prices for ASX tickers only. Cash income is entered manually. PortView does not estimate entitlements, calculate tax credits or automatically reinvest dividends.
 - Currencies are not converted. The Dashboard shows a warning if positions use more than one.
 - Short selling is unsupported. If a historical sale exceeded the units held at the time, PortView flags the ticker and counts only the units held and their share of the fees when calculating returns.
 - There is no public sign-up. The seed script creates the demo accounts.

@@ -44,13 +44,21 @@ describe('summariseProfit', () => {
     const open = makeHolding({ unrealised_pnl: '500.00', realised_pnl: '812.59' })
     const closed = makeUnpricedHolding({ quantity: '0.000000', realised_pnl: '-112.59' })
 
-    expect(summariseProfit([open, closed])).toEqual({ realisedPnl: 700, totalPnl: 1200 })
+    expect(summariseProfit([open, closed])).toEqual({
+      realisedPnl: 700,
+      cashIncome: 0,
+      totalPnl: 1200,
+    })
   })
 
   it('retains realised profit but withholds the total when a price is missing', () => {
     const unpriced = makeUnpricedHolding({ realised_pnl: '10.10' })
 
-    expect(summariseProfit([unpriced])).toEqual({ realisedPnl: 10.1, totalPnl: null })
+    expect(summariseProfit([unpriced])).toEqual({
+      realisedPnl: 10.1,
+      cashIncome: 0,
+      totalPnl: null,
+    })
   })
 })
 

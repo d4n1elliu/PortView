@@ -8,7 +8,7 @@ def find_by_hash(db: Session, file_hash: str) -> ImportBatch | None:
     statement = (
         select(ImportBatch)
         .options(joinedload(ImportBatch.imported_by))
-        .where(ImportBatch.file_hash == file_hash)
+        .where(ImportBatch.file_hash == file_hash, ImportBatch.rolled_back_at.is_(None))
     )
     return db.scalar(statement)
 

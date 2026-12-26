@@ -5,7 +5,12 @@ from enum import StrEnum
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
-from app.models import Security, Trade, TradeSide
+from app.models import ImportBatch, Security, Trade, TradeSide
+
+
+def active_trade():
+    archived = select(ImportBatch.id).where(ImportBatch.rolled_back_at.is_not(None))
+    return Trade.import_batch_id.is_(None) | Trade.import_batch_id.not_in(archived)
 
 
 class TradeSort(StrEnum):
@@ -50,6 +55,7 @@ def list_trades_oldest_first(
     """
     statement = (
         select(Trade)
+        .where(active_trade())
         .options(joinedload(Trade.security))
         # The id decides the order of trades on the same day.
         .order_by(Trade.trade_date, Trade.id)
@@ -75,7 +81,12 @@ def list_all_trades(db: Session, query: TradeQuery) -> list[Trade]:
 
 
 def _matching(query: TradeQuery) -> Select:
-    statement = select(Trade).join(Trade.security).options(contains_eager(Trade.security))
+    statement = (
+        select(Trade)
+        .where(active_trade())
+        .join(Trade.security)
+        .options(contains_eager(Trade.security))
+    )
     if query.ticker is not None:
         statement = statement.where(Security.ticker == query.ticker)
     if query.side is not None:

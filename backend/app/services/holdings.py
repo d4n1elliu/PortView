@@ -8,6 +8,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.models import Price, Security, Trade
+from app.services.income import income_by_security
 from app.services.market_time import market_today
 from app.services.positions import Position, calculate_position
 from app.services.price_quality import PriceStatus, price_status
@@ -25,6 +26,7 @@ class Holding:
     # Share of the market value of priced positions.
     weight: Decimal | None = None
     price_status: PriceStatus | None = None
+    cash_income: Decimal = Decimal("0")
 
 
 def list_holdings(db: Session, include_closed: bool, as_of: date | None = None) -> list[Holding]:
@@ -35,7 +37,9 @@ def list_holdings(db: Session, include_closed: bool, as_of: date | None = None) 
     """
     as_of = as_of or market_today()
     trades = list_trades_oldest_first(db, up_to=as_of)
-    return build_holdings(trades, include_closed, latest_prices(db, up_to=as_of), as_of=as_of)
+    holdings = build_holdings(trades, include_closed, latest_prices(db, up_to=as_of), as_of=as_of)
+    income = income_by_security(db, as_of)
+    return [replace(h, cash_income=income.get(h.security.id, Decimal("0"))) for h in holdings]
 
 
 def find_holding(db: Session, security: Security) -> Holding:

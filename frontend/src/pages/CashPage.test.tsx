@@ -52,7 +52,7 @@ const page = {
   ],
 }
 
-function renderCash(operations = true, result = page) {
+function renderCash(operations = true, result = page, path = '/cash') {
   const user: User = {
     name: 'Test',
     email: 'user@example.com',
@@ -77,7 +77,7 @@ function renderCash(operations = true, result = page) {
     this.open = false
   }
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <AuthContext
         value={{
           state: { status: 'signedIn', user },
@@ -169,4 +169,21 @@ it('supports the first deposit before any trade', async () => {
   fill('Amount', '100')
   fireEvent.click(screen.getByText('Save transfer'))
   expect(await screen.findByText('Transfer recorded.')).toBeTruthy()
+})
+
+it('keeps an unknown currency visible and allows clearing it before recording transfers', async () => {
+  renderCash(true, { ...page, items: [], total: 0 }, '/cash?currency=ZZZ')
+  await screen.findByText('ZZZ (unavailable)')
+  expect(screen.queryByText('Record transfer')).toBeNull()
+  fireEvent.click(screen.getByText('Clear filters'))
+  expect(await screen.findByText('Record transfer')).toBeTruthy()
+})
+
+it('opens a cash alert in its currency and clears the filter', async () => {
+  const { fetch } = renderCash(false, page, '/cash?currency=AUD')
+  await screen.findByText('AUD cash balance')
+  expect(fetch.mock.calls[0][0]).toContain('currency=AUD')
+  fireEvent.click(screen.getByText('Clear filters'))
+  await waitFor(() => expect(fetch.mock.calls.at(-1)?.[0]).not.toContain('currency='))
+  expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveProperty('value', '')
 })

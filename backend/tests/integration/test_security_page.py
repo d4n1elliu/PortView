@@ -1,5 +1,3 @@
-"""The endpoints behind the page for one security, with PostgreSQL behind them."""
-
 from datetime import date
 
 import pytest

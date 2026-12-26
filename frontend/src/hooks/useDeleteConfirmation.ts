@@ -1,5 +1,3 @@
-// Tracks whether the user is being asked to confirm deleting one conversation.
-
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export function useDeleteConfirmation(conversationId: string | null) {

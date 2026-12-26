@@ -1,5 +1,3 @@
-"""Reads the text of an uploaded research file and splits it into chunks. Uses no database."""
-
 import io
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter

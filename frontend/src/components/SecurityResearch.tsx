@@ -1,5 +1,3 @@
-// A card on the page for one security, listing the research notes about it.
-
 import { useCallback } from 'react'
 import { Link } from 'react-router'
 

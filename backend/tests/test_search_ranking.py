@@ -1,5 +1,3 @@
-"""Combining rankings, reranking, rewriting a follow-up and choosing the reranker. No database."""
-
 from datetime import date
 
 import pytest

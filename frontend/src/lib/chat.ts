@@ -1,5 +1,3 @@
-// How a conversation with the assistant is built up from the events its answer streams.
-
 import type {
   ChatEvent,
   ChatMessage,

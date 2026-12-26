@@ -1,5 +1,3 @@
-// Tests for placing trades on a price chart.
-
 import { describe, expect, it } from 'vitest'
 
 import type { SecurityPrice, Trade, TradeSide } from '../api/types'

@@ -1,5 +1,3 @@
-// The research library table: one row for each uploaded document.
-
 import { Link } from 'react-router'
 
 import type { ResearchDocument } from '../api/types'

@@ -1,5 +1,3 @@
-// A button that fetches a file from the API and saves it.
-
 import { useState } from 'react'
 
 import { messageFrom } from '../api/client'

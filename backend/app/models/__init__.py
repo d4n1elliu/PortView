@@ -1,13 +1,4 @@
-"""Database models.
-
-Every model is imported here, so "import app.models" registers all the tables
-on Base.metadata, which is what Alembic reads. When you add a model file,
-import it here too.
-
-Other code can then import everything from one place:
-    from app.models import Security, Trade, TradeSide
-"""
-
+# Import every model here so Alembic sees all tables in Base.metadata.
 from app.models.ai_usage import AiUsage
 from app.models.conversation import Conversation
 from app.models.import_batch import ImportBatch

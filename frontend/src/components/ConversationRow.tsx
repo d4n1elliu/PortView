@@ -1,5 +1,3 @@
-// One conversation in the list: its title and date, and a delete button that asks first.
-
 import type { Conversation } from '../api/types'
 import { useDeleteConfirmation } from '../hooks/useDeleteConfirmation'
 import { formatDateTime } from '../lib/format'

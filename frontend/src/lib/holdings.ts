@@ -11,7 +11,7 @@ export interface HoldingFilters {
 
 export const NO_FILTERS: HoldingFilters = { search: '', sector: '', assetClass: '' }
 
-export interface HoldingsSummary {
+interface HoldingsSummary {
   positions: number
   costBasis: number
   realisedPnl: number
@@ -29,7 +29,6 @@ export function allPositionsClosed(holdings: Holding[]): boolean {
   return holdings.length > 0 && holdings.every((holding) => Number(holding.quantity) === 0)
 }
 
-/** The holdings to list: open positions, plus closed ones when asked for. */
 export function selectByStatus(holdings: Holding[], showClosed: boolean): Holding[] {
   if (showClosed) return holdings
   // An oversold position is always listed, because it means the trades are wrong.
@@ -38,7 +37,6 @@ export function selectByStatus(holdings: Holding[], showClosed: boolean): Holdin
   )
 }
 
-/** How many positions are hidden until closed ones are asked for. */
 export function countClosed(holdings: Holding[]): number {
   return holdings.length - selectByStatus(holdings, false).length
 }

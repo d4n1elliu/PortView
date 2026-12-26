@@ -1,5 +1,3 @@
-"""What the assistant sends to the model from a long or cut-off conversation. No database is used."""
-
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from app.ai.assistant import MAX_MESSAGES_SENT, recent_messages, without_unanswered_tool_calls

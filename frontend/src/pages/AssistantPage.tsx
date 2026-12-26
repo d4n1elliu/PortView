@@ -1,5 +1,3 @@
-// The Assistant page: the user's conversations about the portfolio, and the one that is open.
-
 import { useState } from 'react'
 
 import { deleteConversation, listConversations } from '../api/chat'

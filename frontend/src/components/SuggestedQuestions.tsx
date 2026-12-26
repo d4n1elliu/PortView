@@ -1,5 +1,3 @@
-// Example questions shown on an empty chat. Choosing one puts it in the question box.
-
 import { SUGGESTED_QUESTIONS } from '../lib/chat'
 import { MUTED_TEXT } from '../lib/styles'
 import Button from './Button'

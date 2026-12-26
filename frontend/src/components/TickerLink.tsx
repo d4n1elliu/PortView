@@ -1,5 +1,3 @@
-// A ticker that links to the page for its security.
-
 import { Link } from 'react-router'
 
 import { NAME_LINK } from '../lib/styles'

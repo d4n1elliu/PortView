@@ -1,5 +1,3 @@
-// The API calls for research documents.
-
 import type { ResearchUpload } from '../lib/research'
 import { postForm, request, requestOrNull } from './client'
 import type { ResearchDocument, ResearchDocumentDetail } from './types'

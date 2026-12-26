@@ -1,5 +1,3 @@
-"""What each role is allowed to do. No database is used."""
-
 from app.models import Role
 from app.services.permissions import ROLE_PERMISSIONS, Permission, permissions_of
 

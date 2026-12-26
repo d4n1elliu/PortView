@@ -1,5 +1,3 @@
-"""Create and read the signed token that keeps a user signed in. Uses no database."""
-
 from datetime import datetime, timedelta
 
 import jwt

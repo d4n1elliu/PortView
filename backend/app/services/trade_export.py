@@ -1,5 +1,3 @@
-"""Write trades as CSV text. Uses no database."""
-
 import csv
 import io
 from collections.abc import Iterable

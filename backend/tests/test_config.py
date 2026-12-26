@@ -1,5 +1,3 @@
-"""Settings worked out from other settings. No database is used."""
-
 import pytest
 
 from app.config import _optional_flag, cookie_secure

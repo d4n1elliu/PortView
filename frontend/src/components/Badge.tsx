@@ -1,5 +1,3 @@
-// A small coloured label, such as the side of a trade or the status of a tool.
-
 import type { ReactNode } from 'react'
 
 const TONES = {

@@ -1,5 +1,3 @@
-// Tests for the holdings API calls.
-
 import { describe, expect, it, vi } from 'vitest'
 
 import { getHolding, listHoldings } from './holdings'

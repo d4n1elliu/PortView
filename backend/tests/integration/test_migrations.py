@@ -1,5 +1,3 @@
-"""The migrations run against a real PostgreSQL database."""
-
 from sqlalchemy import inspect
 
 APP_TABLES = {"prices", "research_chunks", "research_documents", "securities", "trades", "users"}

@@ -6,11 +6,8 @@ import type { SortBy, SortDirection } from '../lib/sorting'
 
 export interface Column<T> {
   header: string
-  /** Returns what to show in this column for one row. */
   render: (row: T) => ReactNode
-  /** Use 'right' for numbers so their digits line up. */
   align?: 'left' | 'right'
-  /** Extra classes for this column's cells. */
   className?: string
   /** Add this to make the column sortable. Returns the value to sort a row by. */
   sortValue?: (row: T) => SortValue
@@ -20,7 +17,6 @@ export interface Column<T> {
 interface DataTableProps<T> {
   columns: Column<T>[]
   rows: T[]
-  /** A value that is different for every row, such as its id. */
   getRowKey: (row: T) => string | number
   sort?: SortBy<string>
   onSort?: (sortKey: string) => void
@@ -31,7 +27,6 @@ const CELL_SPACING = 'px-2 py-3 first:sticky first:left-0 first:bg-white first:p
 
 const NUMBER_CELL = 'text-right tabular-nums whitespace-nowrap'
 
-/** A table for any kind of row. The columns decide what is shown. */
 function DataTable<T>({ columns, rows, getRowKey, sort, onSort }: DataTableProps<T>) {
   const local = useSortedRows(rows, columns)
   const sortedOutside = sort !== undefined && onSort !== undefined

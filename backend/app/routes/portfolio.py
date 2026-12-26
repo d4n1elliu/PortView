@@ -1,5 +1,3 @@
-"""Endpoints for the portfolio as a whole."""
-
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 

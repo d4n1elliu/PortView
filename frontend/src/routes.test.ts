@@ -1,5 +1,3 @@
-// Tests for the login return page and the address of a security page.
-
 import { describe, expect, it } from 'vitest'
 
 import { ROUTES, pagesFor, researchDocumentPath, returnPage, securityPath } from './routes'

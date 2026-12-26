@@ -1,5 +1,3 @@
-"""Ending sessions and changing a password, with PostgreSQL behind them."""
-
 from datetime import UTC, datetime, timedelta
 
 import pytest

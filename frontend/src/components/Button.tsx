@@ -14,7 +14,6 @@ interface ButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: keyof typeof VARIANTS
 }
 
-/** A button. Accepts every normal button attribute. */
 function Button({ variant = 'primary', type = 'button', className = '', ...rest }: ButtonProps) {
   return <button type={type} className={`${BASE} ${VARIANTS[variant]} ${className}`} {...rest} />
 }

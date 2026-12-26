@@ -1,5 +1,3 @@
-"""Fetch recent closing prices from a provider and store them."""
-
 import logging
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field

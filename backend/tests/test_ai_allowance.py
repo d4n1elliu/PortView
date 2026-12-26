@@ -1,5 +1,3 @@
-"""When an AI limit counts as reached. No database is used."""
-
 from app.ai.usage import Allowance
 
 

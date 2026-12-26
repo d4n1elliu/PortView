@@ -1,5 +1,3 @@
-// A list of labelled facts, such as the details of an account or a document.
-
 import type { ReactNode } from 'react'
 
 export interface Detail {

@@ -1,5 +1,3 @@
-"""Response shapes shared by more than one endpoint."""
-
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Generic, TypeVar
 

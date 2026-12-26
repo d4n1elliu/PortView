@@ -1,5 +1,3 @@
-"""Session tokens. No database is used."""
-
 from datetime import UTC, datetime, timedelta
 
 import jwt

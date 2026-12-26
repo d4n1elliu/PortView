@@ -1,5 +1,3 @@
-// Tests for what a signed-in user is allowed to do.
-
 import { describe, expect, it } from 'vitest'
 
 import type { Permission, User } from '../api/types'

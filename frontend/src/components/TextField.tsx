@@ -9,7 +9,6 @@ export interface TextFieldProps {
   value: string
   autoComplete: string
   onChange: (value: string) => void
-  /** A small control shown inside the right end of the box, such as a button. */
   trailing?: ReactNode
   autoFocus?: boolean
   inputRef?: Ref<HTMLInputElement>

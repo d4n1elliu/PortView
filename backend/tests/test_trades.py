@@ -1,5 +1,3 @@
-"""The trades endpoints and the CSV export. No database is used."""
-
 from datetime import date
 from decimal import Decimal
 

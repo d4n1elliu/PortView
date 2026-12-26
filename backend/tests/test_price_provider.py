@@ -1,5 +1,3 @@
-"""Unit tests for the price provider helpers. No network is used."""
-
 from datetime import date
 from decimal import Decimal
 

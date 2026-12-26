@@ -9,7 +9,6 @@ interface CardProps {
   children: ReactNode
 }
 
-/** A white panel with a heading. */
 function Card({ title, aside, padded = true, children }: CardProps) {
   return (
     <section className="rounded-lg border border-slate-200 bg-white">

@@ -1,5 +1,3 @@
-// Loads the ticker of every security. Empty until they have loaded.
-
 import { useMemo } from 'react'
 
 import { listSecurities } from '../api/securities'

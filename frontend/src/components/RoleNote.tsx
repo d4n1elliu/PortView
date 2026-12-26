@@ -1,5 +1,3 @@
-// A card telling the user what their role can and cannot do on a page.
-
 import type { Role } from '../api/types'
 import { ROLE_LABELS } from '../lib/roles'
 import { MUTED_TEXT } from '../lib/styles'

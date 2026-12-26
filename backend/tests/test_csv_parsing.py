@@ -1,5 +1,3 @@
-"""Unit tests for the shared CSV reading tools. No database is used."""
-
 import pytest
 
 from app.services.csv_parsing import ImportFileError, decode_csv, read_rows

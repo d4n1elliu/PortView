@@ -1,5 +1,3 @@
-"""The price queries, run against PostgreSQL."""
-
 from datetime import date
 from decimal import Decimal
 

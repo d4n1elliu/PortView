@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// Tests for the view of one research document and its chunks.
 
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'

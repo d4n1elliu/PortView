@@ -1,5 +1,3 @@
-"""Conversations with the assistant that are stored and carried on, with PostgreSQL behind them."""
-
 import pytest
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, HumanMessage

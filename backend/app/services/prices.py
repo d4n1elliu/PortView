@@ -1,5 +1,3 @@
-"""Queries for reading and saving prices."""
-
 from collections.abc import Sequence
 from datetime import date
 

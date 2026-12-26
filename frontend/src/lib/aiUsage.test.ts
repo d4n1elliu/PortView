@@ -1,5 +1,3 @@
-// Tests for describing the AI allowance.
-
 import { describe, expect, it } from 'vitest'
 
 import { aiUsageDetails } from './aiUsage'

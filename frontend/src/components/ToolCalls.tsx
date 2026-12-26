@@ -1,5 +1,3 @@
-// The tools the assistant called for one answer, each opening to show what it asked and got back.
-
 import type { ToolCall, ToolCallStatus } from '../api/types'
 import Badge from './Badge'
 import type { BadgeTone } from './Badge'

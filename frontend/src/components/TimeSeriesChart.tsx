@@ -20,7 +20,7 @@ export interface TimeSeriesLine {
   dashed?: boolean
 }
 
-export interface TimeSeriesMarker {
+interface TimeSeriesMarker {
   date: string
   value: number
   label: string
@@ -80,7 +80,6 @@ function timeSeriesOption(
         // January shows its month name like the others, not the year.
         formatter: { year: '{MMM}', month: '{MMM}' },
       },
-      // Shows the date at the top of the tooltip.
       axisPointer: {
         label: {
           formatter: ({ seriesData }) => {

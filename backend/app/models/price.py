@@ -1,5 +1,3 @@
-"""Price model: the closing price of a security on one day."""
-
 from __future__ import annotations
 
 from datetime import date

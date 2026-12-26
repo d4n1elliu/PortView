@@ -1,5 +1,3 @@
-// A message that something could not be found, with a link back to the page that lists it.
-
 import { Link } from 'react-router'
 
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'

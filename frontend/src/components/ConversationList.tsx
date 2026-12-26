@@ -1,5 +1,3 @@
-// The user's past conversations with the assistant, and a button to start a new one.
-
 import type { Conversation } from '../api/types'
 import type { QueryState } from '../hooks/useApiQuery'
 import Button from './Button'

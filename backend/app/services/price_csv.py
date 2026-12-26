@@ -1,5 +1,3 @@
-"""The rules for one row of a prices CSV. Uses no database."""
-
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date

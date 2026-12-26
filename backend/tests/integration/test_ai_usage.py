@@ -1,5 +1,3 @@
-"""Recording AI usage and reading what is left, with PostgreSQL behind it."""
-
 from datetime import UTC, datetime, timedelta
 
 import pytest

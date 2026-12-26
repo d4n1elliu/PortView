@@ -1,5 +1,3 @@
-"""Security model: an instrument the fund can hold, such as a share or an ETF."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

@@ -1,5 +1,3 @@
-"""An embedding model that runs on this machine, so embedding text costs nothing."""
-
 import fastembed
 from langchain_core.embeddings import Embeddings
 

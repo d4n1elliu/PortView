@@ -1,5 +1,3 @@
-"""The users table. No database is used."""
-
 from pathlib import Path
 
 from sqlalchemy.dialects import postgresql

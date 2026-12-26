@@ -1,5 +1,3 @@
-"""Unit tests for the position calculation. No database is used."""
-
 from decimal import Decimal
 
 from app.models import Trade, TradeSide

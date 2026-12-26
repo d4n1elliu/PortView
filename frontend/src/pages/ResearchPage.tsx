@@ -1,5 +1,3 @@
-// The Research page: the library of uploaded documents, and a form to add one.
-
 import { useState } from 'react'
 
 import { listResearchDocuments, uploadResearchDocument } from '../api/research'

@@ -1,5 +1,3 @@
-"""UserSession model: one sign in, which lasts until it expires or is ended."""
-
 from __future__ import annotations
 
 from datetime import datetime

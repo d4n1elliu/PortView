@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react'
 
-export interface Stat {
+interface Stat {
   label: string
   value: ReactNode
 }
 
-/** A row of tiles that share the width equally and wrap when they run out of room. */
 function StatTiles({ stats }: { stats: Stat[] }) {
   return (
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4">

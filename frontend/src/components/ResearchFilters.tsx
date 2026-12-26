@@ -1,5 +1,3 @@
-// The filter bar of the research library: ticker and a date range.
-
 import { NO_RESEARCH_FILTERS, hasResearchFilters } from '../lib/research'
 import type { ResearchFilters as Filters } from '../lib/research'
 import Button from './Button'

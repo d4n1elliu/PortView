@@ -1,5 +1,3 @@
-// A notice that the Holdings page shows a past date, with a button back to today.
-
 import { formatDate } from '../lib/format'
 import Alert from './Alert'
 import Button from './Button'

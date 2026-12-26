@@ -1,5 +1,3 @@
-// A date picker with its label in front.
-
 import { FOCUS_OUTLINE, TEXT_INPUT } from '../lib/styles'
 
 interface DateInputProps {

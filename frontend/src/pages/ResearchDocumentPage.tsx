@@ -1,5 +1,3 @@
-// The page for one research document. A link to a chunk highlights that chunk.
-
 import { useCallback } from 'react'
 import { useLocation, useParams } from 'react-router'
 

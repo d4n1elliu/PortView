@@ -1,5 +1,3 @@
-// A card showing how much of the AI allowance the signed-in user has used.
-
 import { getAiUsage } from '../api/ai'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { aiUsageDetails } from '../lib/aiUsage'

@@ -8,7 +8,7 @@ export const PERIOD_LABELS: Record<PerformancePeriod, string> = {
   inception: 'Since inception',
 }
 
-export interface ReturnSeries {
+interface ReturnSeries {
   dates: string[]
   /** The return from the start of the period to each date, as a fraction. */
   returns: number[]

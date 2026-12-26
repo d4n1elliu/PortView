@@ -16,25 +16,21 @@ type ImportState =
   | { status: 'error'; message: string; rowErrors: ImportRowError[] }
 
 interface CsvImportFormProps {
-  /** Sends the file to the API, for example importTrades. */
   upload: (file: File) => Promise<ImportResult>
   /** What one imported row is called, for the success message. */
   singular: string
   plural: string
-  /** Called after rows have been saved. */
   onImported: () => void
-  /** Help text shown above the file picker. */
   children?: ReactNode
 }
 
-/** A CSV file picker and upload button that shows the result or the row errors. */
 function CsvImportForm({ upload, singular, plural, onImported, children }: CsvImportFormProps) {
   const [file, setFile] = useState<File | null>(null)
   const [state, setState] = useState<ImportState>({ status: 'idle' })
   const fileInput = useRef<HTMLInputElement>(null)
 
   async function handleSubmit(event: FormEvent) {
-    event.preventDefault() // Stop the browser reloading the page.
+    event.preventDefault()
     if (!file) return
 
     setState({ status: 'uploading' })

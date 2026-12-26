@@ -1,5 +1,3 @@
-"""Response shapes for research documents."""
-
 import datetime
 
 from pydantic import BaseModel

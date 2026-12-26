@@ -1,5 +1,3 @@
-"""Response shapes for securities."""
-
 import datetime
 from decimal import Decimal
 

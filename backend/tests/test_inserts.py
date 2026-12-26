@@ -1,5 +1,3 @@
-"""Inserting rows that may already exist. No database is used."""
-
 from sqlalchemy.dialects import postgresql
 
 from app.models import User

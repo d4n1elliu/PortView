@@ -1,5 +1,3 @@
-"""The seed scripts and the user lookup, run against PostgreSQL."""
-
 from app.models import Role
 from app.services.securities import list_securities, security_ids_by_ticker
 from app.services.users import find_by_email

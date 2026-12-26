@@ -1,5 +1,3 @@
-"""Response shapes for the portfolio performance."""
-
 import datetime
 from decimal import Decimal
 

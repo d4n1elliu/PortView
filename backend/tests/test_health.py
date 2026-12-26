@@ -1,5 +1,3 @@
-"""Smoke test: the real app starts and answers. No database is used."""
-
 from fastapi.testclient import TestClient
 
 from app.main import app

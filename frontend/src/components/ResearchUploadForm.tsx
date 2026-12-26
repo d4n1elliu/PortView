@@ -1,5 +1,3 @@
-// A form that uploads one research document with its title, ticker and date.
-
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 

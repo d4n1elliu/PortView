@@ -1,9 +1,7 @@
-// Places each trade on the closing price of its date, for the markers on a price chart.
-
 import type { SecurityPrice, Trade } from '../api/types'
 import { UNIT_PRICE_DECIMALS, formatCurrency, formatDate, formatQuantity } from './format'
 
-export interface TradeMarker {
+interface TradeMarker {
   date: string
   value: number
   label: string
@@ -13,6 +11,7 @@ export interface TradeMarker {
 export function tradeMarkers(trades: Trade[], prices: SecurityPrice[]): TradeMarker[] {
   const oldestFirst = [...trades].sort((a, b) => a.trade_date.localeCompare(b.trade_date))
   return oldestFirst.flatMap((trade) => {
+    // Fall back to the previous close when the trade date has no price.
     const price = prices.findLast((candidate) => candidate.date <= trade.trade_date)
     if (!price) return []
     return {

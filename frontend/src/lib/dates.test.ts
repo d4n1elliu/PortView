@@ -1,5 +1,3 @@
-// Tests for the date helpers.
-
 import { describe, expect, it } from 'vitest'
 
 import { businessDaysSince, parseDate, toIsoDate } from './dates'

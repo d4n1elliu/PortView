@@ -1,5 +1,3 @@
-"""Stores research documents as embedded chunks, and reads them back."""
-
 from __future__ import annotations
 
 import hashlib

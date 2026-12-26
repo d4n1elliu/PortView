@@ -1,7 +1,6 @@
 import { FOCUS_OUTLINE } from '../lib/styles'
 
 interface SelectProps {
-  /** Describes the list for screen readers. */
   label: string
   value: string
   options: string[]
@@ -10,7 +9,6 @@ interface SelectProps {
   onChange: (value: string) => void
 }
 
-/** A dropdown list. The first choice has the value ''. */
 function Select({ label, value, options, allLabel, onChange }: SelectProps) {
   return (
     <div className="relative w-full sm:w-auto">

@@ -1,5 +1,6 @@
 # Import every model here so Alembic sees all tables in Base.metadata.
 from app.models.ai_usage import AiUsage
+from app.models.cash import CashTransfer, TransferKind
 from app.models.conversation import Conversation
 from app.models.import_batch import ImportBatch
 from app.models.income import IncomeKind, IncomePayment
@@ -15,6 +16,7 @@ from app.models.user_session import UserSession
 __all__ = [
     "AiUsage",
     "BenchmarkPrice",
+    "CashTransfer",
     "Conversation",
     "ImportBatch",
     "IncomeKind",
@@ -28,6 +30,7 @@ __all__ = [
     "StockSplit",
     "Trade",
     "TradeSide",
+    "TransferKind",
     "User",
     "UserSession",
 ]

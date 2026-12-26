@@ -1,4 +1,4 @@
-"""The value of the portfolio on each past date, calculated from the trades and prices."""
+"""Reconstruct daily valuations from trades, splits and closing prices."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass

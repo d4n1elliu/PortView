@@ -1,4 +1,4 @@
-"""Current positions, calculated from the trades. Nothing is stored."""
+"""Calculate positions from trades and stock splits."""
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace

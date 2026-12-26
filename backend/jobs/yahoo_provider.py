@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 import yfinance
 
+from app.services.market_time import market_today
 from app.services.price_provider import (
     DailyClose,
     ProviderError,
@@ -32,5 +33,5 @@ class YahooPriceProvider:
             return []
         return closes_from_rows(
             ((timestamp.date(), float(close)) for timestamp, close in history["Close"].items()),
-            adjusted_through=end,
+            adjusted_through=market_today(),
         )

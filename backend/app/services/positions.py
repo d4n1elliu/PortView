@@ -1,8 +1,4 @@
-"""Work out the position in one security from its trades. Uses no database.
-
-Uses weighted average cost: a buy changes the average cost per unit, and a
-sell removes units at the current average.
-"""
+"""Weighted average cost for one security, including splits and buy fees."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass, replace

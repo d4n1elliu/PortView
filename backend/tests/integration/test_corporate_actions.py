@@ -166,3 +166,40 @@ def test_only_operations_can_change_splits(db, save, client_with_session, role):
     assert preview(client).status_code == 403
     assert client.post(PATH, json={**SPLIT, "review": "a" * 64}).status_code == 403
     assert client.post(PATH + "/1/reverse", json={"reason": "Invalid"}).status_code == 403
+
+
+def test_portfolio_and_benchmark_returns_are_neutral_on_the_split_date(operations, stock, save):
+    benchmark = make_security("VAS")
+    save(
+        benchmark,
+        *closes(benchmark, {PREVIOUS: "100", DAY: "25"}),
+        *closes(stock, {PREVIOUS: "40", DAY: "20"}),
+    )
+    for ticker, ratio in (("BHP", 2), ("VAS", 4)):
+        data = {**SPLIT, "ticker": ticker, "new_units": ratio}
+        check = preview(operations, **data).json()
+        if ticker == "VAS":
+            assert Decimal(check["units_before"]) == 0
+            assert check["average_cost_after"] is None
+        assert operations.post(PATH, json={**data, "review": check["review"]}).status_code == 201
+    performance = operations.get("/portfolio/performance").json()
+    assert performance["benchmark"] == "VAS"
+    assert [(Decimal(p["portfolio"]), Decimal(p["benchmark"])) for p in performance["growth"]] == [
+        (1, 1),
+        (1, 1),
+    ]
+
+
+def test_later_split_cannot_be_left_with_an_unrepresentable_fraction(operations):
+    for new, old, day in ((3, 1, DAY.isoformat()), (1, 3, "2026-03-18")):
+        data = {**SPLIT, "effective_date": day, "new_units": new, "old_units": old}
+        review = preview(operations, **data).json()["review"]
+        result = operations.post(PATH, json={**data, "review": review})
+        assert result.status_code == 201
+        if new == 3:
+            first_id = result.json()["id"]
+    response = operations.post(f"{PATH}/{first_id}/reverse", json={"reason": "Check ratio"})
+    assert response.status_code == 422
+    assert "six decimal" in response.json()["detail"]
+    assert Decimal(operations.get("/holdings/BHP").json()["quantity"]) == 100
+    assert operations.get("/trades/events").json()["total"] == 2

@@ -33,6 +33,8 @@ class DailyValuation:
     flows: dict[str, Decimal]
     unpriced: set[str]
     carried: set[str]
+    oldest_close: date | None
+    oversold: bool
 
 
 def list_portfolio_history(db: Session) -> list[HistoryPoint]:
@@ -49,31 +51,36 @@ def build_portfolio_history(
 
 
 def daily_valuations(
-    trades: Iterable[Trade], prices: Iterable[Price], splits: Iterable[StockSplit] = ()
+    trades: Iterable[Trade],
+    prices: Iterable[Price],
+    splits: Iterable[StockSplit] = (),
+    *,
+    extra_dates: Iterable[date] = (),
 ) -> Iterator[DailyValuation]:
-    """Value the portfolio on every date that has a price. Uses no database.
+    """Value positions on priced dates and any requested ledger dates.
 
     The trades must be given oldest first. The prices can be in any order.
-    The first point is the first priced date on which something is held.
+    Explicit dates also include cash-only days before the first holding.
 
-    A trade counts from the first priced date on or after its trade date, so
-    a weekend trade shows up on the next priced date. A security with no close
-    on a date is valued at its most recent earlier close. A security with no
-    close yet is left out of both the market value and the cost basis.
+    A trade counts from the first valuation on or after its trade date.
+    Use the latest available close. Until a security has a price, exclude it
+    from both the market value and the cost basis.
     """
     splits = list(splits)
     events = timeline(trades, splits)
     actions = by_ticker(splits)
     prices_by_date = _group_by_date(prices)
+    requested = set(extra_dates)
 
     positions: dict[str, Position] = {}
     latest_price: dict[str, Price] = {}
     unpriced: set[str] = set()
     index = 0
     started = False
+    oversold = False
 
-    for day in sorted(prices_by_date):
-        for price in prices_by_date[day]:
+    for day in sorted(prices_by_date.keys() | requested):
+        for price in prices_by_date.get(day, ()):
             latest_price[price.security.ticker] = price
 
         cash_traded: dict[str, Decimal] = {}
@@ -86,12 +93,14 @@ def daily_valuations(
                 positions[ticker] = apply_split(position, event)
             else:
                 positions[ticker], flow = apply_trade(position, event)
+                if positions[ticker].oversold_quantity:
+                    oversold = True
                 cash_traded[ticker] = cash_traded.get(ticker, ZERO) + flow
 
         open_positions = {
             ticker: position for ticker, position in positions.items() if position.is_open
         }
-        if not started and not open_positions:
+        if not started and not open_positions and day not in requested:
             continue
         started = True
         values = {
@@ -115,7 +124,10 @@ def daily_valuations(
         point = HistoryPoint(
             day, market_value, cost_basis, market_value - cost_basis, sum(flows.values(), ZERO)
         )
-        yield DailyValuation(point, values, flows, unpriced, carried)
+        oldest = min(
+            (latest_price[ticker].price_date for ticker in carried), default=day if values else None
+        )
+        yield DailyValuation(point, values, flows, unpriced, carried, oldest, oversold)
 
 
 def _group_by_date(prices: Iterable[Price]) -> dict[date, list[Price]]:

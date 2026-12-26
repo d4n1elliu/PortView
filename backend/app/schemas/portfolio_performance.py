@@ -3,8 +3,9 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
-from app.schemas.common import FRACTION_PLACES, round_decimal, round_optional
+from app.schemas.common import CENTS, FRACTION_PLACES, round_decimal, round_optional
 from app.services.portfolio_performance import Performance
+from app.services.total_return import TotalReturn
 
 
 class PeriodReturnRead(BaseModel):
@@ -59,4 +60,34 @@ class PerformanceRead(BaseModel):
                 )
                 for point in performance.growth
             ],
+        )
+
+
+class AttributionRead(BaseModel):
+    price_return: Decimal
+    income_contribution: Decimal
+    cash_income: Decimal
+
+
+class TotalReturnRead(PerformanceRead):
+    currency: str | None
+    attribution: dict[str, AttributionRead]
+    pending_income: Decimal
+    excluded_income: Decimal
+
+    @classmethod
+    def from_total(cls, result: TotalReturn):
+        return cls(
+            **PerformanceRead.from_performance(result.performance).model_dump(),
+            attribution={
+                name: AttributionRead(
+                    price_return=round_decimal(detail.price_return, FRACTION_PLACES),
+                    income_contribution=round_decimal(detail.income_contribution, FRACTION_PLACES),
+                    cash_income=round_decimal(detail.cash_income, CENTS),
+                )
+                for name, detail in result.attribution.items()
+            },
+            currency=result.currency,
+            pending_income=round_decimal(result.pending_income, CENTS),
+            excluded_income=round_decimal(result.excluded_income, CENTS),
         )

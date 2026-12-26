@@ -27,7 +27,7 @@ describe('pagesFor', () => {
   }
 
   it('leaves out the AI pages while the AI features are off', () => {
-    expect(labels(false)).toEqual(['Dashboard', 'Holdings', 'Trades', 'Income'])
+    expect(labels(false)).toEqual(['Dashboard', 'Holdings', 'Trades', 'Income', 'Cash'])
   })
 
   it('lists the AI pages once they are on', () => {
@@ -36,6 +36,7 @@ describe('pagesFor', () => {
       'Holdings',
       'Trades',
       'Income',
+      'Cash',
       'Assistant',
       'Research',
     ])

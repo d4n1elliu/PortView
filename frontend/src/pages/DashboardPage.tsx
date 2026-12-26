@@ -4,6 +4,7 @@ import { listHoldings } from '../api/holdings'
 import type { Holding } from '../api/types'
 import Alert from '../components/Alert'
 import Card from '../components/Card'
+import CashOverview from '../components/CashOverview'
 import LoadError from '../components/LoadError'
 import MarketData from '../components/MarketData'
 import OversoldWarning from '../components/OversoldWarning'
@@ -40,6 +41,7 @@ function DashboardPage() {
       {state.status === 'loaded' && (
         <>
           <OversoldWarning holdings={state.data} />
+          <CashOverview holdings={state.data} />
           <Valuation allHoldings={state.data} />
         </>
       )}

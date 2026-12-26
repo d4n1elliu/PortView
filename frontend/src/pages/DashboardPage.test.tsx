@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { CashBalance } from '../api/cash'
 import type { Holding, PortfolioHistoryPoint, PortfolioPerformance } from '../api/types'
 import { AuthContext } from '../lib/auth'
 import { ROUTES } from '../routes'
@@ -47,8 +48,14 @@ const performance: PortfolioPerformance = {
   ],
 }
 
-function renderDashboard(holdings: Holding[], withHistory = false, pastHoldings?: Holding[]) {
+function renderDashboard(
+  holdings: Holding[],
+  withHistory = false,
+  pastHoldings?: Holding[],
+  cash: CashBalance[] = [],
+) {
   const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('/cash/balances')) return Response.json(cash)
     if (url.endsWith('/holdings?include_closed=true')) return Response.json(holdings)
     if (pastHoldings && url.endsWith('/holdings?include_closed=true&as_of=2026-11-06')) {
       return Response.json(pastHoldings)
@@ -85,6 +92,66 @@ function renderDashboard(holdings: Holding[], withHistory = false, pastHoldings?
 function stat(label: string) {
   return screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent
 }
+
+const cashBalance: CashBalance = {
+  currency: 'AUD',
+  balance: '120.00',
+  deposits: '4200.00',
+  withdrawals: '100.00',
+  trade_cash: '-4000.00',
+  income: '20.00',
+  first_shortfall_on: null,
+  oversold: false,
+}
+
+describe('Cash on the dashboard', () => {
+  it('adds the balance once while keeping income and deposits separate from market value', async () => {
+    renderDashboard([makeHolding({ cash_income: '20.00' })], false, undefined, [cashBalance])
+    await screen.findByText('Cash balance')
+    expect(stat('Cash balance')).toBe('$120.00')
+    expect(stat('Net deposits')).toBe('$4,100.00')
+    expect(stat('Portfolio value (AUD)')).toBe('$4,620.00')
+    expect(stat('Total P&L')).toBe('+$520.00')
+    expect(screen.getByText('View cash activity').getAttribute('href')).toBe('/cash')
+  })
+
+  it('keeps cash-only totals separate from another currency', async () => {
+    renderDashboard([makeHolding()], false, undefined, [
+      cashBalance,
+      {
+        ...cashBalance,
+        currency: 'USD',
+        balance: '45.00',
+        trade_cash: '0.00',
+        deposits: '45.00',
+        withdrawals: '0.00',
+        income: '0.00',
+      },
+    ])
+    await screen.findByText('Portfolio value (USD)')
+    expect(stat('Portfolio value (AUD)')).toBe('$4,620.00')
+    expect(stat('Portfolio value (USD)')).toBe('USD\u00a045.00')
+  })
+
+  it('keeps the cash balance visible when a missing quote prevents a full valuation', async () => {
+    renderDashboard([makeUnpricedHolding()], false, undefined, [cashBalance])
+    await screen.findByText('Cash balance')
+    expect(stat('Cash balance')).toBe('$120.00')
+    expect(stat('Portfolio value (AUD)')).toBe('—')
+    expect(screen.getByText(/needs a price/)).toBeTruthy()
+  })
+
+  it.each([{ first_shortfall_on: '2026-02-02' }, { oversold: true }])(
+    'withholds unreliable cash and portfolio totals for %o',
+    async (problem) => {
+      renderDashboard([makeHolding()], false, undefined, [{ ...cashBalance, ...problem }])
+      expect(await screen.findByText(/cash history is incomplete/)).toBeTruthy()
+      expect(screen.queryByText('Cash balance')).toBeNull()
+      expect(screen.queryByText('Portfolio value (AUD)')).toBeNull()
+      expect(stat('Market value')).toBe('$4,500.00')
+    },
+  )
+})
 
 describe('Dashboard valuations', () => {
   it('includes cash received on closed and open holdings exactly once', async () => {
@@ -211,7 +278,8 @@ describe('Dashboard valuations', () => {
     expect(await screen.findByText(/more than one currency/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'View closed positions' })).toBeTruthy()
     expect(screen.queryByText('Total P&L')).toBeNull()
-    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(fetch.mock.calls[1][0]).toMatch(/\/cash\/balances$/)
   })
 })
 
@@ -269,6 +337,7 @@ describe('Dashboard trade warnings', () => {
 
     expect(await screen.findByRole('link', { name: 'Import trades' })).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
-    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(fetch.mock.calls[1][0]).toMatch(/\/cash\/balances$/)
   })
 })

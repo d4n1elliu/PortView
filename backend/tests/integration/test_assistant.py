@@ -11,7 +11,7 @@ from app.ai.providers import get_chat_model
 from app.ai.tools import MAX_ROWS, portfolio_tools
 from app.ai.usage import record_usage
 from app.main import app
-from app.models import AiUsage, Role
+from app.models import AiUsage, CashTransfer, Role
 from factories import buy, closes, make_security, make_user, sell, sign_in
 
 MONDAY = date(2026, 11, 9)
@@ -123,6 +123,26 @@ def test_holdings_can_be_read_now_or_at_a_past_date(db, portfolio):
         "BHP": "100.000000",
         "CBA": "10.000000",
     }
+
+
+def test_cash_tool_shares_only_totals_and_masks_incomplete_balances(db, portfolio, user, save):
+    incomplete = call(db, "get_cash_balances")["balances"][0]
+    assert incomplete["balance"] is None and incomplete["first_shortfall_on"] == str(MONDAY)
+    save(
+        CashTransfer(
+            kind="deposit",
+            currency="AUD",
+            reference="Private note",
+            amount=6000,
+            effective_date=MONDAY,
+            recorded_by=user,
+        )
+    )
+    monday = call(db, "get_cash_balances", as_of=str(MONDAY))
+    assert monday["balances"][0]["balance"] == "500.00"
+    assert "Private note" not in str(monday) and user.name not in str(monday)
+    assert call(db, "get_cash_balances")["balances"][0]["balance"] == "2100.00"
+    assert "error" in call(db, "get_cash_balances", as_of="2999-01-01")
 
 
 def test_one_holding_trades_and_prices_can_be_read_by_ticker(db, portfolio):

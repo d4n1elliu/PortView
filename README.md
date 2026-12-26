@@ -9,6 +9,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 ## Features
 
 - **Trades.** Preview CSV imports, review possible duplicates, then filter, sort and export saved trades. Operations can correct trades and roll back imports.
+- **Cash.** Track deposits, withdrawals and the effect of trades and income. Review running balances by currency and date, including after the last sale.
 - **Income.** Record cash dividends and distributions, filter by ticker or calendar year and see separate totals for each currency.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
@@ -71,11 +72,19 @@ flowchart LR
 
 **Import review.** On Trades, choose a CSV and select **Preview trades**. The preview checks the trade date, ticker, side, quantity, unit price and fees against existing trades and earlier rows. Matches are skipped by default. Select a match only for a separate execution, then choose **Update preview**. Review the totals and confirm. PortView rechecks the selected trades and saves them together. If the ledger changed, preview again. A file already linked to an active import cannot be imported twice.
 
-**Corrections and rollbacks.** Operations can select **Correct** on a trade or select a filename in **Import history** to review its trades and roll back the whole batch, including corrections. A reason is required. Changes that create or increase a shortfall or leave a payment without a preceding purchase are rejected. A rolled-back batch stays in history, leaves active calculations and can be reimported. Individual trades from before batch tracking can still be corrected.
+**Corrections and rollbacks.** Operations can select **Correct** on a trade or select a filename in **Import history** to review its trades and roll back the whole batch, including corrections. A reason is required. Changes that create or increase a shortfall in units or leave a payment without a preceding purchase are rejected. A rolled-back batch stays in history, leaves active calculations and can be reimported. Individual trades from before batch tracking can still be corrected.
 
 **Cash income.** On Income, enter the net amount received for the whole position in the security's currency. The payment date may fall after a sale. To correct a receipt, void it with a reason and enter the replacement. Total P&L includes realised trading profit, unrealised profit and recorded income. Market value and cost basis exclude cash income. Historical holdings include payments through the selected date.
 
-**Audit history.** Trades shows the actor, timestamp, reason where required and details for imports, corrections, rollbacks, payments, voids, splits and reversals recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments or corporate actions.
+**Cash balances.** On **Cash**, Operations can select **Record transfer** to enter a deposit or withdrawal from a statement. Start with the actual opening deposit on or before the first purchase and enter subsequent transfers in date order. PortView starts from zero in each currency and never infers funding from imported trades. Choose AUD or a currency used by the portfolio. Provide distinct references for separate transfers with identical dates, amounts and directions. All signed-in users can read references, so omit sensitive details.
+
+**Running balances.** Each day starts with deposits, followed by trades in execution order, net income on the payment date and withdrawals. Purchases include fees and sale proceeds are net of fees. Each trade’s cash movement rounds to cents once. Splits do not move cash. Choose **As of** for a read-only view through a past date. **Transfers only** hides trades and income from the list while keeping them in the balances. The assistant can read totals by currency and date without transfer references or operator names.
+
+**Corrections.** Void a transfer with a reason and record its replacement. If reducing a deposit would leave a shortfall, record the correct funding first. PortView rejects withdrawals and deposit voids that would leave a negative closing balance on the effective date or any later day. Trade imports, corrections, rollbacks and income changes update cash automatically. A negative daily close or oversold position prompts a review. Cash shows net movement until the history is corrected.
+
+**Portfolio value.** The Dashboard adds cash to the market value of holdings in the same currency. It withholds that total for incomplete cash history or missing prices and flags stale quotes. Deposits and withdrawals affect net deposits and cash. They leave profit and investment returns unchanged. Market value history and time-weighted returns cover invested positions and exclude idle cash.
+
+**Audit history.** Trades shows the actor, timestamp, reason where required and details for imports, corrections, rollbacks, payments, transfers, voids, splits and reversals recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments, transfers or corporate actions.
 
 **Prices are stored, not fetched live.** A job saves each security's closing price from Yahoo Finance on weekdays. The pages only read stored prices, so they keep working if Yahoo is unavailable.
 
@@ -228,6 +237,8 @@ Deployment runs `alembic upgrade head` before starting the new containers. Migra
 
 Revision `8bd514a7c612` creates a separate `benchmark_prices` table. The next successful price refresh with adjusted quotes populates it. Each refresh replaces the adjusted series together because distributions can revise earlier values. The standard price history CSV supplies ordinary closes only. Until adjusted history is available, portfolio total return works without a benchmark line.
 
+Revision `09ac2ee391fb` creates `cash_transfers` without changing earlier records or generating deposits. No environment settings are required. Downgrade is blocked while any transfers exist, including voided entries.
+
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 
 The refresh saves each security independently. If a fetch or save fails, or a security still has stale or missing prices, the workflow reports a failure and opens or updates an issue. Check the run log for affected tickers. A day without new quotes is fine when the stored close is still current.
@@ -247,6 +258,7 @@ PortView limits requests per address and IP in each backend process. It sends em
 
 - Prices are daily closing prices for ASX tickers only. Cash income is entered manually. PortView does not estimate entitlements, calculate tax credits or automatically reinvest dividends.
 - Operations enters splits manually. PortView supports exact fractional units up to six decimal places. Issuer-specific rounding and cash in lieu of fractions are unsupported.
+- Cash tracking uses trade dates. It does not move funds, synchronise a bank account, model settlement delays or calculate interest.
 - Currencies are not converted. The Dashboard shows a warning if positions use more than one.
 - Short selling is unsupported. If a historical sale exceeded the units held at the time, PortView flags the ticker and counts only the units held and their share of the fees when calculating returns.
 - There is no public sign-up. The seed script creates the demo accounts.

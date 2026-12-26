@@ -8,6 +8,7 @@ from app.ai.tools import portfolio_tools, research_tools
 READ_ONLY_TOOLS = {
     "list_holdings",
     "get_holding",
+    "get_cash_balances",
     "get_portfolio_history",
     "get_portfolio_performance",
     "list_trades",

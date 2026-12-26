@@ -24,7 +24,14 @@ from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
 from app.schemas.security import PriceRead, SecurityRead
 from app.schemas.trade import TradeRead
-from app.services import holdings, portfolio_history, portfolio_performance, prices, securities
+from app.services import (
+    cash,
+    holdings,
+    portfolio_history,
+    portfolio_performance,
+    prices,
+    securities,
+)
 from app.services import trades as trades_service
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
@@ -56,6 +63,25 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
         return _json(HoldingRead.from_holding(holdings.find_holding(db, security)))
 
     @tool
+    def get_cash_balances(as_of: date | None = None) -> str:
+        """Read closing cash by currency through the given date or today.
+
+        Cash includes net payments and trade fees. Deposits and withdrawals are external
+        transfers. Report incomplete history when a shortfall or oversell hides a balance.
+        """
+        day = as_of or market_today()
+        if day > market_today():
+            return _error("The date must not be in the future.")
+        _, totals = cash.cash_history(db, day)
+        rows = []
+        for total in totals:
+            row = total.model_dump(mode="json")
+            if total.oversold or total.first_shortfall_on:
+                row["balance"] = None
+            rows.append(row)
+        return _json({"as_of": day.isoformat(), "balances": rows})
+
+    @tool
     def get_portfolio_history(date_from: date | None = None, date_to: date | None = None) -> str:
         """Return the market value, cost basis and unrealised profit of the portfolio on each date.
 
@@ -73,6 +99,7 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
         """Return the portfolio's time-weighted return and the benchmark's return over each period.
 
         Use total for recorded net dividends and distributions, or price to exclude them.
+        Both exclude idle cash, deposits and withdrawals.
         Returns and income contributions are fractions. Only compare the same basis.
         """
         if basis == "total":
@@ -133,6 +160,7 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
     return [
         list_holdings,
         get_holding,
+        get_cash_balances,
         get_portfolio_history,
         get_portfolio_performance,
         list_trades,

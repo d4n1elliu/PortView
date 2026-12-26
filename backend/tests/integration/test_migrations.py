@@ -2,6 +2,7 @@ from sqlalchemy import inspect
 
 APP_TABLES = {
     "benchmark_prices",
+    "cash_transfers",
     "prices",
     "research_chunks",
     "research_documents",

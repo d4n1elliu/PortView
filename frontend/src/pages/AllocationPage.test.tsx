@@ -33,6 +33,7 @@ const initial: AllocationReport = {
   rows: [
     {
       ticker: 'BHP',
+      sector: 'Materials',
       quantity: '80',
       price: '10.00',
       price_date: '2026-03-03',
@@ -46,6 +47,7 @@ const initial: AllocationReport = {
     },
     {
       ticker: null,
+      sector: null,
       quantity: null,
       price: null,
       price_date: null,
@@ -74,6 +76,7 @@ const draft: AllocationReport = {
     {
       ...initial.rows[0],
       ticker: 'VAS',
+      sector: 'Diversified',
       quantity: '0',
       price: '50',
       value: '0',
@@ -87,8 +90,24 @@ const draft: AllocationReport = {
   ],
   simulation: {
     trades: [
-      { ticker: 'BHP', side: 'SELL', units: '20', price: '10', amount: '200', projected_pct: '60' },
-      { ticker: 'VAS', side: 'BUY', units: '6', price: '50', amount: '300', projected_pct: '30' },
+      {
+        ticker: 'BHP',
+        side: 'SELL',
+        units: '20',
+        price: '10',
+        amount: '200',
+        projected_value: '600',
+        projected_pct: '60',
+      },
+      {
+        ticker: 'VAS',
+        side: 'BUY',
+        units: '6',
+        price: '50',
+        amount: '300',
+        projected_value: '300',
+        projected_pct: '30',
+      },
     ],
     purchases: '300',
     sales: '200',

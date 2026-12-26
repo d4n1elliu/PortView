@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 
-import { CHART_COLOURS, CHART_EDGE_PADDING, CHART_TEXT_STYLE } from '../lib/chartStyle'
-import type { ChartOption, MarkPointComponentOption } from '../lib/echarts'
-import { formatDate, NO_VALUE } from '../lib/format'
+import { CHART_COLOURS, CHART_EDGE_PADDING, CHART_TEXT_STYLE } from '../../lib/chartStyle'
+import type { ChartOption, MarkPointComponentOption } from '../../lib/echarts'
+import { formatDate, NO_VALUE } from '../../lib/format'
 import Chart from './Chart'
 
 const LINE_WIDTH = 2

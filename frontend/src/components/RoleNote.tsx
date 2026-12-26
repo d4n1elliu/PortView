@@ -1,7 +1,7 @@
 import type { Role } from '../api/types'
 import { ROLE_LABELS } from '../lib/roles'
 import { MUTED_TEXT } from '../lib/styles'
-import Card from './Card'
+import Card from './ui/Card'
 
 interface RoleNoteProps {
   title: string

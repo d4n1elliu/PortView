@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
 import { listResearchDocuments, uploadResearchDocument } from '../api/research'
-import Card from '../components/Card'
-import LoadError from '../components/LoadError'
+import Card from '../components/ui/Card'
+import LoadError from '../components/ui/LoadError'
 import ResearchFilters from '../components/ResearchFilters'
 import ResearchTable from '../components/ResearchTable'
 import ResearchUploadForm from '../components/ResearchUploadForm'

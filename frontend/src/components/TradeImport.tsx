@@ -11,12 +11,12 @@ import {
   UNIT_PRICE_DECIMALS,
 } from '../lib/format'
 import { FILE_INPUT, MUTED_TEXT } from '../lib/styles'
-import Alert from './Alert'
-import Button from './Button'
-import Card from './Card'
-import DataTable from './DataTable'
-import type { Column } from './DataTable'
-import Pagination from './Pagination'
+import Alert from './ui/Alert'
+import Button from './ui/Button'
+import Card from './ui/Card'
+import DataTable from './ui/DataTable'
+import type { Column } from './ui/DataTable'
+import Pagination from './ui/Pagination'
 
 function duplicate(row: PreviewRow) {
   return row.saved_matches > 0 || row.repeats_row !== null

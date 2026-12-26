@@ -1,7 +1,7 @@
 import type { Simulation } from '../api/allocation'
 import { formatCurrency, formatQuantity } from '../lib/format'
-import Alert from './Alert'
-import Card from './Card'
+import Alert from './ui/Alert'
+import Card from './ui/Card'
 import TickerLink from './TickerLink'
 
 export default function RebalancePreview({

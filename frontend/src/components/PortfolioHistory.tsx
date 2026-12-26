@@ -5,9 +5,9 @@ import type { PortfolioHistoryPoint } from '../api/types'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { CHART_COLOURS } from '../lib/chartStyle'
 import { formatCompactCurrency, formatCurrency, formatDate } from '../lib/format'
-import Card from './Card'
-import LoadState from './LoadState'
-import TimeSeriesChart from './TimeSeriesChart'
+import Card from './ui/Card'
+import LoadState from './ui/LoadState'
+import TimeSeriesChart from './ui/TimeSeriesChart'
 
 function PortfolioHistory({ currency }: { currency: string }) {
   const { state, reload } = useApiQuery(listPortfolioHistory)

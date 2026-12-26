@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 
 import type { User } from '../api/types'
-import Button from '../components/Button'
+import Button from '../components/ui/Button'
 import { useAuth } from '../lib/auth'
 import { ROLE_LABELS } from '../lib/roles'
 import { NAME_LINK } from '../lib/styles'

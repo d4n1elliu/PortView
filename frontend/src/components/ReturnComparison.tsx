@@ -5,7 +5,7 @@ import { LOCALE } from '../config'
 import { formatDate, formatProfit, NO_VALUE } from '../lib/format'
 import { profitColour } from '../lib/profit'
 import { FOCUS_OUTLINE, MUTED_TEXT } from '../lib/styles'
-import Pagination from './Pagination'
+import Pagination from './ui/Pagination'
 
 const percent = new Intl.NumberFormat(LOCALE, {
   style: 'percent',

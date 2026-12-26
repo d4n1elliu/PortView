@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import Card from '../components/Card'
+import Card from '../components/ui/Card'
 import PageLayout from './PageLayout'
 
 interface AuthLayoutProps {

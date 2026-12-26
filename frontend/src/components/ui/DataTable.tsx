@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
 
-import { useSortedRows } from '../hooks/useSortedRows'
-import type { SortValue } from '../hooks/useSortedRows'
-import type { SortBy, SortDirection } from '../lib/sorting'
+import { useSortedRows } from '../../hooks/useSortedRows'
+import type { SortValue } from '../../hooks/useSortedRows'
+import type { SortBy, SortDirection } from '../../lib/sorting'
 
 export interface Column<T> {
   header: string
   render: (row: T) => ReactNode
   align?: 'left' | 'right'
   className?: string
-  /** Add this to make the column sortable. Returns the value to sort a row by. */
+  /** Use sortValue for local sorting and sortKey for externally sorted rows. */
   sortValue?: (row: T) => SortValue
   sortKey?: string
 }
@@ -22,7 +22,6 @@ interface DataTableProps<T> {
   onSort?: (sortKey: string) => void
 }
 
-// The first column stays in place when the table scrolls sideways.
 const CELL_SPACING = 'px-2 py-3 first:sticky first:left-0 first:bg-white first:pl-6 last:pr-6'
 
 const NUMBER_CELL = 'text-right tabular-nums whitespace-nowrap'

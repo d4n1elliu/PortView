@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
 import type { User } from '../api/types'
-import Button from '../components/Button'
+import Button from '../components/ui/Button'
 import { FOCUS_OUTLINE } from '../lib/styles'
 import { pagesFor } from '../routes'
 import AccountStatus from './AccountStatus'

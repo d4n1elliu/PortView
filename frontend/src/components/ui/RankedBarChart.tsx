@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 
-import { CHART_COLOURS, CHART_EDGE_PADDING, CHART_TEXT_STYLE } from '../lib/chartStyle'
-import type { ChartOption } from '../lib/echarts'
+import { CHART_COLOURS, CHART_EDGE_PADDING, CHART_TEXT_STYLE } from '../../lib/chartStyle'
+import type { ChartOption } from '../../lib/echarts'
 import Chart from './Chart'
 
 const BAR_THICKNESS = 16

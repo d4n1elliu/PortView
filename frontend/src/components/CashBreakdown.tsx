@@ -1,6 +1,6 @@
 import type { CashBalance } from '../api/cash'
 import { formatCurrency, formatDate, formatProfit } from '../lib/format'
-import Alert from './Alert'
+import Alert from './ui/Alert'
 
 export default function CashBreakdown({ totals, asOf }: { totals: CashBalance; asOf: string }) {
   const {

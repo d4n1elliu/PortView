@@ -9,8 +9,8 @@ import {
   formatPercent,
   formatQuantity,
 } from '../lib/format'
-import DataTable from './DataTable'
-import type { Column } from './DataTable'
+import DataTable from './ui/DataTable'
+import type { Column } from './ui/DataTable'
 import Profit from './Profit'
 import TickerLink from './TickerLink'
 

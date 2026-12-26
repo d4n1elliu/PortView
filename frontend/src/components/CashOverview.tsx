@@ -9,8 +9,8 @@ import { sumMoney } from '../lib/holdings'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { priceCoverage } from '../lib/valuation'
 import { ROUTES } from '../routes'
-import Alert from './Alert'
-import LoadError from './LoadError'
+import Alert from './ui/Alert'
+import LoadError from './ui/LoadError'
 import PortfolioValueHistory from './PortfolioValueHistory'
 
 function CurrencySummary({ cash, holdings }: { cash: CashBalance; holdings: Holding[] }) {

@@ -13,7 +13,7 @@ import DashboardPage from './DashboardPage'
 import HoldingsPage from './HoldingsPage'
 
 // Exercise the chart data and period picker without mounting ECharts in jsdom.
-vi.mock('../components/Chart', () => ({
+vi.mock('../components/ui/Chart', () => ({
   default: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
 }))
 

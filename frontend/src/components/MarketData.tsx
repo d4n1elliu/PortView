@@ -1,7 +1,7 @@
 import type { Holding } from '../api/types'
 import { formatCount, formatDate } from '../lib/format'
 import type { PriceCoverage } from '../lib/valuation'
-import Badge from './Badge'
+import Badge from './ui/Badge'
 import TickerLink from './TickerLink'
 
 function PriceIssues({ label, holdings }: { label: string; holdings: Holding[] }) {

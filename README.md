@@ -323,7 +323,8 @@ portview/
 ├── frontend/
 │   └── src/
 │       ├── api/          Shared HTTP client, API calls and generated TypeScript types
-│       ├── components/   Shared components
+│       ├── components/   App-specific components such as TickerLink and ReviewDialog
+│       │   └── ui/       Reusable controls, cards, tables and charts
 │       ├── features/
 │       │   └── income/   Income screen, payment form, history, analytics and requests
 │       ├── hooks/        Shared hooks
@@ -338,6 +339,8 @@ portview/
 Route entries in `pages/` choose a layout from `layouts/`. For example, `pages/IncomePage.tsx` renders `features/income/IncomeScreen.tsx` inside `PageLayout`. Sign-in and password recovery share `AuthLayout`.
 
 Group each new screen with its feature-specific components and requests in `features/<name>/`. Income requests in `features/income/api.ts` use the shared HTTP client and generated types in `api/`.
+
+Use `components/ui/` for components that work independently of portfolio data and account permissions. For example, `DataTable` handles sorting and rendering, while `components/TradeTable.tsx` defines the trade columns.
 
 ## Local setup
 

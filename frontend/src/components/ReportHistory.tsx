@@ -8,12 +8,12 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCount, formatDate, formatRange } from '../lib/format'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { reportPath, ROUTES } from '../routes'
-import Badge from './Badge'
-import type { BadgeTone } from './Badge'
-import Button from './Button'
-import Card from './Card'
-import LoadError from './LoadError'
-import Pagination from './Pagination'
+import Badge from './ui/Badge'
+import type { BadgeTone } from './ui/Badge'
+import Button from './ui/Button'
+import Card from './ui/Card'
+import LoadError from './ui/LoadError'
+import Pagination from './ui/Pagination'
 
 const PAGE_SIZE = 10
 const outcomes: Record<ReportDelivery['status'], { tone: BadgeTone; label: string }> = {

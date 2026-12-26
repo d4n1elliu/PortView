@@ -1,8 +1,7 @@
 import type { AiUsage } from '../api/types'
-import type { Detail } from '../components/DetailsList'
 import { formatQuantity } from './format'
 
-export function aiUsageDetails(usage: AiUsage): Detail[] {
+export function aiUsageDetails(usage: AiUsage) {
   return [
     {
       label: 'Requests in the last hour',

@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { ReactNode } from 'react'
 
-import { FOCUS_OUTLINE, MUTED_TEXT } from '../lib/styles'
+import { FOCUS_OUTLINE, MUTED_TEXT } from '../../lib/styles'
 
 interface EmailSwitchProps {
   label: string

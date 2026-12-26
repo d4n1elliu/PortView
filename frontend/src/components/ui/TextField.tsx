@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { ReactNode, Ref } from 'react'
 
-import { FOCUS_OUTLINE, TEXT_INPUT } from '../lib/styles'
+import { FOCUS_OUTLINE, TEXT_INPUT } from '../../lib/styles'
 
 export interface TextFieldProps {
   label: string

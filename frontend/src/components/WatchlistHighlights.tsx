@@ -5,7 +5,7 @@ import type { QueryState } from '../hooks/useApiQuery'
 import { formatCount } from '../lib/format'
 import { TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
-import Alert from './Alert'
+import Alert from './ui/Alert'
 
 export default function WatchlistHighlights({ state }: { state: QueryState<WatchlistItem[]> }) {
   if (state.status === 'loading') return null

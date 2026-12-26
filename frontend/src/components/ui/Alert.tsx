@@ -12,7 +12,6 @@ interface AlertProps {
   children: ReactNode
 }
 
-/** A coloured message box. Screen readers announce it when it appears. */
 function Alert({ variant, children }: AlertProps) {
   return (
     <div

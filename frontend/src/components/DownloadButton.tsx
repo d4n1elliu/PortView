@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { messageFrom } from '../api/client'
 import { saveFile } from '../lib/download'
-import Button from './Button'
+import Button from './ui/Button'
 
 interface DownloadButtonProps {
   label: string

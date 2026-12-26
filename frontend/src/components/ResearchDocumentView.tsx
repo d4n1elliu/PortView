@@ -1,8 +1,8 @@
 import type { ResearchDocumentDetail } from '../api/types'
 import { formatCount, formatDate, formatDateTime } from '../lib/format'
 import { MUTED_TEXT } from '../lib/styles'
-import Card from './Card'
-import DetailsList from './DetailsList'
+import Card from './ui/Card'
+import DetailsList from './ui/DetailsList'
 import ResearchChunks from './ResearchChunks'
 import TickerLink from './TickerLink'
 

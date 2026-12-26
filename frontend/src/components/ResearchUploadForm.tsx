@@ -6,11 +6,11 @@ import { RESEARCH_FILE_TYPES } from '../config'
 import { uploadProblem } from '../lib/research'
 import type { ResearchUpload } from '../lib/research'
 import { FILE_INPUT } from '../lib/styles'
-import Alert from './Alert'
-import Button from './Button'
-import DateInput from './DateInput'
-import Select from './Select'
-import TextField from './TextField'
+import Alert from './ui/Alert'
+import Button from './ui/Button'
+import DateInput from './ui/DateInput'
+import Select from './ui/Select'
+import TextField from './ui/TextField'
 
 const EMPTY_UPLOAD: ResearchUpload = { file: null, title: '', ticker: '', documentDate: '' }
 

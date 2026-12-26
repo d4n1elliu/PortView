@@ -6,8 +6,8 @@ import type { SplitInput, SplitPreview } from '../api/corporateActions'
 import { useToday } from '../hooks/useToday'
 import { formatCount, formatCurrency, formatDate, formatQuantity, NO_VALUE } from '../lib/format'
 import { MUTED_TEXT, TEXT_INPUT } from '../lib/styles'
-import Alert from './Alert'
-import Button from './Button'
+import Alert from './ui/Alert'
+import Button from './ui/Button'
 import ReviewDialog from './ReviewDialog'
 
 interface Props {

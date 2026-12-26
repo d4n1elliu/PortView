@@ -4,7 +4,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 
 import { isSendable } from '../lib/chat'
 import { FOCUS_OUTLINE, TEXT_BOX } from '../lib/styles'
-import Button from './Button'
+import Button from './ui/Button'
 
 interface ChatComposerProps {
   text: string

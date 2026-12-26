@@ -11,7 +11,7 @@ import type {
 } from '../api/types'
 import PortfolioPerformance from './PortfolioPerformance'
 
-vi.mock('./Chart', () => ({
+vi.mock('./ui/Chart', () => ({
   default: ({ label, option }: { label: string; option: { series: { name: string }[] } }) => (
     <div role="img" aria-label={label}>
       {option.series.map((line) => line.name).join(', ')}

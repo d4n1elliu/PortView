@@ -1,6 +1,6 @@
 import type { ToolCall, ToolCallStatus } from '../api/types'
-import Badge from './Badge'
-import type { BadgeTone } from './Badge'
+import Badge from './ui/Badge'
+import type { BadgeTone } from './ui/Badge'
 
 const STATUS_LABELS: Record<ToolCallStatus, string> = {
   running: 'Running',

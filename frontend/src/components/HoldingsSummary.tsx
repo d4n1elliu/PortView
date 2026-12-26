@@ -6,7 +6,7 @@ import { allPositionsClosed, summariseHoldings, sumMoney } from '../lib/holdings
 import { summariseValuation } from '../lib/valuation'
 import type { PriceCoverage } from '../lib/valuation'
 import Profit from './Profit'
-import StatTiles from './StatTiles'
+import StatTiles from './ui/StatTiles'
 
 function HoldingsSummary({ holdings, coverage }: { holdings: Holding[]; coverage: PriceCoverage }) {
   const summary = summariseHoldings(holdings)

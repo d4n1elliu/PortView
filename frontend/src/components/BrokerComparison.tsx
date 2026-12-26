@@ -9,11 +9,11 @@ import { brokerPositions, displayAmount, reconcile } from '../lib/reconciliation
 import type { ComparisonRow } from '../lib/reconciliation'
 import { FILE_INPUT, MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
-import Alert from './Alert'
-import Badge from './Badge'
-import Button from './Button'
-import Checkbox from './Checkbox'
-import Pagination from './Pagination'
+import Alert from './ui/Alert'
+import Badge from './ui/Badge'
+import Button from './ui/Button'
+import Checkbox from './ui/Checkbox'
+import Pagination from './ui/Pagination'
 
 function Results({
   rows,

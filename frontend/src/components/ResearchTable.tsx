@@ -4,8 +4,8 @@ import type { ResearchDocument } from '../api/types'
 import { formatDate, formatDateTime } from '../lib/format'
 import { NAME_LINK } from '../lib/styles'
 import { researchDocumentPath } from '../routes'
-import DataTable from './DataTable'
-import type { Column } from './DataTable'
+import DataTable from './ui/DataTable'
+import type { Column } from './ui/DataTable'
 import TickerLink from './TickerLink'
 
 const COLUMNS: Column<ResearchDocument>[] = [

@@ -2,7 +2,7 @@ import { NO_VALUE, formatCurrency, formatPercent } from '../lib/format'
 import { profitColour } from '../lib/profit'
 import type { ProfitSummary, ValuationSummary as Summary } from '../lib/valuation'
 import Profit from './Profit'
-import StatTiles from './StatTiles'
+import StatTiles from './ui/StatTiles'
 
 interface ValuationSummaryProps {
   /** Null when there are open positions but none has a price. */

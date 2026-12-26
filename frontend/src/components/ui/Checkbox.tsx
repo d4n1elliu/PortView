@@ -1,4 +1,4 @@
-import { FOCUS_OUTLINE } from '../lib/styles'
+import { FOCUS_OUTLINE } from '../../lib/styles'
 
 interface CheckboxProps {
   label: string

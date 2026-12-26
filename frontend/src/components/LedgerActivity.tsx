@@ -2,9 +2,9 @@ import { useCallback, useState } from 'react'
 import { listEvents } from '../api/trades'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatDateTime } from '../lib/format'
-import Card from './Card'
-import LoadState from './LoadState'
-import Pagination from './Pagination'
+import Card from './ui/Card'
+import LoadState from './ui/LoadState'
+import Pagination from './ui/Pagination'
 
 const LABELS: Record<string, string> = {
   add_security: 'Added security',

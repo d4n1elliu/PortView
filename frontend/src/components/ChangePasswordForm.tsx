@@ -4,9 +4,9 @@ import type { FormEvent } from 'react'
 import { changePassword } from '../api/auth'
 import { messageFrom } from '../api/client'
 import { newPasswordProblem } from '../lib/passwords'
-import Alert from './Alert'
-import Button from './Button'
-import PasswordField from './PasswordField'
+import Alert from './ui/Alert'
+import Button from './ui/Button'
+import PasswordField from './ui/PasswordField'
 
 type FormState =
   | { status: 'idle' }

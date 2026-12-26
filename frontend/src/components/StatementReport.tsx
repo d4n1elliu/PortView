@@ -4,7 +4,7 @@ import { APP_NAME } from '../config'
 import { formatCurrency, formatDate, formatProfit, formatQuantity, NO_VALUE } from '../lib/format'
 import { sumMoney } from '../lib/holdings'
 import { profitColour } from '../lib/profit'
-import Alert from './Alert'
+import Alert from './ui/Alert'
 
 function money(value: string | null, currency: string) {
   return value === null ? NO_VALUE : formatCurrency(value, currency)

@@ -9,7 +9,7 @@ import {
   formatQuantity,
 } from '../lib/format'
 import Profit from './Profit'
-import StatTiles from './StatTiles'
+import StatTiles from './ui/StatTiles'
 
 function SecurityPosition({ holding }: { holding: Holding }) {
   const { currency } = holding

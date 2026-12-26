@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
+import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
 
 interface NotFoundNoteProps {
   message: string

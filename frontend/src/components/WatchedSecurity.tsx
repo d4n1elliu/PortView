@@ -1,8 +1,8 @@
 import type { WatchlistItem } from '../api/watchlist'
 import { formatCurrency, formatDate, formatSignedPercent, NO_VALUE } from '../lib/format'
 import { MUTED_TEXT } from '../lib/styles'
-import Badge from './Badge'
-import Button from './Button'
+import Badge from './ui/Badge'
+import Button from './ui/Button'
 import TickerLink from './TickerLink'
 
 function TargetStatus({ item }: { item: WatchlistItem }) {

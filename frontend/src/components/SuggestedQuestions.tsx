@@ -1,6 +1,6 @@
 import { SUGGESTED_QUESTIONS } from '../lib/chat'
 import { MUTED_TEXT } from '../lib/styles'
-import Button from './Button'
+import Button from './ui/Button'
 
 function SuggestedQuestions({ onChoose }: { onChoose: (question: string) => void }) {
   return (

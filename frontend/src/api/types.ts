@@ -99,6 +99,32 @@ export interface ReturnAttribution {
   cash_income: string
 }
 
+export interface RiskMetrics {
+  annualised_volatility: string | null
+  max_drawdown: string
+  current_drawdown: string
+  current_peak_date: string
+  current_drawdown_days: number
+  peak_date: string | null
+  trough_date: string | null
+  recovery_date: string | null
+  recovery_days: number | null
+  duration_days: number | null
+}
+
+export interface RiskReport {
+  period: PerformancePeriod
+  basis: ReturnBasis
+  start_date: string | null
+  as_of: string | null
+  observations: number
+  sparse_history: boolean
+  portfolio: RiskMetrics | null
+  benchmark: RiskMetrics | null
+  benchmark_ticker: string | null
+  drawdowns: { as_of: string; portfolio: string; benchmark: string | null }[]
+}
+
 export interface PortfolioPerformance {
   currency?: string | null
   attribution?: Partial<Record<PerformancePeriod, ReturnAttribution>>

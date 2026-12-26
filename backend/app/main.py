@@ -12,7 +12,17 @@ from sqlalchemy.orm import Session
 from app.config import AI_ENABLED, AI_TRACING, CORS_ORIGINS
 from app.database import get_db
 from app.request_log import LOG_FORMAT, log_request
-from app.routes import ai, auth, holdings, income, portfolio, research, securities, trades
+from app.routes import (
+    ai,
+    auth,
+    corporate_actions,
+    holdings,
+    income,
+    portfolio,
+    research,
+    securities,
+    trades,
+)
 from app.routes.dependencies import get_current_user
 from app.routes.errors import register_error_handlers
 
@@ -68,6 +78,7 @@ register_error_handlers(app)
 app.include_router(auth.router)
 for router in (
     ai.router,
+    corporate_actions.router,
     holdings.router,
     income.router,
     portfolio.router,

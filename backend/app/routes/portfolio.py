@@ -7,6 +7,7 @@ from app.database import get_db
 from app.models.security import DEFAULT_CURRENCY
 from app.routes.dependencies import require_permission
 from app.schemas.contributions import ContributionReport
+from app.schemas.portfolio_health import PortfolioHealth
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
 from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod, RiskReport
@@ -15,12 +16,19 @@ from app.services import portfolio_history as portfolio_history_service
 from app.services import portfolio_performance as portfolio_performance_service
 from app.services.contributions import list_contributions
 from app.services.permissions import Permission
+from app.services.portfolio_health import portfolio_health
 from app.services.portfolio_risk import list_risk
 from app.services.statement import build_statement
 from app.services.statement_export import positions_csv, version_of
 from app.services.total_return import list_total_return
 
 router = APIRouter(prefix="/portfolio", tags=["portfolio"])
+
+
+@router.get("/health", response_model=PortfolioHealth)
+def read_portfolio_health(response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    return portfolio_health(db)
 
 
 @router.get("/history", response_model=list[PortfolioHistoryPoint])

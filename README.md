@@ -15,6 +15,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
+- **Portfolio health.** Filter the latest alerts by severity and open the affected prices, trades, cash history, allocation or drawdown chart.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
 - **Portfolio statements.** Reconcile opening and closing values for one currency, review the cash movements and gain or loss for each position, then print or save a PDF.
 - **Broker reconciliation.** Compare a broker’s closing quantities and cash with a statement, then filter the results to balances that need review.
@@ -105,11 +106,25 @@ flowchart LR
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
 
+### Portfolio health and alerts
+
+Open **Dashboard → Portfolio health**. Choose a severity to filter the list, or use **View alerts** to see everything. After correcting a record or updating prices, select **Refresh dashboard**. Resolved alerts disappear on the next check.
+
+| Severity | What triggers an alert |
+| --- | --- |
+| Critical | A missing close for an open position, sales beyond the units held, or a negative end-of-day cash balance, including a historical shortfall. |
+| Warning | A stale close, a holding above its concentration limit, or a current drawdown at or above your limit. |
+| Review | An allocation at least the saved number of percentage points away from target, including cash and target holdings with zero units. |
+
+Checks run when you load or refresh the dashboard. The authenticated `GET /portfolio/health` endpoint reads the ledger and market data. It reports unavailable checks separately and keeps currencies separate. Allocation checks require current prices for open positions, reliable cash and trade history, and a positive portfolio value. Drift uses saved targets only.
+
+Choose **View alerts** or **View checks** to change the drawdown limit (default 10%, range 0.01–100%). **View drawdown** opens total return since inception. Drawdown checks need an open position, a single trading currency, current prices, no overselling and at least two valuations. The latest valuation must include the most recent trade. Only the limit is stored in this browser, shared by accounts using the same browser profile. Alerts stay on the dashboard and send no email.
+
 ### Allocation and rebalancing
 
 Open **Allocation**, choose a currency and select **Try a scenario** or **Edit targets**. The first scenario starts from current weights where available. Add securities from the same currency, enter percentages and choose **Preview rebalance**. A zero target models a full exit. The remainder goes to cash.
 
-- **Weights** include cash and open holdings in the selected currency. PortView makes no currency conversions. A position at 35% with a 30% target has +5 percentage points of drift. By default, alerts flag absolute drift of at least 5 percentage points and individual securities above 25%. Both limits are editable and only control highlighting.
+- **Weights** include cash and open holdings in the selected currency. PortView makes no currency conversions. A position at 35% with a 30% target has +5 percentage points of drift. By default, alerts flag absolute drift of at least 5 percentage points and individual securities above 25%. Both limits are editable and control highlighting and dashboard alerts.
 - **Simulation** values sales first, then uses available cash above the cash target to fund the largest shortfalls first. Trades round down to whole units except for full exits. Rounding can leave cash above or below target. Estimates use split-adjusted closing prices and exclude fees, tax and price changes. PortView never places orders, creates trades or moves cash from this page.
 - **Data checks** pause simulations for missing or stale prices on holdings or target securities, oversold positions, incomplete funding or a zero portfolio value. Review the affected prices, trades or cash history. Record the actual opening deposit on **Cash** if funding is missing.
 - **Saving** shares targets and alert limits for that currency. Every signed-in user can preview. Operations and Portfolio Managers can save, and **Trades → Audit history** shows each revision. If someone saves a change first, reload the latest plan before editing again. The assistant can read current weights, saved targets, warnings and drift. Its allocation tool omits names, drafts and simulated trades.

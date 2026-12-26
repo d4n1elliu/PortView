@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { Link, useLocation } from 'react-router'
 
 import { listHoldings } from '../api/holdings'
 import type { Holding } from '../api/types'
@@ -9,6 +10,7 @@ import LoadError from '../components/LoadError'
 import MarketData from '../components/MarketData'
 import OversoldWarning from '../components/OversoldWarning'
 import PageLayout from '../components/PageLayout'
+import PortfolioHealth from '../components/PortfolioHealth'
 import PortfolioHistory from '../components/PortfolioHistory'
 import PortfolioPerformance from '../components/PortfolioPerformance'
 import RankedBarChart from '../components/RankedBarChart'
@@ -45,6 +47,7 @@ function DashboardPage() {
           Portfolio statement
         </Link>
       </div>
+      <PortfolioHealth onRefresh={reload} />
       {state.status === 'loading' && <p className={MUTED_TEXT}>Loading dashboard…</p>}
       {state.status === 'error' && <LoadError message={state.message} onRetry={reload} />}
       {state.status === 'loaded' && (
@@ -102,6 +105,15 @@ interface ResultsProps {
 }
 
 function PortfolioResults({ allHoldings, currency, coverage }: ResultsProps) {
+  const { hash, key } = useLocation()
+  const openRisk = hash === '#drawdown'
+  const performance = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (openRisk) {
+      performance.current?.focus()
+      performance.current?.scrollIntoView?.()
+    }
+  }, [openRisk, key])
   const { priced, total } = coverage
   const summary = priced.length === 0 && total > 0 ? null : summariseValuation(priced)
 
@@ -113,7 +125,13 @@ function PortfolioResults({ allHoldings, currency, coverage }: ResultsProps) {
         currency={currency}
       />
 
-      <PortfolioPerformance currency={currency} />
+      <div ref={performance} id="drawdown" tabIndex={-1} className="scroll-mt-5">
+        <PortfolioPerformance
+          key={openRisk ? key : 'default'}
+          currency={currency}
+          openRisk={openRisk}
+        />
+      </div>
 
       <PortfolioHistory currency={currency} />
 

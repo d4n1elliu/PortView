@@ -98,7 +98,7 @@ const draft: AllocationReport = {
   },
 }
 
-function setup(manager = true, data = initial) {
+function setup(manager = true, data = initial, path = '/allocation') {
   const user: User = {
     name: 'Test',
     email: 'user@example.com',
@@ -115,7 +115,7 @@ function setup(manager = true, data = initial) {
     this.open = false
   }
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <AuthContext
         value={{
           state: { status: 'signedIn', user },
@@ -247,4 +247,14 @@ it('shows price coverage warnings instead of trade estimates', async () => {
     '/holdings',
   )
   expect(screen.queryByText('Projected cash')).toBeNull()
+})
+
+it('opens the currency from an allocation alert', async () => {
+  const fetch = setup(
+    false,
+    { ...initial, plan: { ...initial.plan, currency: 'USD' } },
+    '/allocation?currency=USD',
+  )
+  expect(await screen.findByRole('combobox', { name: 'Currency' })).toHaveProperty('value', 'USD')
+  expect(fetch.mock.calls[0][0]).toMatch(/allocation\?currency=USD$/)
 })

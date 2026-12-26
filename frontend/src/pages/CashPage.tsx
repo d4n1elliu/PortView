@@ -13,6 +13,7 @@ import Pagination from '../components/Pagination'
 import ReviewDialog from '../components/ReviewDialog'
 import { DEFAULT_CURRENCY } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
+import { useCurrencyParam } from '../hooks/useCurrencyParam'
 import { useToday } from '../hooks/useToday'
 import { useAuth } from '../lib/auth'
 import { formatCount, formatCurrency, formatDate } from '../lib/format'
@@ -24,7 +25,9 @@ const allCash = { currency: '', asOf: '', transfersOnly: false }
 
 export default function CashPage() {
   const today = useToday()
-  const [filters, setFilters] = useState<CashFilters>(allCash)
+  const [currency, setCurrency] = useCurrencyParam('')
+  const [asOf, setAsOf] = useState('')
+  const [transfersOnly, setTransfersOnly] = useState(false)
   const [offset, setOffset] = useState(0)
   const [notice, setNotice] = useState('')
   const [adding, setAdding] = useState(false)
@@ -32,20 +35,21 @@ export default function CashPage() {
   const { state: auth } = useAuth()
   const operations = can(auth.status === 'signedIn' ? auth.user : null, 'import_trades')
   const load = useCallback(
-    (signal: AbortSignal) => listCash(filters, offset, signal),
-    [filters, offset],
+    (signal: AbortSignal) => listCash({ currency, asOf, transfersOnly }, offset, signal),
+    [currency, asOf, transfersOnly, offset],
   )
   const { state, reload } = useApiQuery(load)
   const data = state.status === 'loaded' ? state.data : undefined
-  const currencies = data?.currencies ?? [filters.currency || DEFAULT_CURRENCY]
-  const balances = data?.balances.filter(
-    (b) => !filters.currency || filters.currency === b.currency,
-  )
-  const filtered = filters.currency || filters.asOf || filters.transfersOnly
-  const editable = operations && !filters.asOf
+  const currencies = data?.currencies ?? [currency || DEFAULT_CURRENCY]
+  const balances = data?.balances.filter((b) => !currency || currency === b.currency)
+  const filtered = currency || asOf || transfersOnly
+  const unknownCurrency = data && currency && !data.currencies.includes(currency)
+  const editable = operations && !asOf && !unknownCurrency
 
   function filter(changes: Partial<CashFilters>) {
-    setFilters({ ...filters, ...changes })
+    if (changes.currency !== undefined) setCurrency(changes.currency)
+    if (changes.asOf !== undefined) setAsOf(changes.asOf)
+    if (changes.transfersOnly !== undefined) setTransfersOnly(changes.transfersOnly)
     setOffset(0)
     setNotice('')
   }
@@ -74,11 +78,12 @@ export default function CashPage() {
         <label>
           Currency
           <select
-            value={filters.currency}
+            value={currency}
             className={TEXT_INPUT + ' mt-1 block'}
             onChange={(e) => filter({ currency: e.target.value })}
           >
             <option value="">All currencies</option>
+            {unknownCurrency && <option value={currency}>{currency} (unavailable)</option>}
             {currencies.map((c) => (
               <option key={c}>{c}</option>
             ))}
@@ -89,7 +94,7 @@ export default function CashPage() {
           <input
             type="date"
             max={today}
-            value={filters.asOf}
+            value={asOf}
             className={TEXT_INPUT + ' mt-1 block'}
             onChange={(e) => filter({ asOf: e.target.value })}
           />
@@ -97,7 +102,7 @@ export default function CashPage() {
         <label className="flex min-h-10 items-center gap-2">
           <input
             type="checkbox"
-            checked={filters.transfersOnly}
+            checked={transfersOnly}
             onChange={(e) => filter({ transfersOnly: e.target.checked })}
           />
           Transfers only
@@ -108,7 +113,7 @@ export default function CashPage() {
           </Button>
         )}
       </div>
-      {filters.asOf && (
+      {asOf && (
         <p className={MUTED_TEXT}>
           Historical view is read-only. Clear the date to return to current cash.
         </p>
@@ -125,7 +130,7 @@ export default function CashPage() {
             padded={false}
             aside={formatCount(data.total, 'entry', 'entries')}
           >
-            {filters.transfersOnly && (
+            {transfersOnly && (
               <p className="px-6 pb-3 text-sm text-slate-500">
                 Balances include all activity, including trades and income.
               </p>
@@ -165,7 +170,7 @@ export default function CashPage() {
           onClose={() => setAdding(false)}
           onSave={async (data) => {
             await recordTransfer(data)
-            setFilters({ ...filters, currency: String(data.get('currency')) })
+            setCurrency(String(data.get('currency')))
             refresh('Transfer recorded.')
           }}
         >
@@ -186,7 +191,7 @@ export default function CashPage() {
               <select
                 className={TEXT_INPUT}
                 name="currency"
-                defaultValue={filters.currency || DEFAULT_CURRENCY}
+                defaultValue={currency || DEFAULT_CURRENCY}
               >
                 {currencies.map((c) => (
                   <option key={c}>{c}</option>

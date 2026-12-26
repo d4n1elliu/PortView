@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models import Price
+from app.services.price_provider import DailyClose
 
 
 class SecurityRead(BaseModel):
@@ -27,5 +27,5 @@ class PriceRead(BaseModel):
     close: Decimal
 
     @classmethod
-    def from_price(cls, price: Price) -> "PriceRead":
+    def from_price(cls, price: DailyClose) -> "PriceRead":
         return cls(date=price.price_date, close=price.close)

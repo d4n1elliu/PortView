@@ -105,7 +105,7 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
     def get_security_prices(
         ticker: str, date_from: date | None = None, date_to: date | None = None
     ) -> str:
-        """Return the daily closing prices of one security, by its ticker.
+        """Return one ticker's daily closes in current split-adjusted units.
 
         Give date_from and date_to (YYYY-MM-DD) to limit the dates. Both are included.
         """

@@ -171,7 +171,13 @@ def test_prices_are_grouped_into_the_closes_of_each_ticker():
     }
 
 
-# --- The committed price history ---
+def test_csv_preserves_yahoo_adjustment_dates_and_rejects_earlier_dates():
+    rows = numbered(
+        make_row(adjusted_through="2026-11-13"), make_row(adjusted_through="2026-11-11")
+    )
+    prices, errors = validate_rows(rows, KNOWN_TICKERS, TODAY)
+    assert closes_by_ticker(prices)["BHP"][0].adjusted_through == TODAY
+    assert [error.column for error in errors] == ["adjusted_through"]
 
 
 def test_committed_price_history_is_valid_and_covers_every_security():

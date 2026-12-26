@@ -25,6 +25,7 @@ class ValidatedPrice:
     price_date: date
     ticker: str
     close: Decimal
+    adjusted_through: date | None = None
 
 
 def validate_row(
@@ -40,9 +41,15 @@ def validate_row(
     ticker = parse_ticker(row.get("ticker", ""), "ticker", known_tickers, errors)
     close = parse_decimal(row.get("close", ""), "close", UNIT_PRICE, errors)
 
+    through = None
+    if row.get("adjusted_through"):
+        through = parse_date(row["adjusted_through"], "adjusted_through", today, errors)
+        if through and price_date and through < price_date:
+            errors.add("adjusted_through", "The adjustment date cannot precede the close.")
+
     if errors.errors:
         return None, errors.errors
-    return ValidatedPrice(price_date, ticker, close), []
+    return ValidatedPrice(price_date, ticker, close, through), []
 
 
 def validate_rows(
@@ -72,5 +79,7 @@ def validate_rows(
 def closes_by_ticker(prices: Iterable[ValidatedPrice]) -> dict[str, list[DailyClose]]:
     closes: dict[str, list[DailyClose]] = {}
     for price in prices:
-        closes.setdefault(price.ticker, []).append(DailyClose(price.price_date, price.close))
+        closes.setdefault(price.ticker, []).append(
+            DailyClose(price.price_date, price.close, price.adjusted_through)
+        )
     return closes

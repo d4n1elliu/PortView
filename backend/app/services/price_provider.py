@@ -18,6 +18,7 @@ CLOSE_PLACES = Decimal("0.0001")
 class DailyClose:
     price_date: date
     close: Decimal
+    adjusted_through: date | None = None
 
 
 class ProviderError(Exception):
@@ -39,7 +40,9 @@ def to_provider_symbol(ticker: str) -> str:
     return f"{ticker.strip().upper()}{ASX_SUFFIX}"
 
 
-def closes_from_rows(rows: Iterable[tuple[date, float | None]]) -> list[DailyClose]:
+def closes_from_rows(
+    rows: Iterable[tuple[date, float | None]], *, adjusted_through: date | None = None
+) -> list[DailyClose]:
     """Turn a provider's rows into closes, oldest first.
 
     Rows without a usable price are skipped. Floats stop here: everything
@@ -49,7 +52,7 @@ def closes_from_rows(rows: Iterable[tuple[date, float | None]]) -> list[DailyClo
     for price_date, value in rows:
         close = _to_decimal(value)
         if close is not None:
-            closes.append(DailyClose(price_date, close))
+            closes.append(DailyClose(price_date, close, adjusted_through))
     return sorted(closes, key=lambda daily_close: daily_close.price_date)
 
 

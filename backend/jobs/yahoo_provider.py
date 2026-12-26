@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 import yfinance
 
+from app.services.market_time import market_today
 from app.services.price_provider import (
     DailyClose,
     ProviderError,
@@ -22,7 +23,7 @@ class YahooPriceProvider:
                 start=start,
                 # Yahoo leaves out the end date, so ask for one day more.
                 end=end + timedelta(days=1),
-                # Raw closes. Adjusted ones are rewritten after every dividend.
+                # Yahoo Close already reflects splits, even with auto_adjust disabled.
                 auto_adjust=False,
             )
         except Exception as error:
@@ -31,5 +32,6 @@ class YahooPriceProvider:
         if history.empty:
             return []
         return closes_from_rows(
-            (timestamp.date(), float(close)) for timestamp, close in history["Close"].items()
+            ((timestamp.date(), float(close)) for timestamp, close in history["Close"].items()),
+            adjusted_through=market_today(),
         )

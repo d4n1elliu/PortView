@@ -30,11 +30,14 @@ def main() -> int:
         if not closes:
             print(f"No prices came back for {ticker}. The file was not written.")
             return 1
-        rows.extend((close.price_date.isoformat(), ticker, str(close.close)) for close in closes)
+        rows.extend(
+            (close.price_date.isoformat(), ticker, str(close.close), close.adjusted_through)
+            for close in closes
+        )
 
     with PRICE_HISTORY_FILE.open("w", newline="") as file:
         writer = csv.writer(file, lineterminator="\n")
-        writer.writerow(REQUIRED_COLUMNS)
+        writer.writerow((*REQUIRED_COLUMNS, "adjusted_through"))
         writer.writerows(sorted(rows))
 
     print(f"Wrote {len(rows)} prices to {PRICE_HISTORY_FILE.name}.")

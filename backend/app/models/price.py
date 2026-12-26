@@ -27,6 +27,7 @@ class Price(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     security_id: Mapped[int] = mapped_column(ForeignKey("securities.id"))
     price_date: Mapped[date] = mapped_column(Date)
+    adjusted_through: Mapped[date | None] = mapped_column(Date)
     # Stored with the same type as Trade.price, so the two compare exactly.
     close: Mapped[Decimal] = mapped_column(UNIT_PRICE)
 

@@ -1,10 +1,4 @@
-"""Trade model: one buy or sell of a security.
-
-The trades table is the ledger. There is no holdings table: the current
-position in a security is calculated by adding up its trades. That keeps the
-ledger as the single source of truth, so a stored position can never disagree
-with it.
-"""
+"""Original trade executions. Corporate actions are stored separately."""
 
 from __future__ import annotations
 

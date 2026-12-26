@@ -238,3 +238,40 @@ def test_correcting_a_trade_to_match_another_requires_confirmation(operations):
     assert rejected.status_code == 409 and rejected.json()["code"] == "matching_trade"
     assert operations.post(path, json={**payload, "allow_match": True}).status_code == 200
     assert operations.get("/holdings/BHP").json()["quantity"] == "20.000000"
+
+
+def test_split_changes_invalidate_import_reviews_and_protect_dependent_sales(operations):
+    client = operations
+    assert upload(client, BUY).status_code == 201
+    trade = client.get("/trades").json()["items"][0]
+    batch = client.get("/trades/imports").json()["items"][0]["id"]
+    sale = SELL.replace(",8,", ",18,")
+    old = upload(client, sale, preview=True).json()
+    assert old["errors"]
+    path = "/corporate-actions"
+    data = {"ticker": "BHP", "effective_date": "2026-02-03", "new_units": 2, "old_units": 1}
+    review = client.post(path + "/preview", json=data).json()["review"]
+    split = client.post(path, json={**data, "review": review}).json()
+    assert upload(client, sale, review=old["review"]).status_code == 409
+    current = upload(client, sale, preview=True).json()
+    assert not current["errors"]
+    assert upload(client, sale, review=current["review"]).status_code == 201
+    assert (
+        client.post(f"{path}/{split['id']}/reverse", json={"reason": "Wrong split"}).status_code
+        == 409
+    )
+    assert (
+        client.post(f"/trades/{trade['id']}/correct", json=change(trade, quantity="8")).status_code
+        == 409
+    )
+    assert (
+        client.post(
+            f"/trades/imports/{batch}/rollback", json={"revision": 1, "reason": "Wrong file"}
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post(f"/trades/{trade['id']}/correct", json=change(trade, quantity="9")).status_code
+        == 200
+    )
+    assert client.get("/holdings").json() == []

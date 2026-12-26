@@ -9,6 +9,7 @@ from app.models import Price, Trade
 from app.services.inserts import insert_missing
 from app.services.market_time import market_today
 from app.services.price_provider import DailyClose
+from app.services.splits import active_splits, price_in_units
 from app.services.trades import active_trade
 
 
@@ -50,14 +51,19 @@ def list_prices_of_traded_securities(db: Session) -> list[Price]:
     return list(db.scalars(statement))
 
 
-def list_prices_of_security(db: Session, security_id: int) -> list[Price]:
-    """Return one security's closes through today, oldest first."""
+def list_prices_of_security(db: Session, security_id: int) -> list[DailyClose]:
+    """Chart and benchmark series use today's units across the whole date range."""
+    today = market_today()
+    splits = active_splits(db, {security_id})
     statement = (
         select(Price)
-        .where(Price.security_id == security_id, Price.price_date <= market_today())
+        .where(Price.security_id == security_id, Price.price_date <= today)
         .order_by(Price.price_date)
     )
-    return list(db.scalars(statement))
+    return [
+        DailyClose(p.price_date, price_in_units(p, today, splits), today)
+        for p in db.scalars(statement)
+    ]
 
 
 def latest_price_dates(db: Session, up_to: date | None = None) -> dict[int, date]:
@@ -74,13 +80,21 @@ def save_closes(db: Session, security_id: int, closes: Sequence[DailyClose]) -> 
         return 0
     statement = insert(Price).values(
         [
-            {"security_id": security_id, "price_date": close.price_date, "close": close.close}
+            {
+                "security_id": security_id,
+                "price_date": close.price_date,
+                "close": close.close,
+                "adjusted_through": close.adjusted_through,
+            }
             for close in closes
         ]
     )
     statement = statement.on_conflict_do_update(
         index_elements=["security_id", "price_date"],
-        set_={"close": statement.excluded.close},
+        set_={
+            "close": statement.excluded.close,
+            "adjusted_through": statement.excluded.adjusted_through,
+        },
     )
     db.execute(statement)
     return len(closes)
@@ -94,7 +108,12 @@ def insert_new_closes(db: Session, security_id: int, closes: Sequence[DailyClose
     if not closes:
         return 0
     rows = [
-        {"security_id": security_id, "price_date": close.price_date, "close": close.close}
+        {
+            "security_id": security_id,
+            "price_date": close.price_date,
+            "close": close.close,
+            "adjusted_through": close.adjusted_through,
+        }
         for close in closes
     ]
     return len(insert_missing(db, Price, rows, ["security_id", "price_date"], Price.id))

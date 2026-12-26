@@ -3,13 +3,14 @@ import type { ReactNode } from 'react'
 import type { Holding } from '../api/types'
 import { NO_VALUE, formatCurrency } from '../lib/format'
 import { allPositionsClosed, summariseHoldings } from '../lib/holdings'
-import { summariseValuation, valuedHoldings } from '../lib/valuation'
+import { summariseValuation } from '../lib/valuation'
+import type { PriceCoverage } from '../lib/valuation'
 import Profit from './Profit'
 import StatTiles from './StatTiles'
 
-function HoldingsSummary({ holdings }: { holdings: Holding[] }) {
+function HoldingsSummary({ holdings, coverage }: { holdings: Holding[]; coverage: PriceCoverage }) {
   const summary = summariseHoldings(holdings)
-  const priced = valuedHoldings(holdings)
+  const { priced, partial } = coverage
   const valuation = summariseValuation(priced)
   // Null when the holdings mix currencies, so no total can be shown.
   const currency = summary.currency
@@ -25,13 +26,13 @@ function HoldingsSummary({ holdings }: { holdings: Holding[] }) {
           value: totalOrDash(currency, (currency) => formatCurrency(summary.costBasis, currency)),
         },
         {
-          label: 'Market value',
+          label: partial ? 'Market value (partial)' : 'Market value',
           value: totalOrDash(valuationCurrency, (currency) =>
             formatCurrency(valuation.marketValue, currency),
           ),
         },
         {
-          label: 'Unrealised P&L',
+          label: partial ? 'Unrealised P&L (partial)' : 'Unrealised P&L',
           value: totalOrDash(valuationCurrency, (currency) => (
             <Profit amount={valuation.unrealisedPnl} currency={currency} />
           )),

@@ -14,6 +14,7 @@ export function makeHolding(fields: Partial<Holding> = {}): Holding {
     oversold_quantity: '0.000000',
     last_price: '45.000000',
     price_date: '2026-11-13',
+    price_status: 'current',
     market_value: '4500.00',
     unrealised_pnl: '500.00',
     unrealised_return: '0.125000',
@@ -26,6 +27,7 @@ export function makeUnpricedHolding(fields: Partial<Holding> = {}): Holding {
   return makeHolding({
     last_price: null,
     price_date: null,
+    price_status: Number(fields.quantity) === 0 ? null : 'missing',
     market_value: null,
     unrealised_pnl: null,
     unrealised_return: null,

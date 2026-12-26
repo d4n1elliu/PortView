@@ -5,6 +5,7 @@ import type { Holding } from '../api/types'
 import Alert from '../components/Alert'
 import Card from '../components/Card'
 import LoadError from '../components/LoadError'
+import MarketData from '../components/MarketData'
 import OversoldWarning from '../components/OversoldWarning'
 import PageLayout from '../components/PageLayout'
 import PortfolioHistory from '../components/PortfolioHistory'
@@ -13,19 +14,16 @@ import RankedBarChart from '../components/RankedBarChart'
 import type { RankedBar } from '../components/RankedBarChart'
 import ValuationSummary from '../components/ValuationSummary'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { formatCount, formatCurrency, formatPercent, formatProfit } from '../lib/format'
+import { formatCurrency, formatPercent, formatProfit } from '../lib/format'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { allPositionsClosed, commonCurrency } from '../lib/holdings'
 import {
-  countUnpriced,
-  latestPriceDate,
-  pricesAsAt,
+  priceCoverage,
   sectorAllocation,
   summariseProfit,
   summariseValuation,
-  valuedHoldings,
 } from '../lib/valuation'
-import type { SectorShare, ValuedHolding } from '../lib/valuation'
+import type { PriceCoverage, SectorShare, ValuedHolding } from '../lib/valuation'
 import { ROUTES } from '../routes'
 
 function loadAllHoldings(signal: AbortSignal) {
@@ -63,6 +61,7 @@ function Valuation({ allHoldings }: { allHoldings: Holding[] }) {
   }
 
   const currency = commonCurrency(allHoldings)
+  const coverage = priceCoverage(allHoldings)
   return (
     <>
       {allPositionsClosed(allHoldings) && (
@@ -73,33 +72,30 @@ function Valuation({ allHoldings }: { allHoldings: Holding[] }) {
           </Link>
         </p>
       )}
+      <MarketData coverage={coverage} />
       {currency === null ? (
         <Alert variant="warning">
           The positions use more than one currency, so they cannot be added together.
         </Alert>
       ) : (
-        <PortfolioResults allHoldings={allHoldings} currency={currency} />
+        <PortfolioResults allHoldings={allHoldings} currency={currency} coverage={coverage} />
       )}
     </>
   )
 }
 
-function PortfolioResults({ allHoldings, currency }: { allHoldings: Holding[]; currency: string }) {
-  const priced = valuedHoldings(allHoldings)
-  const unpricedCount = countUnpriced(allHoldings)
-  // If all open positions lack prices, the market value is unknown.
-  const summary = priced.length === 0 && unpricedCount > 0 ? null : summariseValuation(priced)
+interface ResultsProps {
+  allHoldings: Holding[]
+  currency: string
+  coverage: PriceCoverage
+}
+
+function PortfolioResults({ allHoldings, currency, coverage }: ResultsProps) {
+  const { priced, total } = coverage
+  const summary = priced.length === 0 && total > 0 ? null : summariseValuation(priced)
 
   return (
     <>
-      {summary === null && <p className={MUTED_TEXT}>No open positions have a recorded price.</p>}
-      {priced.length > 0 && unpricedCount > 0 && (
-        <Alert variant="warning">
-          Market value and unrealised P&L exclude{' '}
-          {formatCount(unpricedCount, 'open position', 'open positions')} without a stored price.
-        </Alert>
-      )}
-
       <ValuationSummary
         summary={summary}
         profit={summariseProfit(allHoldings)}
@@ -110,13 +106,14 @@ function PortfolioResults({ allHoldings, currency }: { allHoldings: Holding[]; c
 
       <PortfolioHistory currency={currency} />
 
-      {priced.length > 0 && <PositionCharts holdings={priced} currency={currency} />}
+      {priced.length > 0 && <PositionCharts coverage={coverage} currency={currency} />}
     </>
   )
 }
 
-function PositionCharts({ holdings, currency }: { holdings: ValuedHolding[]; currency: string }) {
-  const priceDateLabel = pricesAsAt(latestPriceDate(holdings))
+function PositionCharts({ coverage, currency }: { coverage: PriceCoverage; currency: string }) {
+  const { priced: holdings, dates, partial } = coverage
+  const priceDateLabel = partial ? `Priced positions only · ${dates}` : dates
 
   return (
     <>

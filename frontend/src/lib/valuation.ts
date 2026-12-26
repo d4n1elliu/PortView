@@ -17,7 +17,7 @@ export interface ValuationSummary {
 
 export interface ProfitSummary {
   realisedPnl: number
-  totalPnl: number
+  totalPnl: number | null
 }
 
 export interface SectorShare {
@@ -47,22 +47,50 @@ export function summariseValuation(holdings: ValuedHolding[]): ValuationSummary 
 export function summariseProfit(holdings: Holding[]): ProfitSummary {
   const realised = holdings.map((holding) => holding.realised_pnl)
   const unrealised = valuedHoldings(holdings).map((holding) => holding.unrealised_pnl)
-  return { realisedPnl: sumMoney(realised), totalPnl: sumMoney([...realised, ...unrealised]) }
+  return {
+    realisedPnl: sumMoney(realised),
+    totalPnl: holdings.some(isUnpriced) ? null : sumMoney([...realised, ...unrealised]),
+  }
 }
 
-export function countUnpriced(holdings: Holding[]): number {
-  return holdings.filter((holding) => Number(holding.quantity) > 0 && holding.market_value === null)
-    .length
+function isUnpriced(holding: Holding): boolean {
+  return Number(holding.quantity) > 0 && holding.market_value === null
 }
+
+export function priceCoverage(holdings: Holding[]) {
+  const priced = valuedHoldings(holdings)
+  const missing = holdings.filter(isUnpriced)
+  const stale = priced.filter((holding) => holding.price_status === 'stale')
+  const total = priced.length + missing.length
+  return {
+    total,
+    priced,
+    missing,
+    stale,
+    current: priced.length - stale.length,
+    partial: missing.length > 0 && priced.length > 0,
+    dates: priceDates(priced),
+  }
+}
+
+export type PriceCoverage = ReturnType<typeof priceCoverage>
 
 /** "Prices as at 13 Nov 2026", or nothing when there is no price date. */
 export function pricesAsAt(priceDate: string | null): string {
   return priceDate === null ? '' : `Prices as at ${formatDate(priceDate)}`
 }
 
-export function latestPriceDate(holdings: Holding[]): string | null {
-  const dates = holdings.map((holding) => holding.price_date).filter((date) => date !== null)
-  return dates.sort().at(-1) ?? null
+function priceDates(holdings: ValuedHolding[]): string {
+  const dates = holdings
+    .map((holding) => holding.price_date)
+    .filter((date) => date !== null)
+    .sort()
+  const first = dates[0]
+  const last = dates.at(-1)
+  if (!first || !last) return ''
+  return first === last
+    ? pricesAsAt(first)
+    : `Price dates ${formatDate(first)} – ${formatDate(last)}`
 }
 
 /** Each sector's market value and share of the total, largest first. */

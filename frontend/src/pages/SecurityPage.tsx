@@ -5,6 +5,7 @@ import { getHolding } from '../api/holdings'
 import { listSecurityPrices } from '../api/securities'
 import { listTrades } from '../api/trades'
 import type { Holding, TradeSortKey } from '../api/types'
+import Alert from '../components/Alert'
 import Card from '../components/Card'
 import LoadError from '../components/LoadError'
 import LoadState from '../components/LoadState'
@@ -17,7 +18,7 @@ import TradeTable from '../components/TradeTable'
 import { SECURITY_TRADES_LIMIT } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useAuth } from '../lib/auth'
-import { formatCount } from '../lib/format'
+import { formatCount, formatDate } from '../lib/format'
 import { nextSort } from '../lib/sorting'
 import { MUTED_TEXT } from '../lib/styles'
 import { pricesAsAt } from '../lib/valuation'
@@ -79,6 +80,17 @@ function SecurityDetails({ holding }: { holding: Holding }) {
         {holding.security_name} · {holding.sector} · {holding.asset_class} · {currency}
       </p>
 
+      {holding.price_status === 'stale' && holding.price_date && (
+        <Alert variant="warning">
+          Stale price. This position uses the {formatDate(holding.price_date)} close, more than
+          three weekdays old.
+        </Alert>
+      )}
+      {holding.price_status === 'missing' && (
+        <Alert variant="warning">
+          No closing price is available. This position is excluded from market value and allocation.
+        </Alert>
+      )}
       <SecurityPosition holding={holding} />
 
       <Card title="Closing price" aside={pricesAsAt(holding.price_date)}>

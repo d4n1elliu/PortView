@@ -36,7 +36,7 @@ function SecurityPosition({ holding }: { holding: Holding }) {
           value: <Profit amount={holding.realised_pnl} currency={currency} />,
         },
         {
-          label: 'Weight',
+          label: 'Weight of priced holdings',
           value: orDash(holding.weight, (value) => formatPercent(Number(value))),
         },
       ]}

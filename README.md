@@ -398,6 +398,8 @@ The site runs on a VPS as two Docker containers: Caddy, which serves the React a
 2. After a merge passes CI on `main`, the Deploy workflow publishes `ghcr.io/d4n1elliu/portview-backend` and `ghcr.io/d4n1elliu/portview-web`. It connects to the server over SSH, pulls both images tagged with the tested commit SHA, runs the migrations and restarts the containers.
 3. It finishes by checking the site's health endpoint, and fails if the site does not come up healthy.
 
+Production Compose uses published images. The VPS needs only `docker-compose.prod.yml` and `.env.prod` in `~/portfolio-analytics/`. For manual deployments, export `IMAGE_TAG` with the full release commit SHA to select both images. To build locally from the repository root, run `docker build -t portview-backend ./backend` and `docker build -t portview-web ./frontend`.
+
 Deployment runs `alembic upgrade head` before starting the new containers. Migration `62ae7cc9135b` adds `stock_splits` and a nullable `prices.adjusted_through`. Existing quotes and trades are preserved. Active splits block downgrading this revision. A schema downgrade past the ledger revision stops if it would reactivate rolled-back trades.
 
 Revision `8bd514a7c612` creates a separate `benchmark_prices` table. The next successful price refresh with adjusted quotes populates it. Each refresh replaces the adjusted series together because distributions can revise earlier values. The standard price history CSV supplies ordinary closes only. Until adjusted history is available, portfolio total return works without a benchmark line.

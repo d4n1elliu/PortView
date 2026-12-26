@@ -11,9 +11,9 @@ import HoldingsTable from '../components/HoldingsTable'
 import LoadError from '../components/LoadError'
 import MarketData from '../components/MarketData'
 import OversoldWarning from '../components/OversoldWarning'
-import PageLayout from '../components/PageLayout'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useToday } from '../hooks/useToday'
+import PageLayout from '../layouts/PageLayout'
 import { formatCount, formatDate } from '../lib/format'
 import {
   NO_FILTERS,

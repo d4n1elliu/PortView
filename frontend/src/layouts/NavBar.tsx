@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
 import type { User } from '../api/types'
+import Button from '../components/Button'
 import { FOCUS_OUTLINE } from '../lib/styles'
 import { pagesFor } from '../routes'
 import AccountStatus from './AccountStatus'
-import Button from './Button'
 import HeaderLink from './HeaderLink'
 
 const DROPDOWN =

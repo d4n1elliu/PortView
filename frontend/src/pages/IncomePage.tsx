@@ -1,5 +1,5 @@
-import PageLayout from '../components/PageLayout'
 import IncomeScreen from '../features/income/IncomeScreen'
+import PageLayout from '../layouts/PageLayout'
 
 export default function IncomePage() {
   return (

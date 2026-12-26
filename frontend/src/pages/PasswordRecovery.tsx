@@ -6,11 +6,10 @@ import { requestPasswordReset } from '../api/auth'
 import { ApiError, messageFrom } from '../api/client'
 import Alert from '../components/Alert'
 import Button from '../components/Button'
-import Card from '../components/Card'
-import PageLayout from '../components/PageLayout'
 import PasswordField from '../components/PasswordField'
 import TextField from '../components/TextField'
 import { MIN_PASSWORD_LENGTH } from '../config'
+import AuthLayout from '../layouts/AuthLayout'
 import { useAuth } from '../lib/auth'
 import { newPasswordProblem } from '../lib/passwords'
 import { TEXT_LINK } from '../lib/styles'
@@ -18,18 +17,14 @@ import { ROUTES } from '../routes'
 
 function RecoveryCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <PageLayout>
-      <div className="mx-auto mt-12 max-w-md">
-        <Card title={title}>
-          <div className="space-y-4 text-sm text-slate-700">
-            {children}
-            <Link to={ROUTES.login} className={`inline-block ${TEXT_LINK}`}>
-              Back to sign in
-            </Link>
-          </div>
-        </Card>
+    <AuthLayout title={title}>
+      <div className="space-y-4 text-sm text-slate-700">
+        {children}
+        <Link to={ROUTES.login} className={`inline-block ${TEXT_LINK}`}>
+          Back to sign in
+        </Link>
       </div>
-    </PageLayout>
+    </AuthLayout>
   )
 }
 

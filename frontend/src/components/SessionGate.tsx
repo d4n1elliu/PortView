@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
+import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
 import { MUTED_TEXT } from '../lib/styles'
-import PageLayout from './PageLayout'
 
 function SessionGate({ children }: { children: ReactNode }) {
   const { state } = useAuth()

@@ -103,10 +103,11 @@ it('previews mixed prices and only sends a reviewed split after confirmation', a
   expect(await screen.findByText('$20.00')).toBeTruthy()
   expect(screen.getByText('200')).toBeTruthy()
   expect(post).toHaveBeenCalledWith(expect.stringMatching(/corporate-actions\/preview$/), input)
+  const checkbox = await screen.findByRole('checkbox', { name: /I checked/ })
   fireEvent.click(screen.getByText('Confirm split'))
   expect(post).toHaveBeenCalledTimes(1)
   expect(changed).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(checkbox)
   fireEvent.click(screen.getByText('Confirm split'))
   await waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
   expect(post).toHaveBeenCalledWith(expect.stringMatching(/corporate-actions$/), {
@@ -141,5 +142,5 @@ it('requires a reason to reverse a split and reloads history', async () => {
   expect(post).toHaveBeenCalledWith(expect.stringMatching(/corporate-actions\/8\/reverse$/), {
     reason: 'Wrong date',
   })
-  expect(fetch).toHaveBeenCalledTimes(3)
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3))
 })

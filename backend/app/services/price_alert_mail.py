@@ -1,15 +1,12 @@
-import asyncio
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from html import escape
 
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import MailSettings
-from app.database import SessionLocal
 from app.models import Price, PriceAlert, PriceAlertEmail, Security, User, WatchlistEntry
 from app.services import mail, users
 from app.services.market_time import market_today
@@ -17,8 +14,6 @@ from app.services.price_quality import price_status
 from app.services.splits import active_splits, price_in_units
 
 logger = logging.getLogger(__name__)
-RETRY_DELAYS = (timedelta(minutes=5), timedelta(minutes=20))
-MAX_AGE = timedelta(hours=24)
 
 
 def _price(value: Decimal, currency: str) -> str:
@@ -113,35 +108,17 @@ def deliver_next(db: Session, settings: MailSettings, now: datetime) -> float:
     if delivery.next_attempt_at > now:
         return min(_idle_seconds(now), (delivery.next_attempt_at - now).total_seconds())
 
-    if now - delivery.created_at >= MAX_AGE or not _eligible(db, alert, user):
+    if now - delivery.created_at >= mail.MAX_AGE or not _eligible(db, alert, user):
         delivery.status = "cancelled"
     else:
         delivery.attempts += 1
         if _send(settings, user.email, alert, ticker):
             delivery.status = "sent"
             delivery.sent_at = now
-        elif delivery.attempts <= len(RETRY_DELAYS):
-            delivery.next_attempt_at = now + RETRY_DELAYS[delivery.attempts - 1]
+        elif delivery.attempts <= len(mail.RETRY_DELAYS):
+            delivery.next_attempt_at = now + mail.RETRY_DELAYS[delivery.attempts - 1]
         else:
             delivery.status = "failed"
             logger.error("Price alert email retry limit reached")
     db.commit()
     return 1
-
-
-def _check_queue(settings: MailSettings) -> float:
-    with SessionLocal() as db:
-        return deliver_next(db, settings, datetime.now(UTC))
-
-
-async def run_sender(settings: MailSettings, stop: asyncio.Event) -> None:
-    while not stop.is_set():
-        try:
-            delay = await asyncio.to_thread(_check_queue, settings)
-        except (SQLAlchemyError, OSError, ArithmeticError, ValueError) as error:
-            logger.error("Price alert email check failed (%s)", type(error).__name__)
-            delay = 300
-        try:
-            await asyncio.wait_for(stop.wait(), timeout=delay)
-        except TimeoutError:
-            pass

@@ -17,6 +17,11 @@ class TransferInput(BaseModel):
     reference: str = Field(default="", max_length=100)
 
 
+class VoidTransfer(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    reason: str = Field(min_length=1, max_length=500)
+
+
 class TransferRead(TransferInput):
     id: int
     recorded_by: str

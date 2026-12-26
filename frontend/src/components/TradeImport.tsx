@@ -43,6 +43,7 @@ function TradeImport({ tickers, onImported }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File>()
   const [preview, setPreview] = useState<TradePreview>()
+  const [pending, setPending] = useState<number[]>()
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<{ message: string; errors: ImportRowError[] }>()
   const [success, setSuccess] = useState('')
@@ -50,12 +51,14 @@ function TradeImport({ tickers, onImported }: Props) {
   const [offset, setOffset] = useState(0)
   const matches = preview?.rows.filter(duplicate) ?? []
   const kept = matches.filter((row) => row.selected).map((row) => row.trade.row_number)
+  const selected = new Set(pending ?? kept)
   const rows = matchesOnly ? matches : (preview?.rows ?? [])
   const count = preview ? preview.buys + preview.sells : 0
 
   function reset(next?: File) {
     setFile(next)
     setPreview(undefined)
+    setPending(undefined)
     setFailure(undefined)
     setSuccess('')
     setOffset(0)
@@ -77,6 +80,9 @@ function TradeImport({ tickers, onImported }: Props) {
         onImported()
       } else {
         setPreview(await previewTrades(file, keep))
+        setPending(undefined)
+        setOffset(0)
+        setMatchesOnly(false)
       }
     } catch (error) {
       reset(file)
@@ -100,14 +106,12 @@ function TradeImport({ tickers, onImported }: Props) {
               type="checkbox"
               aria-label={'Include row ' + r.trade.row_number}
               disabled={busy}
-              checked={r.selected}
-              onChange={() =>
-                review(
-                  r.selected
-                    ? kept.filter((n) => n !== r.trade.row_number)
-                    : [...kept, r.trade.row_number],
-                )
-              }
+              checked={selected.has(r.trade.row_number)}
+              onChange={(e) => {
+                if (e.target.checked) selected.add(r.trade.row_number)
+                else selected.delete(r.trade.row_number)
+                setPending([...selected])
+              }}
             />
             <span className="text-amber-800">
               {r.saved_matches ? 'Already saved' : 'Same as row ' + r.repeats_row}
@@ -200,31 +204,45 @@ function TradeImport({ tickers, onImported }: Props) {
           />
           <Pagination offset={offset} total={rows.length} pageSize={10} onChange={setOffset} />
           <div className="space-y-3 border-t border-slate-200 p-5">
-            {preview.errors.length > 0 && (
-              <Alert variant="error">
-                <Errors errors={preview.errors} />
-              </Alert>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-sm">
-                <p className="font-medium">
-                  {formatCount(preview.buys, 'buy', 'buys')} ·{' '}
-                  {formatCount(preview.sells, 'sell', 'sells')} · {preview.rows.length - count}{' '}
-                  skipped
-                </p>
-                {Object.entries(preview.fees).map(([currency, amount]) => (
-                  <p className={MUTED_TEXT} key={currency}>
-                    Fees ({currency}) {formatCurrency(amount, currency)}
-                  </p>
-                ))}
+            {pending ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span>
+                  {pending.length} of {matches.length} matches included. Review the updated totals
+                  before importing.
+                </span>
+                <Button disabled={busy} onClick={() => review(pending)}>
+                  {busy ? 'Checking…' : 'Update preview'}
+                </Button>
               </div>
-              <Button
-                disabled={!count || busy || preview.errors.length > 0}
-                onClick={() => review(kept, true)}
-              >
-                {busy ? 'Checking…' : 'Confirm import (' + count + ')'}
-              </Button>
-            </div>
+            ) : (
+              <>
+                {preview.errors.length > 0 && (
+                  <Alert variant="error">
+                    <Errors errors={preview.errors} />
+                  </Alert>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-sm">
+                    <p className="font-medium">
+                      {formatCount(preview.buys, 'buy', 'buys')} ·{' '}
+                      {formatCount(preview.sells, 'sell', 'sells')} · {preview.rows.length - count}{' '}
+                      skipped
+                    </p>
+                    {Object.entries(preview.fees).map(([currency, amount]) => (
+                      <p className={MUTED_TEXT} key={currency}>
+                        Fees ({currency}) {formatCurrency(amount, currency)}
+                      </p>
+                    ))}
+                  </div>
+                  <Button
+                    disabled={!count || busy || preview.errors.length > 0}
+                    onClick={() => review(kept, true)}
+                  >
+                    {busy ? 'Checking…' : 'Confirm import (' + count + ')'}
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         </>
       )}

@@ -58,6 +58,8 @@ it('skips matches until reviewed and sends the updated selection on confirmation
   fireEvent.click(screen.getByText('Preview trades'))
   expect((await screen.findByText('Confirm import (0)')).hasAttribute('disabled')).toBe(true)
   fireEvent.click(screen.getByLabelText('Include row 2'))
+  expect(fetch).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByText('Update preview'))
   const confirm = await screen.findByText('Confirm import (1)')
   expect(onImported).not.toHaveBeenCalled()
   fireEvent.click(confirm)

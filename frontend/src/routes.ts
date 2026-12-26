@@ -16,6 +16,7 @@ export const ROUTES = {
   security: '/securities/:ticker',
   statement: '/statement',
   trades: '/trades',
+  watchlist: '/watchlist',
 } as const
 
 interface Page {
@@ -27,6 +28,7 @@ interface Page {
 const PAGES: Page[] = [
   { path: ROUTES.dashboard, label: 'Dashboard' },
   { path: ROUTES.holdings, label: 'Holdings' },
+  { path: ROUTES.watchlist, label: 'Watchlist' },
   { path: ROUTES.allocation, label: 'Allocation' },
   { path: ROUTES.trades, label: 'Trades' },
   { path: ROUTES.income, label: 'Income' },

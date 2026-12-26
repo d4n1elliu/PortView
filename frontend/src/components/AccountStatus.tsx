@@ -11,11 +11,11 @@ function AccountStatus({ user }: { user: User }) {
   const { signOut } = useAuth()
 
   return (
-    <div className="flex items-center justify-between gap-3 max-lg:mt-2 max-lg:border-t max-lg:border-slate-200 max-lg:px-2 max-lg:pt-3">
+    <div className="flex items-center justify-between gap-3 max-xl:mt-2 max-xl:border-t max-xl:border-slate-200 max-xl:px-2 max-xl:pt-3">
       <Link
         to={ROUTES.account}
         aria-label={`Account for ${user.name}`}
-        className={`${NAME_LINK} flex min-w-0 items-center gap-2 text-sm leading-tight max-lg:min-h-11 lg:max-w-40 lg:text-right`}
+        className={`${NAME_LINK} flex min-w-0 items-center gap-2 text-sm leading-tight max-xl:min-h-11 xl:max-w-40 xl:text-right`}
       >
         <span className="wrap-anywhere">
           {user.name}
@@ -24,12 +24,12 @@ function AccountStatus({ user }: { user: User }) {
         <svg
           aria-hidden="true"
           viewBox="0 0 16 16"
-          className="size-4 shrink-0 text-slate-500 lg:hidden"
+          className="size-4 shrink-0 text-slate-500 xl:hidden"
         >
           <path d="m6 3 5 5-5 5" stroke="currentColor" strokeWidth="1.5" fill="none" />
         </svg>
       </Link>
-      <Button variant="secondary" className="shrink-0 max-lg:min-h-11" onClick={signOut}>
+      <Button variant="secondary" className="shrink-0 max-xl:min-h-11" onClick={signOut}>
         Sign out
       </Button>
     </div>

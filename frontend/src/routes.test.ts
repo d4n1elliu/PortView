@@ -31,6 +31,7 @@ describe('pagesFor', () => {
     expect(labels(false)).toEqual([
       'Dashboard',
       'Holdings',
+      'Watchlist',
       'Allocation',
       'Trades',
       'Income',
@@ -42,6 +43,7 @@ describe('pagesFor', () => {
     expect(labels(true)).toEqual([
       'Dashboard',
       'Holdings',
+      'Watchlist',
       'Allocation',
       'Trades',
       'Income',

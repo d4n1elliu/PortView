@@ -1,0 +1,33 @@
+from datetime import date
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.services.price_quality import PriceStatus
+
+
+class PriceTarget(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    direction: Literal["at_or_above", "at_or_below"]
+    price: Decimal = Field(gt=0, max_digits=18, decimal_places=6, allow_inf_nan=False)
+
+    def reached(self, close: Decimal) -> bool:
+        return close >= self.price if self.direction == "at_or_above" else close <= self.price
+
+
+class WatchlistInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target: PriceTarget | None
+
+
+class WatchlistItem(BaseModel):
+    ticker: str
+    name: str
+    currency: str
+    close: Decimal | None
+    price_date: date | None
+    price_status: PriceStatus
+    target: PriceTarget | None
+    status: Literal["watching", "pending", "reached", "review", "unavailable"]
+    move_to_target: Decimal | None = None

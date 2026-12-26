@@ -24,6 +24,7 @@ from app.routes import (
     research,
     securities,
     trades,
+    watchlist,
 )
 from app.routes.dependencies import get_current_user
 from app.routes.errors import register_error_handlers
@@ -89,6 +90,7 @@ for router in (
     research.router,
     securities.router,
     trades.router,
+    watchlist.router,
 ):
     app.include_router(router, dependencies=[Depends(get_current_user)])
 

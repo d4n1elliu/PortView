@@ -19,6 +19,7 @@ import ResearchPage from './pages/ResearchPage'
 import SecurityPage from './pages/SecurityPage'
 import StatementPage from './pages/StatementPage'
 import TradesPage from './pages/TradesPage'
+import WatchlistPage from './pages/WatchlistPage'
 import { ROUTES } from './routes'
 
 function App() {
@@ -34,6 +35,7 @@ function App() {
               <Route path={ROUTES.dashboard} element={<DashboardPage />} />
               <Route path={ROUTES.statement} element={<StatementPage />} />
               <Route path={ROUTES.holdings} element={<HoldingsPage />} />
+              <Route path={ROUTES.watchlist} element={<WatchlistPage />} />
               <Route path={ROUTES.allocation} element={<AllocationPage />} />
               <Route path={ROUTES.cash} element={<CashPage />} />
               <Route path={ROUTES.income} element={<IncomePage />} />

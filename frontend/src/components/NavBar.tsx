@@ -33,8 +33,8 @@ function NavBar({ user }: { user: User }) {
       }
     }
 
-    // Match Tailwind's lg breakpoint so the menu stays closed after rotating back.
-    const desktop = window.matchMedia('(min-width: 64rem)')
+    // Match Tailwind's xl breakpoint so the menu stays closed after rotating back.
+    const desktop = window.matchMedia('(min-width: 80rem)')
     const close = () => setOpen(false)
     desktop.addEventListener('change', close)
     document.addEventListener('pointerdown', closeOutside)
@@ -53,7 +53,7 @@ function NavBar({ user }: { user: User }) {
       <Button
         ref={toggle}
         variant="secondary"
-        className={`flex min-h-11 items-center gap-2 lg:hidden ${FOCUS_OUTLINE}`}
+        className={`flex min-h-11 items-center gap-2 xl:hidden ${FOCUS_OUTLINE}`}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen(!open)}
@@ -70,8 +70,8 @@ function NavBar({ user }: { user: User }) {
         </svg>
         Menu
       </Button>
-      <div id={panelId} className={open ? DROPDOWN : 'hidden items-center gap-6 lg:flex'}>
-        <nav aria-label="Main" className="flex flex-col gap-1 lg:flex-row">
+      <div id={panelId} className={open ? DROPDOWN : 'hidden items-center gap-6 xl:flex'}>
+        <nav aria-label="Main" className="flex flex-col gap-1 xl:flex-row">
           {pagesFor(user).map((page) => (
             <HeaderLink key={page.path} to={page.path}>
               {page.label}

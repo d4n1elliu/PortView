@@ -38,7 +38,8 @@ def simulate(
         else:
             purchases += amount
             cash -= amount
-        projected_units = row.quantity - units if selling else row.quantity + units
+        # Match the exact cents moving into or out of cash.
+        projected_value = row.value - amount if selling else row.value + amount
         trades.append(
             SimulatedTrade(
                 ticker=row.ticker,
@@ -46,7 +47,8 @@ def simulate(
                 units=units,
                 price=row.price,
                 amount=amount,
-                projected_pct=percent(projected_units * row.price, total),
+                projected_value=projected_value,
+                projected_pct=percent(projected_value, total),
             )
         )
     return Simulation(

@@ -38,7 +38,7 @@ def deposit(client, amount="1000", currency="AUD"):
 
 @pytest.fixture
 def ledger_client(client, save):
-    a, b = make_security("BHP"), make_security("CBA")
+    a, b = make_security("BHP"), make_security("CBA", sector="Financials")
     save(a, b, buy(a, "80", "10", on=START), *closes(a, {TODAY: "10"}), *closes(b, {TODAY: "15"}))
     deposit(client)
     return client
@@ -54,6 +54,7 @@ def test_preview_is_read_only_separates_cash_and_funds_whole_unit_purchases(ledg
     report = response.json()
     assert report["warnings"] == []
     a, b, cash = report["rows"]
+    assert [a["sector"], b["sector"], cash["sector"]] == ["Materials", "Financials", None]
     assert a["drift_pp"] == "40.00" and a["outside_limit"] and a["concentrated"]
     assert b["weight_pct"] == "0.00" and b["drift_pp"] == "-50.00"
     assert cash["ticker"] is None and Decimal(cash["target_pct"]) == 10 and not cash["concentrated"]
@@ -62,6 +63,7 @@ def test_preview_is_read_only_separates_cash_and_funds_whole_unit_purchases(ledg
     assert (sale["ticker"], sale["side"], Decimal(sale["units"])) == ("BHP", "SELL", 40)
     assert (purchase["ticker"], purchase["side"], Decimal(purchase["units"])) == ("CBA", "BUY", 33)
     assert purchase["projected_pct"] == "49.50"
+    assert sale["projected_value"] == "400.00" and purchase["projected_value"] == "495.00"
     assert preview["sales"] == "400.00" and preview["purchases"] == "495.00"
     assert preview["cash_reserve"] == "100.00" and preview["projected_cash"] == "105.00"
     assert client.get(PATH).json() == original
@@ -187,6 +189,7 @@ def test_split_adjusted_fractional_exit_cannot_sell_more_than_held(client, save)
     assert report["total_value"] == "100.00"
     sale = report["simulation"]["trades"][0]
     assert Decimal(sale["units"]) == Decimal("1.5") and Decimal(sale["price"]) == 20
+    assert sale["projected_value"] == "0.00"
     assert sale["projected_pct"] == "0.00" and report["simulation"]["projected_cash"] == "100.00"
 
 
@@ -207,6 +210,20 @@ def test_split_adjusted_price_is_rounded_only_for_display(client, save):
     assert report["rows"][0]["price"] == "0.333333"
     assert report["rows"][0]["value"] == "10000.00"
     assert report["simulation"]["projected_cash"] == "10000.00"
+
+
+def test_projected_values_reconcile_with_cash_for_subcent_prices(client, save):
+    stock = make_security("BHP")
+    save(stock, buy(stock, "3", "1", on=START), *closes(stock, {TODAY: "1.005"}))
+    deposit(client, "10")
+    report = client.post(PREVIEW, json=plan(BHP=20)).json()
+    simulation = report["simulation"]
+    (trade,) = simulation["trades"]
+    assert trade["side"] == "SELL" and trade["amount"] == "1.01"
+    assert trade["projected_value"] == "2.01"
+    assert Decimal(trade["projected_value"]) + Decimal(simulation["projected_cash"]) == Decimal(
+        report["total_value"]
+    )
 
 
 def test_largest_gap_is_funded_first_and_buying_never_spends_reserved_cash(client, save):

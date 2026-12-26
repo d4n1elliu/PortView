@@ -11,6 +11,7 @@ export interface AllocationPlan {
 
 export interface AllocationRow {
   ticker: string | null
+  sector: string | null
   quantity: string | null
   price: string | null
   price_date: string | null
@@ -30,6 +31,7 @@ export interface Simulation {
     units: string
     price: string
     amount: string
+    projected_value: string
     projected_pct: string
   }[]
   purchases: string

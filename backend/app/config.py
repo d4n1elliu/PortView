@@ -148,3 +148,7 @@ def mail_settings() -> MailSettings | None:
 
 def price_alert_mail() -> MailSettings | None:
     return mail_settings() if _optional_flag("PRICE_ALERT_EMAILS_ENABLED") else None
+
+
+def portfolio_report_mail() -> MailSettings | None:
+    return mail_settings() if _optional_flag("PORTFOLIO_REPORTS_ENABLED") else None

@@ -43,14 +43,21 @@ def latest_prices(
     return {price.security.ticker: price for price in db.scalars(statement)}
 
 
-def list_prices_of_traded_securities(db: Session) -> list[Price]:
-    """Return prices through today for securities with trades."""
+def list_prices_of_traded_securities(
+    db: Session, *, up_to: date | None = None, security_ids: set[int] | None = None
+) -> list[Price]:
+    """Return closes for the given traded securities or all securities with active trades."""
+    traded = (
+        security_ids
+        if security_ids is not None
+        else select(Trade.security_id).where(active_trade())
+    )
     statement = (
         select(Price)
         .options(joinedload(Price.security))
         .where(
-            Price.price_date <= market_today(),
-            Price.security_id.in_(select(Trade.security_id).where(active_trade())),
+            Price.price_date <= (up_to or market_today()),
+            Price.security_id.in_(traded),
         )
     )
     return list(db.scalars(statement))

@@ -1,11 +1,43 @@
+import asyncio
 import logging
 import smtplib
 import ssl
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
 from app.config import MailSettings
+from app.database import SessionLocal
 
 logger = logging.getLogger(__name__)
+RETRY_DELAYS = (timedelta(minutes=5), timedelta(minutes=20))
+MAX_AGE = timedelta(hours=24)
+
+
+async def run_sender(
+    deliver_next: Callable[[Session, MailSettings, datetime], float],
+    settings: MailSettings,
+    stop: asyncio.Event,
+) -> None:
+    def check_queue() -> float:
+        with SessionLocal() as db:
+            return deliver_next(db, settings, datetime.now(UTC))
+
+    while not stop.is_set():
+        try:
+            delay = await asyncio.to_thread(check_queue)
+        except (SQLAlchemyError, OSError, ArithmeticError, ValueError) as error:
+            logger.error(
+                "Email check failed for %s (%s)", deliver_next.__module__, type(error).__name__
+            )
+            delay = 300
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=delay)
+        except TimeoutError:
+            pass
 
 
 def send(

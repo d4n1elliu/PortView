@@ -10,7 +10,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.config import AI_ENABLED, AI_TRACING, CORS_ORIGINS, price_alert_mail
+from app import config
+from app.config import AI_ENABLED, AI_TRACING, CORS_ORIGINS
 from app.database import get_db
 from app.request_log import LOG_FORMAT, log_request
 from app.routes import (
@@ -29,7 +30,7 @@ from app.routes import (
 )
 from app.routes.dependencies import get_current_user
 from app.routes.errors import register_error_handlers
-from app.services.price_alert_mail import run_sender
+from app.services import mail, price_alert_mail, report_schedule
 
 logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
 logger = logging.getLogger(__name__)
@@ -46,17 +47,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             logger.exception("Could not prepare the tables that hold conversations")
         if AI_TRACING:
             logger.info("Tracing is on: each answer's model and tool calls are sent to LangSmith")
-    settings = price_alert_mail()
-    if settings is None:
-        yield
-        return
     stop = asyncio.Event()
-    sender = asyncio.create_task(run_sender(settings, stop))
+    senders = [
+        asyncio.create_task(mail.run_sender(deliver, settings, stop))
+        for deliver, settings in (
+            (price_alert_mail.deliver_next, config.price_alert_mail()),
+            (report_schedule.deliver_next, config.portfolio_report_mail()),
+        )
+        if settings is not None
+    ]
     try:
         yield
     finally:
         stop.set()
-        await sender
+        await asyncio.gather(*senders)
 
 
 app = FastAPI(title="PortView API", lifespan=lifespan)

@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app import config
 from app.main import app
-from app.services import mail, price_alert_mail
+from app.services import mail, price_alert_mail, report_schedule
 
 
 @pytest.fixture
@@ -70,20 +70,27 @@ def test_sender_checks_more_often_around_weekday_refresh():
     assert price_alert_mail._idle_seconds(datetime(2026, 12, 13, 8, 23, tzinfo=UTC)) == 37 * 60
 
 
+@pytest.mark.parametrize(
+    "sender, flag",
+    [
+        (price_alert_mail, "PRICE_ALERT_EMAILS_ENABLED"),
+        (report_schedule, "PORTFOLIO_REPORTS_ENABLED"),
+    ],
+)
 def test_sender_only_runs_when_enabled_and_handles_database_failure(
-    configured, monkeypatch, caplog
+    configured, monkeypatch, caplog, sender, flag
 ):
     checked = Event()
 
-    def fail(settings):
+    def fail(db, settings, now):
         checked.set()
         raise SQLAlchemyError("private")
 
-    monkeypatch.setattr(price_alert_mail, "_check_queue", fail)
+    monkeypatch.setattr(sender, "deliver_next", fail)
     with TestClient(app) as client:
         assert client.get("/health").status_code == 200
     assert not checked.is_set()
-    monkeypatch.setenv("PRICE_ALERT_EMAILS_ENABLED", "true")
+    monkeypatch.setenv(flag, "true")
     with TestClient(app) as client:
         assert checked.wait(timeout=3)
         assert client.get("/health").status_code == 200

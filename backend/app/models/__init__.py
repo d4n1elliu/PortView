@@ -7,6 +7,7 @@ from app.models.import_batch import ImportBatch
 from app.models.income import IncomeKind, IncomePayment
 from app.models.ledger_event import LedgerEvent
 from app.models.price import BenchmarkPrice, Price
+from app.models.report import ReportSubscription
 from app.models.research import ResearchChunk, ResearchDocument
 from app.models.security import Security
 from app.models.stock_split import StockSplit
@@ -28,6 +29,7 @@ __all__ = [
     "Price",
     "PriceAlert",
     "PriceAlertEmail",
+    "ReportSubscription",
     "ResearchChunk",
     "ResearchDocument",
     "Role",

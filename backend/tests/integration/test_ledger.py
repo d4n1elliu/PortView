@@ -167,6 +167,7 @@ def test_cash_income_counts_on_payment_date_even_after_a_sale(operations):
     assert client.get("/income?ticker=CBA").json()["total"] == 0
     page = client.get("/income?year=2026&ticker=bhp&limit=1").json()
     assert len(page["items"]) == 1 and page["total"] == 2
+    assert page["years"] == [2026]
     assert page["totals"] == [
         {"currency": "AUD", "dividends": "12.50", "distributions": "11.55", "total": "24.05"}
     ]
@@ -224,3 +225,16 @@ def test_income_totals_never_mix_currencies(operations, save):
         assert operations.post("/income", json={**PAYMENT, "ticker": ticker}).status_code == 201
     totals = operations.get("/income").json()["totals"]
     assert [(t["currency"], t["total"]) for t in totals] == [("AUD", "12.50"), ("USD", "12.50")]
+
+
+def test_correcting_a_trade_to_match_another_requires_confirmation(operations):
+    assert upload(operations, BUY, BUY.replace("10,20", "11,20")).status_code == 201
+    trade = next(
+        t for t in operations.get("/trades").json()["items"] if t["quantity"] == "11.000000"
+    )
+    path = f"/trades/{trade['id']}/correct"
+    payload = change(trade, quantity="10")
+    rejected = operations.post(path, json=payload)
+    assert rejected.status_code == 409 and rejected.json()["code"] == "matching_trade"
+    assert operations.post(path, json={**payload, "allow_match": True}).status_code == 200
+    assert operations.get("/holdings/BHP").json()["quantity"] == "20.000000"

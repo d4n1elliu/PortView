@@ -1,11 +1,11 @@
 from datetime import UTC, date, datetime
 
-from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import IncomeKind, IncomePayment, LedgerEvent, Security, Trade, TradeSide, User
 from app.schemas.income import IncomePage, IncomeTotals, PaymentInput, PaymentRead
+from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
 from app.services.trade_import import lock_securities
 from app.services.trades import active_trade
@@ -33,8 +33,7 @@ def check_income_history(db: Session, ids: set[int], trades: list[Trade]):
     for security_id, paid_on in payments:
         if first.get(security_id, date.max) > paid_on:
             ticker = db.get(Security, security_id).ticker
-            raise HTTPException(
-                409,
+            raise LedgerConflict(
                 f"This would leave {ticker} income on {paid_on} without an earlier purchase. Review the payment first.",
             )
 
@@ -72,19 +71,31 @@ def list_income(db: Session, ticker: str | None, year: int | None, limit: int, o
         .order_by(IncomePayment.paid_on.desc(), IncomePayment.id.desc())
     )
     items = [PaymentRead.from_payment(row) for row in db.scalars(query.limit(limit).offset(offset))]
+    paid_year = func.extract("year", IncomePayment.paid_on)
+    years = db.scalars(
+        select(paid_year)
+        .distinct()
+        .where(IncomePayment.voided_at.is_(None))
+        .order_by(paid_year.desc())
+    )
     return IncomePage(
-        items=items, total=count, limit=limit, offset=offset, totals=list(totals.values())
+        items=items,
+        total=count,
+        limit=limit,
+        offset=offset,
+        totals=list(totals.values()),
+        years=[int(y) for y in years],
     )
 
 
 def record_payment(db: Session, data: PaymentInput, user: User):
     if data.paid_on > market_today():
-        raise HTTPException(422, "Enter a payment date on or before today.")
+        raise InvalidEntry("Enter a payment date on or before today.")
     security = db.scalar(
         select(Security).where(Security.ticker == data.ticker.upper()).with_for_update()
     )
     if security is None:
-        raise HTTPException(422, "Choose a known ticker.")
+        raise InvalidEntry("Choose a known ticker.")
     purchase = db.scalar(
         select(Trade.id)
         .where(
@@ -96,9 +107,7 @@ def record_payment(db: Session, data: PaymentInput, user: User):
         .limit(1)
     )
     if not purchase:
-        raise HTTPException(
-            422, "Record a purchase of this security on or before the payment date."
-        )
+        raise InvalidEntry("Record a purchase of this security on or before the payment date.")
     duplicate = db.scalar(
         select(IncomePayment.id).where(
             IncomePayment.security_id == security.id,
@@ -109,7 +118,7 @@ def record_payment(db: Session, data: PaymentInput, user: User):
         )
     )
     if duplicate:
-        raise HTTPException(409, "This payment has already been recorded.")
+        raise LedgerConflict("This payment has already been recorded.")
     payment = IncomePayment(
         security=security,
         paid_on=data.paid_on,
@@ -135,9 +144,9 @@ def record_payment(db: Session, data: PaymentInput, user: User):
 def void_payment(db: Session, payment_id: int, reason: str, user: User):
     payment = db.get(IncomePayment, payment_id, with_for_update=True, populate_existing=True)
     if not payment:
-        raise HTTPException(404, "Payment not found.")
+        raise MissingEntry("Payment not found.")
     if payment.voided_at:
-        raise HTTPException(409, "This payment has already been voided.")
+        raise LedgerConflict("This payment has already been voided.")
     lock_securities(db, {payment.security_id})
     payment.voided_at = datetime.now(UTC)
     db.add(

@@ -47,3 +47,4 @@ class IncomeTotals(BaseModel):
 
 class IncomePage(Page[PaymentRead]):
     totals: list[IncomeTotals]
+    years: list[int]

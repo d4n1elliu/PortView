@@ -27,10 +27,16 @@ import type { TimeSeriesLine } from './TimeSeriesChart'
 const views = ['Returns', 'Risk & drawdown', 'Contributions'] as const
 const labels = { price: 'Price return', total: 'Total return' }
 
-function PortfolioPerformance({ currency }: { currency: string }) {
-  const [view, setView] = useState<(typeof views)[number]>('Returns')
+function PortfolioPerformance({
+  currency,
+  openRisk = false,
+}: {
+  currency: string
+  openRisk?: boolean
+}) {
+  const [view, setView] = useState<(typeof views)[number]>(openRisk ? 'Risk & drawdown' : 'Returns')
   const [group, setGroup] = useState<Grouping>('Holding')
-  const [basis, setBasis] = useState<ReturnBasis>('price')
+  const [basis, setBasis] = useState<ReturnBasis>(openRisk ? 'total' : 'price')
   const [selected, setSelected] = useState<PerformancePeriod>('inception')
   const load = useCallback((signal: AbortSignal) => getPortfolioPerformance(basis, signal), [basis])
   const { state, reload } = useApiQuery(load)

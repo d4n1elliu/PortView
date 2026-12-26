@@ -53,13 +53,28 @@ function renderDashboard(
   withHistory = false,
   pastHoldings?: Holding[],
   cash: CashBalance[] = [],
+  decline = '0',
 ) {
   const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('/portfolio/health'))
+      return Response.json({
+        as_of: '2026-03-17',
+        has_activity: holdings.length > 0 || cash.length > 0,
+        alerts: [],
+        unavailable: [],
+        drawdown: withHistory
+          ? { as_of: '2026-03-17', peak_date: '2026-03-16', decline_pct: decline }
+          : null,
+      })
     if (url.endsWith('/cash/balances')) return Response.json(cash)
     if (url.endsWith('/holdings?include_closed=true')) return Response.json(holdings)
     if (pastHoldings && url.endsWith('/holdings?include_closed=true&as_of=2026-11-06')) {
       return Response.json(pastHoldings)
     }
+    if (url.endsWith('/portfolio/performance?basis=total'))
+      return Response.json({ ...performance, attribution: {} })
+    if (url.endsWith('/portfolio/risk?basis=total&period=inception'))
+      return Response.json({ basis: 'total', period: 'inception', portfolio: null })
     if (url.endsWith('/portfolio/history')) return Response.json(withHistory ? history : [])
     if (url.endsWith('/portfolio/performance')) {
       return Response.json(
@@ -87,6 +102,12 @@ function renderDashboard(
     </MemoryRouter>,
   )
   return fetch
+}
+
+async function checkSummaryRequests(calls: [string][]) {
+  await waitFor(() => expect(calls.some(([url]) => url.endsWith('/cash/balances'))).toBe(true))
+  expect(calls.some(([url]) => url.endsWith('/portfolio/health'))).toBe(true)
+  expect(calls.some(([url]) => /\/portfolio\/(performance|history|risk)/.test(url))).toBe(false)
 }
 
 function stat(label: string) {
@@ -154,6 +175,26 @@ describe('Cash on the dashboard', () => {
       expect(stat('Market value')).toBe('$4,500.00')
     },
   )
+})
+
+it('opens total return risk since inception from a drawdown alert', async () => {
+  const fetch = renderDashboard([makeHolding()], true, undefined, [], '12.5')
+  fireEvent.click(await screen.findByRole('button', { name: 'View alerts' }))
+  fireEvent.click(await screen.findByRole('link', { name: 'View drawdown' }))
+  await waitFor(() =>
+    expect(
+      fetch.mock.calls.some(([url]) =>
+        url.endsWith('/portfolio/risk?basis=total&period=inception'),
+      ),
+    ).toBe(true),
+  )
+  expect(screen.getByRole('button', { name: 'Risk & drawdown' }).getAttribute('aria-pressed')).toBe(
+    'true',
+  )
+  expect(screen.getByRole('button', { name: 'Total return' }).getAttribute('aria-pressed')).toBe(
+    'true',
+  )
+  expect(document.activeElement?.id).toBe('drawdown')
 })
 
 describe('Dashboard valuations', () => {
@@ -281,8 +322,7 @@ describe('Dashboard valuations', () => {
     expect(await screen.findByText(/more than one currency/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'View closed positions' })).toBeTruthy()
     expect(screen.queryByText('Total P&L')).toBeNull()
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
-    expect(fetch.mock.calls[1][0]).toMatch(/\/cash\/balances$/)
+    await checkSummaryRequests(fetch.mock.calls)
   })
 })
 
@@ -340,7 +380,6 @@ describe('Dashboard trade warnings', () => {
 
     expect(await screen.findByRole('link', { name: 'Import trades' })).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
-    expect(fetch.mock.calls[1][0]).toMatch(/\/cash\/balances$/)
+    await checkSummaryRequests(fetch.mock.calls)
   })
 })

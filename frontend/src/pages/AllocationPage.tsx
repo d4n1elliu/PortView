@@ -12,6 +12,7 @@ import RebalancePreview from '../components/RebalancePreview'
 import TargetEditor from '../components/TargetEditor'
 import { DEFAULT_CURRENCY } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
+import { useCurrencyParam } from '../hooks/useCurrencyParam'
 import { useAuth } from '../lib/auth'
 import { formatCurrency, formatDateTime, NO_VALUE } from '../lib/format'
 import { can } from '../lib/roles'
@@ -178,13 +179,22 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
 }
 
 export default function AllocationPage() {
-  const [currency, setCurrency] = useState(DEFAULT_CURRENCY)
+  const [currency, setCurrency] = useCurrencyParam(DEFAULT_CURRENCY)
   const load = useCallback((signal: AbortSignal) => getAllocation(currency, signal), [currency])
   const { state, reload } = useApiQuery(load)
   return (
     <PageLayout title="Allocation">
       {state.status === 'loading' && <p className={MUTED_TEXT}>Loading allocation…</p>}
-      {state.status === 'error' && <LoadError message={state.message} onRetry={reload} />}
+      {state.status === 'error' && (
+        <>
+          <LoadError message={state.message} onRetry={reload} />
+          {currency !== DEFAULT_CURRENCY && (
+            <Button variant="secondary" onClick={() => setCurrency(DEFAULT_CURRENCY)}>
+              Return to {DEFAULT_CURRENCY}
+            </Button>
+          )}
+        </>
+      )}
       {state.status === 'loaded' && (
         <AllocationView initial={state.data} changeCurrency={setCurrency} reload={reload} />
       )}

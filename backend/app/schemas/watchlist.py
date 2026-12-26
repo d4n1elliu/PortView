@@ -2,8 +2,9 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
+from app.schemas.common import Page
 from app.services.price_quality import PriceStatus
 
 
@@ -31,3 +32,22 @@ class WatchlistItem(BaseModel):
     target: PriceTarget | None
     status: Literal["watching", "pending", "reached", "review", "unavailable"]
     move_to_target: Decimal | None = None
+
+
+class PriceAlertRead(BaseModel):
+    id: int
+    ticker: str
+    currency: str
+    price_date: date
+    close: Decimal
+    target: PriceTarget
+    is_read: bool
+
+
+class AlertPage(Page[PriceAlertRead]):
+    unread: int
+
+
+class ReadAlerts(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    ids: list[PositiveInt] = Field(min_length=1, max_length=100)

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
@@ -14,10 +14,22 @@ from app.services.splits import active_splits, by_ticker, price_in_units
 
 def save_entry(db: Session, user_id: int, security_id: int, target: PriceTarget | None) -> None:
     splits = active_splits(db, {security_id}) if target else []
+    checked_through = None
+    was_reached = False
+    if target:
+        today = market_today()
+        prices = latest_prices(db, today, security_ids={security_id})
+        price = next(iter(prices.values()), None)
+        checked_through = today - timedelta(days=1)
+        if price and price_status(price.price_date, today) == "current":
+            checked_through = max(price.price_date, checked_through)
+            was_reached = target.reached(price_in_units(price, today, splits))
     values = {
         "direction": target.direction if target else None,
         "target_price": target.price if target else None,
         "split_ids": [split.id for split in splits],
+        "checked_through": checked_through,
+        "was_reached": was_reached,
     }
     statement = insert(WatchlistEntry).values(user_id=user_id, security_id=security_id, **values)
     db.execute(

@@ -37,6 +37,9 @@ class GrowthPoint:
     as_of: date
     growth: Decimal
     benchmark: Decimal | None = None
+    # The denominator shared by every holding on this valuation date.
+    capital: Decimal = ZERO
+    income_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -110,14 +113,18 @@ def build_growth(
     previous_value = exit_proceeds = ZERO
     for point, benchmark_factor in zip(points, benchmark):
         cash = income.get(point.as_of, ZERO) if income else ZERO
-        if previous_value > ZERO or point.net_flow > ZERO:
+        capital = previous_value if previous_value > ZERO else max(point.net_flow, ZERO)
+        income_only = False
+        if capital > ZERO:
             factor *= ONE + daily_return(previous_value, point, cash)
             exit_proceeds = -point.net_flow + cash if point.market_value == ZERO else ZERO
         elif exit_proceeds > ZERO and cash:
             # Late payments after liquidation earn a return against the final sale proceeds.
-            factor *= ONE + cash / exit_proceeds
+            capital = exit_proceeds
+            income_only = True
+            factor *= ONE + cash / capital
             exit_proceeds += cash
-        growth.append(GrowthPoint(point.as_of, factor, benchmark_factor))
+        growth.append(GrowthPoint(point.as_of, factor, benchmark_factor, capital, income_only))
         previous_value = point.market_value
     return growth
 

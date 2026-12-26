@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -48,3 +49,40 @@ class IncomeTotals(BaseModel):
 class IncomePage(Page[PaymentRead]):
     totals: list[IncomeTotals]
     years: list[int]
+
+
+class IncomeMonth(BaseModel):
+    month: int
+    dividends: Decimal = Decimal("0.00")
+    distributions: Decimal = Decimal("0.00")
+    total: Decimal = Decimal("0.00")
+    previous_total: Decimal = Decimal("0.00")
+
+
+class SectorIncome(BaseModel):
+    sector: str
+    total: Decimal
+    share: Decimal
+
+
+class HoldingIncome(SectorIncome):
+    ticker: str
+    trailing_income: Decimal
+    yield_on_cost: Decimal | None
+    yield_status: Literal["available", "closed", "traded", "incomplete"]
+
+
+class IncomeComparison(IncomeTotals):
+    previous_total: Decimal
+    change: Decimal
+    change_fraction: Decimal | None
+    months: list[IncomeMonth]
+    holdings: list[HoldingIncome]
+    sectors: list[SectorIncome]
+
+
+class IncomeAnalytics(BaseModel):
+    years: list[int]
+    as_of: date
+    previous_as_of: date
+    currencies: list[IncomeComparison]

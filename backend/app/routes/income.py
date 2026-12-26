@@ -4,8 +4,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
 from app.routes.dependencies import PageParams, page_params, require_permission
-from app.schemas.income import IncomePage, PaymentInput, PaymentRead, VoidPayment
-from app.services import income
+from app.schemas.income import IncomeAnalytics, IncomePage, PaymentInput, PaymentRead, VoidPayment
+from app.services import income, income_analytics
 from app.services.permissions import Permission
 
 router = APIRouter(prefix="/income", tags=["income"])
@@ -20,6 +20,15 @@ def payments(
     db: Session = Depends(get_db),
 ):
     return income.list_income(db, ticker, year, page.limit, page.offset)
+
+
+@router.get("/analytics", response_model=IncomeAnalytics)
+def analytics(
+    ticker: str | None = Query(None, max_length=12),
+    year: int | None = Query(None, ge=2, le=9999),
+    db: Session = Depends(get_db),
+):
+    return income_analytics.compare_income(db, ticker, year)
 
 
 @router.post("", response_model=PaymentRead, status_code=201)

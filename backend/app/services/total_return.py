@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import BENCHMARK_TICKER
-from app.models import BenchmarkPrice, IncomePayment, Security
+from app.models import BenchmarkPrice, IncomePayment, Price, Security
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
 from app.services.portfolio_history import HistoryPoint, build_portfolio_history
@@ -41,6 +41,50 @@ class TotalReturn:
     currency: str | None
 
 
+@dataclass(frozen=True)
+class MatchedIncome:
+    by_day: dict[date, dict[str, Decimal]]
+    pending: Decimal = ZERO
+    excluded: Decimal = ZERO
+
+    @property
+    def totals(self) -> dict[date, Decimal]:
+        return {day: sum(payments.values(), ZERO) for day, payments in self.by_day.items()}
+
+
+def match_income(
+    db: Session, today: date, prices: Sequence[Price], points: Sequence[HistoryPoint]
+) -> MatchedIncome:
+    first_close = {}
+    for price in prices:
+        first_close[price.security_id] = min(
+            first_close.get(price.security_id, date.max), price.price_date
+        )
+    payments = db.execute(
+        select(
+            IncomePayment.security_id,
+            Security.ticker,
+            IncomePayment.paid_on,
+            func.sum(IncomePayment.amount),
+        )
+        .join(Security)
+        .where(IncomePayment.voided_at.is_(None), IncomePayment.paid_on <= today)
+        .group_by(IncomePayment.security_id, Security.ticker, IncomePayment.paid_on)
+    ).all()
+    days = [point.as_of for point in points]
+    income = defaultdict(lambda: defaultdict(Decimal))
+    excluded = pending = ZERO
+    for security_id, ticker, paid_on, amount in payments:
+        index = bisect_left(days, paid_on)
+        if index == len(days):
+            pending += amount
+        elif paid_on < days[0] or days[index] < first_close.get(security_id, date.max):
+            excluded += amount
+        else:
+            income[days[index]][ticker] += amount
+    return MatchedIncome(income, pending, excluded)
+
+
 def list_total_return(db: Session) -> TotalReturn:
     today = market_today()
     trades = list_trades_oldest_first(db, up_to=today)
@@ -50,27 +94,7 @@ def list_total_return(db: Session) -> TotalReturn:
     currency = next(iter(currencies), None)
     prices = list_prices_of_traded_securities(db)
     points = build_portfolio_history(trades, prices, active_splits(db))
-    first_close = {}
-    for price in prices:
-        first_close[price.security_id] = min(
-            first_close.get(price.security_id, date.max), price.price_date
-        )
-    payments = db.execute(
-        select(IncomePayment.security_id, IncomePayment.paid_on, func.sum(IncomePayment.amount))
-        .where(IncomePayment.voided_at.is_(None), IncomePayment.paid_on <= today)
-        .group_by(IncomePayment.security_id, IncomePayment.paid_on)
-    ).all()
-    days = [point.as_of for point in points]
-    income = defaultdict(Decimal)
-    excluded = pending = ZERO
-    for security_id, paid_on, amount in payments:
-        index = bisect_left(days, paid_on)
-        if index == len(days):
-            pending += amount
-        elif paid_on < days[0] or days[index] < first_close.get(security_id, date.max):
-            excluded += amount
-        else:
-            income[days[index]] += amount
+    income = match_income(db, today, prices, points)
     adjusted = dict(
         db.execute(
             select(BenchmarkPrice.price_date, BenchmarkPrice.adjusted_close)
@@ -83,7 +107,12 @@ def list_total_return(db: Session) -> TotalReturn:
         ).all()
     )
     return build_total_return(
-        points, income, adjusted, currency=currency, pending=pending, excluded=excluded
+        points,
+        income.totals,
+        adjusted,
+        currency=currency,
+        pending=income.pending,
+        excluded=income.excluded,
     )
 
 

@@ -99,6 +99,30 @@ export interface ReturnAttribution {
   cash_income: string
 }
 
+export interface Contribution {
+  sector: string
+  contribution: string
+  cash_income: string | null
+}
+
+export interface HoldingContribution extends Contribution {
+  ticker: string
+  closed: boolean
+}
+
+export interface ContributionReport {
+  basis: ReturnBasis
+  period: PerformancePeriod
+  currency: string | null
+  start_date: string | null
+  as_of: string | null
+  portfolio_return: string | null
+  holdings: HoldingContribution[]
+  sectors: Contribution[]
+  unpriced: string[]
+  carried_forward: string[]
+}
+
 export interface RiskMetrics {
   annualised_volatility: string | null
   max_drawdown: string

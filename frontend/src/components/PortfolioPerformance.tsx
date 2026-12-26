@@ -19,14 +19,17 @@ import Card from './Card'
 import LoadState from './LoadState'
 import PeriodPicker from './PeriodPicker'
 import PortfolioRisk from './PortfolioRisk'
+import ReturnContributions from './ReturnContributions'
+import type { Grouping } from './ReturnContributions'
 import TimeSeriesChart from './TimeSeriesChart'
 import type { TimeSeriesLine } from './TimeSeriesChart'
 
+const views = ['Returns', 'Risk & drawdown', 'Contributions'] as const
 const labels = { price: 'Price return', total: 'Total return' }
 
 function PortfolioPerformance({ currency }: { currency: string }) {
-  const [view, setView] = useState<'Returns' | 'Risk & drawdown'>('Returns')
-  const showRisk = view === 'Risk & drawdown'
+  const [view, setView] = useState<(typeof views)[number]>('Returns')
+  const [group, setGroup] = useState<Grouping>('Holding')
   const [basis, setBasis] = useState<ReturnBasis>('price')
   const [selected, setSelected] = useState<PerformancePeriod>('inception')
   const load = useCallback((signal: AbortSignal) => getPortfolioPerformance(basis, signal), [basis])
@@ -84,16 +87,16 @@ function PortfolioPerformance({ currency }: { currency: string }) {
           <div className="space-y-4">
             <PeriodPicker
               periods={loaded.periods}
-              benchmark={showRisk ? null : loaded.benchmark}
+              benchmark={view === 'Returns' ? loaded.benchmark : null}
               selected={current}
               onSelect={setSelected}
             />
             <div
               role="group"
               aria-label="Performance view"
-              className="flex gap-5 border-b border-slate-200 text-sm font-medium"
+              className="flex gap-2 border-b border-slate-200 text-xs font-medium sm:gap-5 sm:text-sm"
             >
-              {(['Returns', 'Risk & drawdown'] as const).map((name) => {
+              {views.map((name) => {
                 const active = name === view
                 return (
                   <button
@@ -114,7 +117,15 @@ function PortfolioPerformance({ currency }: { currency: string }) {
                 )
               })}
             </div>
-            {showRisk ? (
+            {view === 'Contributions' && period ? (
+              <ReturnContributions
+                basis={basis}
+                period={period}
+                asOf={loaded.as_of}
+                group={group}
+                onGroup={setGroup}
+              />
+            ) : view === 'Risk & drawdown' ? (
               <PortfolioRisk basis={basis} period={current} />
             ) : (
               <Returns

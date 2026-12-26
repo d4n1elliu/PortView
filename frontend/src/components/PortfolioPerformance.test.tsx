@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, it, expect, vi } from 'vitest'
 
-import type { PortfolioPerformance as Performance, RiskReport } from '../api/types'
+import type {
+  ContributionReport,
+  PortfolioPerformance as Performance,
+  RiskReport,
+} from '../api/types'
 import PortfolioPerformance from './PortfolioPerformance'
 
 vi.mock('./Chart', () => ({
@@ -62,7 +67,11 @@ function setup() {
     Response.json(url.endsWith('?basis=total') ? total : price),
   )
   vi.stubGlobal('fetch', fetch)
-  render(<PortfolioPerformance currency="AUD" />)
+  render(
+    <MemoryRouter>
+      <PortfolioPerformance currency="AUD" />
+    </MemoryRouter>,
+  )
   return fetch
 }
 
@@ -254,4 +263,119 @@ it('treats a flat series as zero risk without a recovery date', async () => {
   expect(await screen.findByText(/had no drawdown/)).toBeTruthy()
   expect(within(screen.getByLabelText('Risk summary')).getAllByText('0.0%')).toHaveLength(3)
   expect(screen.queryByText('Ongoing')).toBeNull()
+})
+
+const contributions: ContributionReport = {
+  basis: 'price',
+  period: 'inception',
+  as_of: price.as_of,
+  start_date: price.periods[1].start_date,
+  portfolio_return: '0.155',
+  currency: 'AUD',
+  holdings: [
+    { ticker: 'BHP', sector: 'Materials', closed: false, contribution: '0.18', cash_income: null },
+    { ticker: 'RIO', sector: 'Materials', closed: true, contribution: '-0.025', cash_income: null },
+  ],
+  sectors: [{ sector: 'Materials', contribution: '0.155', cash_income: null }],
+  unpriced: ['CBA'],
+  carried_forward: ['BHP'],
+}
+
+it('loads contributions on demand and switches grouping without another request', async () => {
+  const fetch = setup()
+  await screen.findByRole('img')
+  expect(fetch).toHaveBeenCalledTimes(1)
+  fetch.mockResolvedValueOnce(Response.json(contributions))
+  toggle('Contributions')
+  const rows = within(await screen.findByRole('list', { name: 'Holding contributions' }))
+  expect(rows.getByRole('link', { name: 'BHP' }).getAttribute('href')).toBe('/securities/BHP')
+  expect(rows.getByText('Closed')).toBeTruthy()
+  expect(rows.getByText('+18.0 pp')).toBeTruthy()
+  expect(rows.getByText('-2.5 pp')).toBeTruthy()
+  expect(screen.getByText(/excluded holdings/).textContent).toContain('CBA')
+  expect(screen.getByText(/earlier closes/).textContent).toContain('BHP')
+  toggle('Sector')
+  const sectors = within(screen.getByRole('list', { name: 'Sector contributions' }))
+  expect(sectors.getByText('+15.5 pp')).toBeTruthy()
+  expect(sectors.queryByText('Closed')).toBeNull()
+  expect(fetch).toHaveBeenCalledTimes(2)
+  toggle('Returns')
+  expect(screen.queryByLabelText('Sector contributions')).toBeNull()
+})
+
+it('keeps the selected grouping and period when including income', async () => {
+  const fetch = setup()
+  fireEvent.click(await screen.findByRole('button', { name: /1 month/ }))
+  const monthly = {
+    ...contributions,
+    period: '1m',
+    start_date: price.periods[0].start_date,
+    portfolio_return: '0.05',
+    holdings: [{ ...contributions.holdings[0], contribution: '0.05' }],
+    sectors: [{ ...contributions.sectors[0], contribution: '0.05' }],
+  }
+  fetch.mockResolvedValueOnce(Response.json(monthly))
+  toggle('Contributions')
+  await screen.findByText('+5.0 pp')
+  toggle('Sector')
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/contributions\?basis=price&period=1m$/)
+  fetch.mockResolvedValueOnce(Response.json(total)).mockResolvedValueOnce(
+    Response.json({
+      ...monthly,
+      basis: 'total',
+      portfolio_return: '0.06',
+      holdings: [{ ...monthly.holdings[0], contribution: '0.06', cash_income: '11.00' }],
+      sectors: [{ ...monthly.sectors[0], contribution: '0.06', cash_income: '11.00' }],
+    }),
+  )
+  toggle('Total return')
+  const rows = within(await screen.findByRole('list', { name: 'Sector contributions' }))
+  expect(rows.getByText('+6.0 pp')).toBeTruthy()
+  expect(rows.getByText('$11.00')).toBeTruthy()
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/contributions\?basis=total&period=1m$/)
+  expect(screen.getByText(/Net income is already included/)).toBeTruthy()
+  expect(screen.getByText(/waiting for/)).toBeTruthy()
+})
+
+it.each([
+  { period: '1m' },
+  { basis: 'total' },
+  { portfolio_return: '0.14' },
+  { as_of: '2026-04-04' },
+  { start_date: '2026-01-01' },
+])('rejects a mismatched breakdown %o and can retry', async (mismatch) => {
+  const fetch = setup()
+  await screen.findByRole('img')
+  fetch.mockResolvedValueOnce(Response.json({ ...contributions, ...mismatch }))
+  toggle('Contributions')
+  expect((await screen.findByRole('alert')).textContent).toContain('do not match')
+  expect(screen.queryByText('Closed')).toBeNull()
+  fetch.mockResolvedValueOnce(Response.json(contributions))
+  toggle('Try again')
+  expect(await screen.findByText('Closed')).toBeTruthy()
+})
+
+it('keeps the direction of contributions smaller than one basis point', async () => {
+  const fetch = setup()
+  await screen.findByRole('img')
+  fetch.mockResolvedValueOnce(
+    Response.json({
+      ...contributions,
+      holdings: [
+        { ...contributions.holdings[0], contribution: '0.155001' },
+        { ...contributions.holdings[1], contribution: '-0.000001' },
+      ],
+    }),
+  )
+  toggle('Contributions')
+  expect(await screen.findByText('-0.0001 pp')).toBeTruthy()
+})
+
+it('displays missing coverage even when every holding is unpriced', async () => {
+  const fetch = setup()
+  await screen.findByRole('img')
+  fetch.mockResolvedValueOnce(Response.json({ ...contributions, holdings: [], sectors: [] }))
+  toggle('Contributions')
+  expect(await screen.findByText(/No priced holdings/)).toBeTruthy()
+  expect(screen.getByText(/excluded holdings/).textContent).toContain('CBA')
 })

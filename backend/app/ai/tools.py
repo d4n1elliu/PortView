@@ -3,6 +3,7 @@
 import json
 from collections.abc import Callable
 from datetime import date
+from decimal import Decimal
 
 from langchain_core.embeddings import Embeddings
 from langchain_core.tools import BaseTool, tool
@@ -35,6 +36,7 @@ from app.services import (
 )
 from app.services import trades as trades_service
 from app.services.allocation import allocation
+from app.services.contributions import list_contributions
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
 from app.services.portfolio_risk import list_risk
@@ -139,6 +141,24 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
         return _json({"basis": basis, **performance.model_dump(mode="json", exclude={"growth"})})
 
     @tool
+    def get_return_contributions(
+        basis: ReturnBasis = "price", period: RiskPeriod = "inception"
+    ) -> str:
+        """Explain which holdings and sectors drove the portfolio return in percentage points.
+
+        Quote the period, basis and coverage gaps. Holdings and sectors are two separate
+        breakdowns of the same return. Total includes net income, price excludes it.
+        """
+        try:
+            report = list_contributions(db, basis, period)
+        except InvalidEntry as error:
+            return _error(str(error))
+        data = report.model_dump(mode="json")
+        for row in data["holdings"] + data["sectors"]:
+            row["contribution_pp"] = str(Decimal(row.pop("contribution")) * 100)
+        return _json(data)
+
+    @tool
     def get_portfolio_risk(basis: ReturnBasis = "price", period: RiskPeriod = "inception") -> str:
         """Read portfolio and benchmark drawdowns, recovery and annualised volatility.
 
@@ -204,6 +224,7 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
         get_portfolio_history,
         get_portfolio_performance,
         get_portfolio_risk,
+        get_return_contributions,
         list_trades,
         list_securities,
         get_security_prices,

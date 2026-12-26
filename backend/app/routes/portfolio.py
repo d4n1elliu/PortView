@@ -2,11 +2,13 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.schemas.contributions import ContributionReport
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
 from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod, RiskReport
 from app.services import portfolio_history as portfolio_history_service
 from app.services import portfolio_performance as portfolio_performance_service
+from app.services.contributions import list_contributions
 from app.services.portfolio_risk import list_risk
 from app.services.total_return import list_total_return
 
@@ -26,6 +28,13 @@ def read_portfolio_performance(basis: ReturnBasis = "price", db: Session = Depen
     if basis == "total":
         return TotalReturnRead.from_total(list_total_return(db))
     return PerformanceRead.from_performance(portfolio_performance_service.list_performance(db))
+
+
+@router.get("/contributions", response_model=ContributionReport)
+def read_contributions(
+    basis: ReturnBasis = "price", period: RiskPeriod = "inception", db: Session = Depends(get_db)
+):
+    return list_contributions(db, basis, period)
 
 
 @router.get("/risk", response_model=RiskReport)

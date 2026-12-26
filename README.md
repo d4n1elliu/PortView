@@ -16,6 +16,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
+- **Return contributions.** See how each holding and sector affected the portfolio return, including sales, fees and recorded income.
 - **Risk and drawdown.** Compare volatility and declines with the benchmark. Check when the largest decline started, where it bottomed out and whether the portfolio recovered.
 - **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
 - **AI assistant.** Ask questions about the portfolio in plain English. Answers stream in, show which tools were used, and conversations are saved.
@@ -121,6 +122,16 @@ On the Dashboard, use **Price return** for trading and price changes alone, or *
 - **Payment dates.** Each active receipt counts once at the first valuation on or after payment. Voiding a payment removes it from the calculation. Payments after the last valuation wait for the next one. PortView flags receipts from before portfolio history or without a price for the security at the relevant valuation. While the portfolio is fully sold, later payments use the final sale proceeds plus any intervening income as their base.
 - **Contribution.** The difference between total and price return is the income contribution in percentage points, including compounding. Net income shows the cash amount counted during the period. For example, if a $1,000 holding closes at $980 and pays $20 on the same day, price return is −2%, income adds 2 percentage points and total return is 0%.
 - **Benchmark.** Price return uses the configured benchmark’s closing prices. Total return uses [Yahoo Finance’s adjusted closes](https://ca.finance.yahoo.com/quote/VAS.AX/history/) for the benchmark (VAS by default). The comparison requires a matching currency and an adjusted close on every portfolio valuation date in the selected period. Benchmark adjustment timing can differ from the portfolio’s net payment dates. Neither view creates trades or reinvests cash.
+
+### Return contributions
+
+Open **Dashboard → Performance → Contributions**. Select a period and either **Price return** or **Total return**, then switch between **Holding** and **Sector**. Each view breaks down the same portfolio return. For example, contributions of +4 and −1 percentage points (pp) explain a +3% portfolio return. A holding’s contribution depends on its size and its performance.
+
+- For each valuation, PortView subtracts the previous value and net trade flows from the closing value of each holding. Trade fees reduce gains. Total return also includes net payments on their matched valuation dates. The income column shows amounts already included.
+- PortView divides each gain by the same capital used for the daily portfolio return and scales it by the portfolio growth through the previous valuation in that period. This [base-period adjustment](https://quantdare.com/linking-impact-in-divergence-attribution/) accounts for compounding. Sector totals use current sector classifications and unrounded contributions. Displayed values may differ slightly due to rounding.
+- Since inception includes the first valuation. Other periods start after the selected opening close. Positions sold during the period and income paid after a sale can still contribute. The view flags missing and carried-forward closes. Deposits, withdrawals and idle cash are excluded.
+
+The authenticated endpoint `GET /portfolio/contributions?basis=total&period=3m` uses the same periods as performance. The default is price return since inception. It returns fractional contributions and requires a single portfolio currency. The dashboard and read-only assistant tool show contributions in percentage points.
 
 ### Risk and drawdown
 

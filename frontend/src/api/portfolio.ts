@@ -1,5 +1,7 @@
 import { request } from './client'
 import type {
+  ContributionReport,
+  PeriodReturn,
   PortfolioHistoryPoint,
   PortfolioPerformance,
   ReturnBasis,
@@ -23,6 +25,28 @@ export async function getPortfolioPerformance(
     throw new Error('The requested return type is unavailable. Try again after refreshing.')
   }
   return data
+}
+
+export async function getReturnContributions(
+  basis: ReturnBasis,
+  period: PeriodReturn,
+  asOf: string | null,
+  signal: AbortSignal,
+) {
+  const params = new URLSearchParams({ basis, period: period.period })
+  const report = await request<ContributionReport>('/portfolio/contributions?' + params, { signal })
+  if (
+    report.basis !== basis ||
+    report.period !== period.period ||
+    report.start_date !== period.start_date ||
+    report.as_of !== asOf ||
+    report.portfolio_return !== period.portfolio_return
+  ) {
+    throw new Error(
+      'Contributions do not match the selected performance figures. Refresh the dashboard.',
+    )
+  }
+  return report
 }
 
 export async function getPortfolioRisk(

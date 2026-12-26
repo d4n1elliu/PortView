@@ -18,6 +18,7 @@ from app.ai.retrieval import (
     no_reranker,
 )
 from app.models import TradeSide
+from app.models.security import DEFAULT_CURRENCY
 from app.schemas.holding import HoldingRead
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
@@ -33,6 +34,7 @@ from app.services import (
     securities,
 )
 from app.services import trades as trades_service
+from app.services.allocation import allocation
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
 from app.services.portfolio_risk import list_risk
@@ -81,6 +83,28 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
                 row["balance"] = None
             rows.append(row)
         return _json({"as_of": day.isoformat(), "balances": rows})
+
+    @tool
+    def get_portfolio_allocation(currency: str = DEFAULT_CURRENCY) -> str:
+        """Compare current weights including cash with shared targets in one currency.
+
+        Report the warnings. Weights and targets are percentages, drift is in percentage
+        points. A null ticker denotes cash. Null targets mean no plan has been saved.
+        """
+        try:
+            report = allocation(db, currency.strip().upper())
+        except InvalidEntry as error:
+            return _error(str(error))
+        return _json(
+            {
+                "currency": report.plan.currency,
+                "drift_limit_pp": str(report.plan.drift_limit_pp),
+                "concentration_limit_pct": str(report.plan.concentration_limit_pct),
+                **report.model_dump(
+                    mode="json", include={"as_of", "total_value", "warnings", "rows"}
+                ),
+            }
+        )
 
     @tool
     def get_portfolio_history(date_from: date | None = None, date_to: date | None = None) -> str:
@@ -176,6 +200,7 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
         list_holdings,
         get_holding,
         get_cash_balances,
+        get_portfolio_allocation,
         get_portfolio_history,
         get_portfolio_performance,
         get_portfolio_risk,

@@ -11,7 +11,7 @@ from app.ai.providers import get_chat_model
 from app.ai.tools import MAX_ROWS, portfolio_tools
 from app.ai.usage import record_usage
 from app.main import app
-from app.models import AiUsage, CashTransfer, Role
+from app.models import AiUsage, AllocationPlan, CashTransfer, Role
 from factories import buy, closes, make_security, make_user, sell, sign_in
 
 MONDAY = date(2026, 11, 9)
@@ -143,6 +143,40 @@ def test_cash_tool_shares_only_totals_and_masks_incomplete_balances(db, portfoli
     assert "Private note" not in str(monday) and user.name not in str(monday)
     assert call(db, "get_cash_balances")["balances"][0]["balance"] == "2100.00"
     assert "error" in call(db, "get_cash_balances", as_of="2999-01-01")
+
+
+def test_allocation_tool_only_shares_weights_and_saved_targets(db, portfolio, save):
+    assert "error" in call(db, "get_portfolio_allocation", currency="XYZ")
+    unfunded = call(db, "get_portfolio_allocation")
+    assert unfunded["warnings"] and unfunded["total_value"] is None
+    assert unfunded["rows"][0]["target_pct"] is None
+    manager = save(make_user(Role.PORTFOLIO_MANAGER))
+    save(
+        AllocationPlan(
+            currency="AUD",
+            revision=1,
+            targets={"BHP": "60.00"},
+            drift_limit_pp=5,
+            concentration_limit_pct=70,
+            recorded_by=manager,
+        ),
+        CashTransfer(
+            kind="deposit",
+            currency="AUD",
+            reference="Private note",
+            amount=6000,
+            effective_date=MONDAY,
+            recorded_by=manager,
+        ),
+    )
+    report = call(db, "get_portfolio_allocation", currency="aud")
+    assert report["currency"] == "AUD" and report["total_value"] == "6300.00"
+    bhp, cash = report["rows"]
+    assert bhp["weight_pct"] == "66.67" and bhp["drift_pp"] == "6.67"
+    assert bhp["outside_limit"] and not bhp["concentrated"]
+    assert cash["ticker"] is None and cash["target_pct"] == "40.00"
+    assert "simulation" not in report and "saved_by" not in report
+    assert "Private note" not in str(report) and manager.name not in str(report)
 
 
 def test_one_holding_trades_and_prices_can_be_read_by_ticker(db, portfolio):

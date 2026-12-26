@@ -175,6 +175,13 @@ def correct(
     return TradeRead.from_trade(ledger.correct_trade(db, trade_id, change, user))
 
 
+@router.post("/{trade_id}/void", status_code=204)
+def void_trade(
+    trade_id: int, change: Change, db: Session = Depends(get_db), user: User = Depends(operations)
+):
+    ledger.void_trade(db, trade_id, change, user)
+
+
 @router.post("/imports/{batch_id}/rollback", response_model=ImportBatchRead)
 def rollback(
     batch_id: int, change: Change, db: Session = Depends(get_db), user: User = Depends(operations)

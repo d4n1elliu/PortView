@@ -157,15 +157,21 @@ def record_trade(db: Session, data: ConfirmTrade, user: User):
     return trade
 
 
-def correct_trade(db: Session, trade_id: int, change: Correction, user: User):
+def _lock_trade(db: Session, trade_id: int, revision: int) -> tuple[Trade, ImportBatch | None]:
     batch_id = db.scalar(select(Trade.import_batch_id).where(Trade.id == trade_id))
     batch = _lock_batch(db, batch_id) if batch_id else None
     trade = db.get(Trade, trade_id, with_for_update=True, populate_existing=True)
     if trade is None:
         raise MissingEntry("Trade not found.")
-    if trade.revision != change.revision:
-        raise LedgerConflict("This trade has changed. Reload before correcting it.")
+    if trade.voided_at:
+        raise LedgerConflict("This trade has already been voided.")
+    if trade.revision != revision:
+        raise LedgerConflict("This trade has changed. Reload before changing it.")
+    return trade, batch
 
+
+def correct_trade(db: Session, trade_id: int, change: Correction, user: User):
+    trade, batch = _lock_trade(db, trade_id, change.revision)
     ids = security_ids_by_ticker(db)
     new = _validated(change, set(ids))
     affected = {trade.security_id, ids[new.ticker]}
@@ -217,6 +223,36 @@ def correct_trade(db: Session, trade_id: int, change: Correction, user: User):
     return trade
 
 
+def _check_removal(db: Session, rows: list[Trade]):
+    ids = {t.security_id for t in rows}
+    removed = {t.id for t in rows}
+    lock_securities(db, ids)
+    saved = list_trades_oldest_first(db, security_ids=ids)
+    proposed = [t for t in saved if t.id not in removed]
+    splits = active_splits(db, ids)
+    check_sales(saved, proposed, splits, splits)
+    check_income_history(db, ids, proposed)
+
+
+def void_trade(db: Session, trade_id: int, change: Change, user: User):
+    trade, batch = _lock_trade(db, trade_id, change.revision)
+    _check_removal(db, [trade])
+    trade.voided_at = datetime.now(UTC)
+    trade.revision += 1
+    if batch:
+        batch.revision += 1
+    db.add(
+        LedgerEvent(
+            actor_id=user.id,
+            action="void_trade",
+            entity_id=trade.id,
+            reason=change.reason,
+            before=_snapshot(trade, trade.security.ticker),
+        )
+    )
+    db.commit()
+
+
 def rollback_import(db: Session, batch_id: int, change: Change, user: User):
     batch = _lock_batch(db, batch_id)
     if batch.revision != change.revision:
@@ -224,13 +260,8 @@ def rollback_import(db: Session, batch_id: int, change: Change, user: User):
     rows = batch_trades(db, batch_id)
     if not rows or len(rows) != batch.row_count:
         raise LedgerConflict("The saved trades do not match the original import count.")
-    ids = {t.security_id for t in rows}
-    lock_securities(db, ids)
-    saved = list_trades_oldest_first(db, security_ids=ids)
-    proposed = [t for t in saved if t.import_batch_id != batch_id]
-    splits = active_splits(db, ids)
-    check_sales(saved, proposed, splits, splits)
-    check_income_history(db, ids, proposed)
+    active = [row for row in rows if row.voided_at is None]
+    _check_removal(db, active)
     batch.rolled_back_at = datetime.now(UTC)
     batch.revision += 1
     db.add(
@@ -239,7 +270,7 @@ def rollback_import(db: Session, batch_id: int, change: Change, user: User):
             action="rollback",
             entity_id=batch.id,
             reason=change.reason,
-            before={"file": batch.file_name, "trades": len(rows)},
+            before={"file": batch.file_name, "trades": len(active)},
         )
     )
     db.commit()

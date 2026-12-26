@@ -148,6 +148,55 @@ def test_manual_entries_reject_invalid_fields_and_protect_later_sales(operations
     assert client.get("/trades/events").json()["total"] == 1
 
 
+def test_void_manual_trade_retains_audit_but_leaves_active_calculations(operations):
+    client = operations
+    trade = client.post("/trades", json=reviewed(client)).json()
+    path = f"/trades/{trade['id']}"
+    updated = client.post(path + "/correct", json=change(trade, price="22")).json()
+    reason = {"reason": "Wrong account", "revision": 2}
+    assert client.post(path + "/void", json={"revision": 2, "reason": " "}).status_code == 422
+    assert client.post(path + "/void", json={**reason, "revision": 1}).status_code == 409
+    assert client.post(path + "/void", json=reason).status_code == 204
+    assert client.post(path + "/void", json=reason).status_code == 409
+    assert client.post(path + "/correct", json=change(updated, price="30")).status_code == 409
+    assert client.get("/trades").json()["total"] == 0
+    assert len(client.get("/trades/export").text.splitlines()) == 1
+    assert client.get("/cash/balances").json() == []
+    assert client.get("/holdings?include_closed=true").json() == []
+    assert client.post("/income", json=PAYMENT).status_code == 422
+    assert (
+        client.post("/trades/preview", json={**ENTRY, "price": "22"}).json()["saved_matches"] == 0
+    )
+    events = client.get("/trades/events").json()["items"]
+    assert [e["action"] for e in events] == ["void_trade", "correction", "record_trade"]
+    assert events[0]["actor"] == "Test operations" and events[0]["reason"] == "Wrong account"
+    assert events[0]["before"]["price"] == updated["price"]
+    assert events[1]["before"] == events[2]["after"]
+
+
+def test_void_protects_sales_and_income_and_invalidates_import_review(operations):
+    client = operations
+    assert upload(client, BUY, SELL).status_code == 201
+    batch = client.get("/trades/imports").json()["items"][0]
+    path = f"/trades/imports/{batch['id']}"
+    buy, sale = client.get(path + "/trades").json()
+    reason = {"reason": "Bad fill", "revision": 1}
+    void_buy = f"/trades/{buy['id']}/void"
+    assert client.post(void_buy, json=reason).status_code == 409
+    assert client.post(f"/trades/{sale['id']}/void", json=reason).status_code == 204
+    assert client.get("/holdings/BHP").json()["quantity"] == "10.000000"
+    assert client.post(path + "/rollback", json=reason).status_code == 409
+    payment = client.post("/income", json=PAYMENT).json()
+    assert client.post(void_buy, json=reason).status_code == 409
+    assert client.post(f"/income/{payment['id']}/void", json={"reason": "Error"}).status_code == 204
+    assert client.post(path + "/rollback", json={**reason, "revision": 2}).status_code == 200
+    assert client.post(void_buy, json=reason).status_code == 409
+    rows = client.get(path + "/trades").json()
+    assert rows[0]["voided_at"] is None and rows[1]["voided_at"]
+    assert client.get("/trades/events").json()["items"][0]["before"]["trades"] == 1
+    assert client.get("/trades").json()["total"] == 0
+
+
 def test_correct_and_rollback_keep_an_audit_trail(operations, db, save):
     from datetime import date
 
@@ -220,7 +269,13 @@ def test_ledger_writes_require_operations(db, save, client_with_session, role):
     assert client.get("/income").status_code == 200
     assert client.post("/income", json=PAYMENT).status_code == 403
     assert client.post("/income/1/void", json={"reason": "Void"}).status_code == 403
-    for path in ("/trades/preview", "/trades", "/trades/1/correct", "/trades/imports/1/rollback"):
+    for path in (
+        "/trades/preview",
+        "/trades",
+        "/trades/1/correct",
+        "/trades/1/void",
+        "/trades/imports/1/rollback",
+    ):
         assert client.post(path, json={}).status_code == 403
 
 

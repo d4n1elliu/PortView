@@ -10,7 +10,9 @@ from app.models import ImportBatch, Security, Trade, TradeSide
 
 def active_trade():
     archived = select(ImportBatch.id).where(ImportBatch.rolled_back_at.is_not(None))
-    return Trade.import_batch_id.is_(None) | Trade.import_batch_id.not_in(archived)
+    return Trade.voided_at.is_(None) & (
+        Trade.import_batch_id.is_(None) | Trade.import_batch_id.not_in(archived)
+    )
 
 
 class TradeSort(StrEnum):

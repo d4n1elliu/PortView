@@ -297,6 +297,8 @@ A set of 41 golden questions about the sample research notes scores each step of
 
 The library is only ten chunks, so treat these as a guide.
 
+Run `scripts.seed_research` and `scripts.run_evals` from `backend/` in a local checkout. Both depend on `sample_data/`, which the production image excludes along with these tools.
+
 ```bash
 python -m scripts.run_evals              # search only: free
 python -m scripts.run_evals --answers    # also judges the assistant's answers: spends API credit

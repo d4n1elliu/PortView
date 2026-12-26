@@ -14,6 +14,7 @@ from app.database import get_db
 from app.request_log import LOG_FORMAT, log_request
 from app.routes import (
     ai,
+    allocation,
     auth,
     cash,
     corporate_actions,
@@ -79,6 +80,7 @@ register_error_handlers(app)
 app.include_router(auth.router)
 for router in (
     ai.router,
+    allocation.router,
     cash.router,
     corporate_actions.router,
     holdings.router,

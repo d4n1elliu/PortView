@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 
 import { CHART_COLOURS, CHART_EDGE_PADDING, CHART_TEXT_STYLE } from '../lib/chartStyle'
 import type { ChartOption, MarkPointComponentOption } from '../lib/echarts'
-import { formatDate } from '../lib/format'
+import { formatDate, NO_VALUE } from '../lib/format'
 import Chart from './Chart'
 
 const LINE_WIDTH = 2
@@ -15,10 +15,11 @@ const NO_MARKERS: TimeSeriesMarker[] = []
 
 export interface TimeSeriesLine {
   name: string
-  values: number[]
+  values: (number | null)[]
   colour: string
   dashed?: boolean
   shade?: boolean
+  step?: 'end'
 }
 
 interface TimeSeriesMarker {
@@ -69,7 +70,8 @@ function timeSeriesOption(
       trigger: 'axis',
       textStyle: CHART_TEXT_STYLE,
       axisPointer: { lineStyle: { color: CHART_COLOURS.baseline, type: 'solid' } },
-      valueFormatter: (value) => formatValue(Number(value)),
+      valueFormatter: (value) =>
+        value == null || !Number.isFinite(Number(value)) ? NO_VALUE : formatValue(Number(value)),
     },
     xAxis: {
       type: 'time',
@@ -98,9 +100,15 @@ function timeSeriesOption(
     series: lines.map((line, index) => ({
       type: 'line',
       name: line.name,
-      data: line.values.map((value, index) => [dates[index], value]),
-      showSymbol: false,
-      symbolSize: HOVER_DOT_SIZE,
+      data: line.values.map((value, index) => [dates[index], value ?? '-']),
+      step: line.step,
+      showSymbol: line.values.length === 1 || line.values.includes(null),
+      symbolSize: line.values.includes(null)
+        ? (_, { dataIndex }) =>
+            line.values[dataIndex - 1] == null && line.values[dataIndex + 1] == null
+              ? HOVER_DOT_SIZE
+              : 0
+        : HOVER_DOT_SIZE,
       itemStyle: { color: line.colour },
       lineStyle: { color: line.colour, width: LINE_WIDTH, type: line.dashed ? 'dashed' : 'solid' },
       areaStyle: line.shade ? { color: line.colour, opacity: 0.1, origin: 'end' } : undefined,

@@ -12,6 +12,7 @@ from app.schemas.portfolio_health import PortfolioHealth
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
 from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod, RiskReport
+from app.schemas.portfolio_value import PortfolioValueHistory
 from app.schemas.report import (
     DeliveryHistory,
     ReportFrequency,
@@ -27,6 +28,7 @@ from app.services.permissions import Permission
 from app.services.portfolio_health import portfolio_health
 from app.services.portfolio_report import preview_report
 from app.services.portfolio_risk import list_risk
+from app.services.portfolio_value import portfolio_value_history
 from app.services.report_schedule import delivery_history, report_settings, set_preference
 from app.services.statement import build_statement
 from app.services.statement_export import positions_csv, version_of
@@ -92,6 +94,17 @@ def list_portfolio_history(db: Session = Depends(get_db)):
     """List the market value and cost basis of the portfolio on each priced date, oldest first."""
     points = portfolio_history_service.list_portfolio_history(db)
     return [PortfolioHistoryPoint.from_point(point) for point in points]
+
+
+@router.get("/value-history", response_model=PortfolioValueHistory)
+def read_portfolio_value_history(
+    response: Response,
+    currency: str = Query(DEFAULT_CURRENCY, pattern="^[A-Z]{3}$"),
+    period: RiskPeriod = "inception",
+    db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "no-store"
+    return portfolio_value_history(db, currency, period)
 
 
 @router.get("/performance", response_model=TotalReturnRead | PerformanceRead)

@@ -11,6 +11,7 @@ import { priceCoverage } from '../lib/valuation'
 import { ROUTES } from '../routes'
 import Alert from './Alert'
 import LoadError from './LoadError'
+import PortfolioValueHistory from './PortfolioValueHistory'
 
 function CurrencySummary({ cash, holdings }: { cash: CashBalance; holdings: Holding[] }) {
   const { currency, balance, deposits, withdrawals, first_shortfall_on, oversold } = cash
@@ -75,11 +76,17 @@ export default function CashOverview({ holdings }: { holdings: Holding[] }) {
   if (state.status === 'loading') return <p className={MUTED_TEXT}>Loading cash…</p>
   if (state.status === 'error')
     return <LoadError message={'Could not load cash. ' + state.message} onRetry={reload} />
-  return state.data.map((cash) => (
-    <CurrencySummary
-      key={cash.currency}
-      cash={cash}
-      holdings={holdings.filter((h) => h.currency === cash.currency)}
-    />
-  ))
+  if (!state.data.length) return null
+  return (
+    <>
+      {state.data.map((cash) => (
+        <CurrencySummary
+          key={cash.currency}
+          cash={cash}
+          holdings={holdings.filter((h) => h.currency === cash.currency)}
+        />
+      ))}
+      <PortfolioValueHistory currencies={state.data.map((cash) => cash.currency)} />
+    </>
+  )
 }

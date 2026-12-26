@@ -4,6 +4,7 @@ import type {
   PeriodReturn,
   PortfolioHistoryPoint,
   PortfolioPerformance,
+  PortfolioValueHistory,
   ReturnBasis,
   PerformancePeriod,
   RiskReport,
@@ -12,6 +13,21 @@ import type {
 /** Fetch the value of the portfolio on each priced date, oldest first. */
 export function listPortfolioHistory(signal?: AbortSignal): Promise<PortfolioHistoryPoint[]> {
   return request<PortfolioHistoryPoint[]>('/portfolio/history', { signal })
+}
+
+export async function getPortfolioValueHistory(
+  currency: string,
+  period: PerformancePeriod,
+  signal: AbortSignal,
+) {
+  const params = new URLSearchParams({ currency, period })
+  const data = await request<PortfolioValueHistory>('/portfolio/value-history?' + params, {
+    signal,
+  })
+  if (data.currency !== currency || data.period !== period) {
+    throw new Error('The value history does not match the selected currency and period.')
+  }
+  return data
 }
 
 /** Fetch the time-weighted return of the portfolio over each period. */

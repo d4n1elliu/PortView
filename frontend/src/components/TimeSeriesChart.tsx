@@ -18,6 +18,7 @@ export interface TimeSeriesLine {
   values: number[]
   colour: string
   dashed?: boolean
+  shade?: boolean
 }
 
 interface TimeSeriesMarker {
@@ -102,6 +103,7 @@ function timeSeriesOption(
       symbolSize: HOVER_DOT_SIZE,
       itemStyle: { color: line.colour },
       lineStyle: { color: line.colour, width: LINE_WIDTH, type: line.dashed ? 'dashed' : 'solid' },
+      areaStyle: line.shade ? { color: line.colour, opacity: 0.1, origin: 'end' } : undefined,
       markPoint: index === 0 && markers.length > 0 ? markPoints(markers) : undefined,
     })),
   }

@@ -1,13 +1,13 @@
-from typing import Literal
-
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
+from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod, RiskReport
 from app.services import portfolio_history as portfolio_history_service
 from app.services import portfolio_performance as portfolio_performance_service
+from app.services.portfolio_risk import list_risk
 from app.services.total_return import list_total_return
 
 router = APIRouter(prefix="/portfolio", tags=["portfolio"])
@@ -21,10 +21,16 @@ def list_portfolio_history(db: Session = Depends(get_db)):
 
 
 @router.get("/performance", response_model=TotalReturnRead | PerformanceRead)
-def read_portfolio_performance(
-    basis: Literal["price", "total"] = "price", db: Session = Depends(get_db)
-):
+def read_portfolio_performance(basis: ReturnBasis = "price", db: Session = Depends(get_db)):
     """Time-weighted price returns or total returns including recorded net cash income."""
     if basis == "total":
         return TotalReturnRead.from_total(list_total_return(db))
     return PerformanceRead.from_performance(portfolio_performance_service.list_performance(db))
+
+
+@router.get("/risk", response_model=RiskReport)
+def read_portfolio_risk(
+    basis: ReturnBasis = "price", period: RiskPeriod = "inception", db: Session = Depends(get_db)
+):
+    """Measure risk on the selected time-weighted return series."""
+    return list_risk(db, basis, period)

@@ -168,6 +168,15 @@ def test_history_performance_and_securities_can_be_read(db, portfolio):
     assert [security["ticker"] for security in call(db, "list_securities")] == ["BHP", "CBA"]
 
 
+def test_risk_tool_returns_the_selected_summary_without_chart_data(db, portfolio):
+    report = call(db, "get_portfolio_risk", basis="total", period="inception")
+    assert report["basis"] == "total" and report["period"] == "inception"
+    assert report["portfolio"]["max_drawdown"] == "0.000000"
+    assert report["portfolio"]["annualised_volatility"] is None
+    assert report["benchmark"] is None and "drawdowns" not in report
+    assert call(db, "get_portfolio_risk", period="3m")["portfolio"] is None
+
+
 def test_a_tool_says_so_when_it_cannot_answer(db, portfolio):
     assert call(db, "get_holding", ticker="XYZ") == {"error": "No security has the ticker 'XYZ'."}
     assert call(db, "get_security_prices", ticker="XYZ") == {

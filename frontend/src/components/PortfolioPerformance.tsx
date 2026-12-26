@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { getPortfolioPerformance } from '../api/portfolio'
 import type {
   PerformancePeriod,
+  PeriodReturn,
   PortfolioPerformance as Performance,
   ReturnBasis,
   ReturnAttribution,
@@ -17,17 +18,24 @@ import Alert from './Alert'
 import Card from './Card'
 import LoadState from './LoadState'
 import PeriodPicker from './PeriodPicker'
+import PortfolioRisk from './PortfolioRisk'
 import TimeSeriesChart from './TimeSeriesChart'
 import type { TimeSeriesLine } from './TimeSeriesChart'
 
 const labels = { price: 'Price return', total: 'Total return' }
 
 function PortfolioPerformance({ currency }: { currency: string }) {
+  const [view, setView] = useState<'Returns' | 'Risk & drawdown'>('Returns')
+  const showRisk = view === 'Risk & drawdown'
   const [basis, setBasis] = useState<ReturnBasis>('price')
   const [selected, setSelected] = useState<PerformancePeriod>('inception')
   const load = useCallback((signal: AbortSignal) => getPortfolioPerformance(basis, signal), [basis])
   const { state, reload } = useApiQuery(load)
   const performance = state.status === 'loaded' ? state.data : null
+  const period =
+    performance?.periods.find((p) => p.period === selected && p.portfolio_return !== null) ??
+    performance?.periods.find((p) => p.period === 'inception')
+  const current = period?.period ?? 'inception'
   const reportingCurrency = performance?.currency ?? currency
   const total = basis === 'total'
   const pending = Number(performance?.pending_income ?? 0)
@@ -73,13 +81,50 @@ function PortfolioPerformance({ currency }: { currency: string }) {
         isEmpty={(loaded) => loaded.growth.length === 0}
       >
         {(loaded) => (
-          <Returns
-            performance={loaded}
-            currency={reportingCurrency}
-            total={total}
-            selected={selected}
-            onSelect={setSelected}
-          />
+          <div className="space-y-4">
+            <PeriodPicker
+              periods={loaded.periods}
+              benchmark={showRisk ? null : loaded.benchmark}
+              selected={current}
+              onSelect={setSelected}
+            />
+            <div
+              role="group"
+              aria-label="Performance view"
+              className="flex gap-5 border-b border-slate-200 text-sm font-medium"
+            >
+              {(['Returns', 'Risk & drawdown'] as const).map((name) => {
+                const active = name === view
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setView(name)}
+                    className={
+                      'border-b-2 py-2 ' +
+                      FOCUS_OUTLINE +
+                      (active
+                        ? ' border-blue-600 text-blue-700'
+                        : ' border-transparent text-slate-600 hover:text-slate-900')
+                    }
+                  >
+                    {name}
+                  </button>
+                )
+              })}
+            </div>
+            {showRisk ? (
+              <PortfolioRisk basis={basis} period={current} />
+            ) : (
+              <Returns
+                performance={loaded}
+                currency={reportingCurrency}
+                total={total}
+                period={period}
+              />
+            )}
+          </div>
         )}
       </LoadState>
       {total && (pending > 0 || excluded > 0) && (
@@ -108,16 +153,12 @@ interface ReturnsProps {
   performance: Performance
   total: boolean
   currency: string
-  selected: PerformancePeriod
-  onSelect: (period: PerformancePeriod) => void
+  period: PeriodReturn | undefined
 }
 
-function Returns({ performance, total, currency, selected, onSelect }: ReturnsProps) {
-  const { benchmark, periods, growth } = performance
-  const { period, dates, lines } = useMemo(() => {
-    const period =
-      periods.find((p) => p.period === selected && p.portfolio_return !== null) ??
-      periods.find((p) => p.period === 'inception')
+function Returns({ performance, total, currency, period }: ReturnsProps) {
+  const { benchmark, growth } = performance
+  const { dates, lines } = useMemo(() => {
     const series = returnSeries(growth, period)
     const lines: TimeSeriesLine[] = [
       {
@@ -134,20 +175,14 @@ function Returns({ performance, total, currency, selected, onSelect }: ReturnsPr
         dashed: true,
       })
     }
-    return { period, dates: series.dates, lines }
-  }, [growth, benchmark, periods, selected])
+    return { dates: series.dates, lines }
+  }, [growth, benchmark, period])
   const current = period?.period ?? 'inception'
   const detail = performance.attribution?.[current]
   const excess = excessReturn(period)
 
   return (
     <div className="space-y-4">
-      <PeriodPicker
-        periods={periods}
-        benchmark={benchmark}
-        selected={current}
-        onSelect={onSelect}
-      />
       {total && detail && period?.portfolio_return != null && (
         <Breakdown detail={detail} currency={currency} total={period.portfolio_return} />
       )}

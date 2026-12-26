@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, it, expect, vi } from 'vitest'
 
-import type { PortfolioPerformance as Performance } from '../api/types'
+import type { PortfolioPerformance as Performance, RiskReport } from '../api/types'
 import PortfolioPerformance from './PortfolioPerformance'
 
 vi.mock('./Chart', () => ({
@@ -122,4 +122,136 @@ it('rejects a legacy price-only response when total return is requested', async 
     'requested return type is unavailable',
   )
   expect(screen.queryByRole('img')).toBeNull()
+})
+
+const metrics = {
+  annualised_volatility: '0.134',
+  current_drawdown: '-0.06',
+  current_peak_date: '2026-04-01',
+  current_drawdown_days: 2,
+  max_drawdown: '-0.12',
+  peak_date: '2026-03-03',
+  trough_date: '2026-03-05',
+  recovery_date: '2026-03-15',
+  recovery_days: 10,
+  duration_days: 12,
+}
+const risk: RiskReport = {
+  basis: 'price',
+  period: 'inception',
+  as_of: '2026-04-03',
+  start_date: '2026-01-02',
+  observations: 65,
+  sparse_history: false,
+  portfolio: metrics,
+  benchmark_ticker: 'VAS',
+  benchmark: {
+    ...metrics,
+    max_drawdown: '-0.08',
+    recovery_days: null,
+    recovery_date: null,
+    duration_days: 31,
+  },
+  drawdowns: [
+    { as_of: '2026-03-03', portfolio: '0', benchmark: '0' },
+    { as_of: '2026-03-05', portfolio: '-0.12', benchmark: '-0.08' },
+    { as_of: '2026-04-03', portfolio: '-0.06', benchmark: '-0.06' },
+  ],
+}
+
+it('loads risk on demand and distinguishes current, recovered and ongoing declines', async () => {
+  const fetch = setup()
+  await screen.findByRole('img')
+  expect(fetch.mock.calls.map(([url]) => url).some((url) => url.includes('/risk'))).toBe(false)
+  fetch.mockResolvedValueOnce(Response.json(risk))
+  toggle('Risk & drawdown')
+  const stats = within(await screen.findByLabelText('Risk summary'))
+  expect(stats.getByText('13.4%')).toBeTruthy()
+  expect(stats.getByText('-12.0%')).toBeTruthy()
+  expect(stats.getByText('VAS -8.0%')).toBeTruthy()
+  expect(screen.getByText(/below its 01 Apr 2026 peak for 2 days/)).toBeTruthy()
+  expect(
+    within(screen.getByLabelText('Portfolio maximum drawdown')).getByText('10 days'),
+  ).toBeTruthy()
+  expect(within(screen.getByLabelText('VAS maximum drawdown')).getByText('Ongoing')).toBeTruthy()
+  expect(screen.getByRole('img', { name: /Drawdown from peak, price only/ }).textContent).toBe(
+    'Portfolio, VAS',
+  )
+  toggle('Returns')
+  expect(screen.queryByLabelText('Risk summary')).toBeNull()
+  expect(screen.getByRole('img', { name: /Portfolio return/ })).toBeTruthy()
+})
+
+it('keeps the period across risk views and suppresses unavailable benchmark and volatility', async () => {
+  const fetch = setup()
+  fireEvent.click(await screen.findByRole('button', { name: /1 month/ }))
+  fetch.mockResolvedValueOnce(Response.json({ ...risk, period: '1m' }))
+  toggle('Risk & drawdown')
+  await screen.findByLabelText('Risk summary')
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/risk\?basis=price&period=1m$/)
+  fetch.mockResolvedValueOnce(Response.json(total)).mockResolvedValueOnce(
+    Response.json({
+      ...risk,
+      period: '1m',
+      basis: 'total',
+      benchmark: null,
+      benchmark_ticker: null,
+      sparse_history: true,
+      portfolio: { ...metrics, annualised_volatility: null },
+      drawdowns: risk.drawdowns.map((p) => ({ ...p, benchmark: null })),
+    }),
+  )
+  toggle('Total return')
+  expect((await screen.findByRole('img', { name: /including income, 1 month/ })).textContent).toBe(
+    'Portfolio',
+  )
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/risk\?basis=total&period=1m$/)
+  expect(screen.getByText(/Volatility is unavailable/)).toBeTruthy()
+  expect(screen.getByText(/Benchmark risk requires/)).toBeTruthy()
+  expect(screen.getByText(/waiting for the next/)).toBeTruthy()
+  expect(screen.queryByLabelText('VAS maximum drawdown')).toBeNull()
+})
+
+it('withholds mismatched risk, retries and handles insufficient observations', async () => {
+  const fetch = setup()
+  await screen.findByRole('img')
+  fetch.mockResolvedValueOnce(Response.json({ ...risk, period: '1y' }))
+  toggle('Risk & drawdown')
+  expect((await screen.findByRole('alert')).textContent).toContain('do not match')
+  expect(screen.queryByRole('img')).toBeNull()
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...risk, portfolio: null, benchmark: null, drawdowns: [] }),
+  )
+  toggle('Try again')
+  expect(await screen.findByText(/at least two valuations/)).toBeTruthy()
+  expect(screen.queryByLabelText('Risk summary')).toBeNull()
+})
+
+it('treats a flat series as zero risk without a recovery date', async () => {
+  const fetch = setup()
+  await screen.findByRole('img')
+  fetch.mockResolvedValueOnce(
+    Response.json({
+      ...risk,
+      benchmark: null,
+      benchmark_ticker: null,
+      portfolio: {
+        ...metrics,
+        annualised_volatility: '0',
+        current_drawdown: '0',
+        current_drawdown_days: 0,
+        peak_date: null,
+        trough_date: null,
+        recovery_date: null,
+        recovery_days: null,
+        duration_days: null,
+        max_drawdown: '0',
+      },
+      drawdowns: risk.drawdowns.map((p) => ({ ...p, portfolio: '0', benchmark: null })),
+    }),
+  )
+  toggle('Risk & drawdown')
+  expect(await screen.findByText(/had no drawdown/)).toBeTruthy()
+  expect(within(screen.getByLabelText('Risk summary')).getAllByText('0.0%')).toHaveLength(3)
+  expect(screen.queryByText('Ongoing')).toBeNull()
 })

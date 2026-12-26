@@ -78,10 +78,13 @@ def find_benchmark(db: Session) -> Benchmark | None:
 
 
 def build_performance(
-    points: Sequence[HistoryPoint], benchmark: Benchmark | None = None
+    points: Sequence[HistoryPoint],
+    benchmark: Benchmark | None = None,
+    *,
+    income: Mapping[date, Decimal] | None = None,
 ) -> Performance:
     """Work out the return over each period. Uses no database."""
-    growth = build_growth(points, benchmark.closes if benchmark else {})
+    growth = build_growth(points, benchmark.closes if benchmark else {}, income=income)
     if not growth:
         return Performance(None, [PeriodReturn(period, None, None) for period in PERIODS], [])
 
@@ -95,15 +98,25 @@ def build_performance(
 
 
 def build_growth(
-    points: Sequence[HistoryPoint], benchmark_closes: Mapping[date, Decimal] | None = None
+    points: Sequence[HistoryPoint],
+    benchmark_closes: Mapping[date, Decimal] | None = None,
+    *,
+    income: Mapping[date, Decimal] | None = None,
 ) -> list[GrowthPoint]:
     """Multiply the daily returns together, oldest first."""
     benchmark = benchmark_growth([point.as_of for point in points], benchmark_closes or {})
     growth = []
     factor = ONE
-    previous_value = ZERO
+    previous_value = exit_proceeds = ZERO
     for point, benchmark_factor in zip(points, benchmark):
-        factor *= ONE + daily_return(previous_value, point)
+        cash = income.get(point.as_of, ZERO) if income else ZERO
+        if previous_value > ZERO or point.net_flow > ZERO:
+            factor *= ONE + daily_return(previous_value, point, cash)
+            exit_proceeds = -point.net_flow + cash if point.market_value == ZERO else ZERO
+        elif exit_proceeds > ZERO and cash:
+            # Late payments after liquidation earn a return against the final sale proceeds.
+            factor *= ONE + cash / exit_proceeds
+            exit_proceeds += cash
         growth.append(GrowthPoint(point.as_of, factor, benchmark_factor))
         previous_value = point.market_value
     return growth
@@ -130,14 +143,14 @@ def _latest_close_on_or_before(
     return closes[priced_days[priced_so_far - 1]] if priced_so_far else None
 
 
-def daily_return(previous_value: Decimal, point: HistoryPoint) -> Decimal:
+def daily_return(previous_value: Decimal, point: HistoryPoint, income: Decimal = ZERO) -> Decimal:
     """Return the gain on one date as a fraction, leaving out cash put in or taken out."""
     if previous_value > ZERO:
-        return (point.market_value - point.net_flow) / previous_value - ONE
+        return (point.market_value - point.net_flow + income) / previous_value - ONE
     # Nothing was held at the start of the date, so the gain is measured on
     # the cash put in that day.
     if point.net_flow > ZERO:
-        return point.market_value / point.net_flow - ONE
+        return (point.market_value + income) / point.net_flow - ONE
     return ZERO
 
 

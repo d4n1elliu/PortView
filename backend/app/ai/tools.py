@@ -3,6 +3,7 @@
 import json
 from collections.abc import Callable
 from datetime import date
+from typing import Literal
 
 from langchain_core.embeddings import Embeddings
 from langchain_core.tools import BaseTool, tool
@@ -20,12 +21,14 @@ from app.ai.retrieval import (
 from app.models import TradeSide
 from app.schemas.holding import HoldingRead
 from app.schemas.portfolio_history import PortfolioHistoryPoint
-from app.schemas.portfolio_performance import PerformanceRead
+from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
 from app.schemas.security import PriceRead, SecurityRead
 from app.schemas.trade import TradeRead
 from app.services import holdings, portfolio_history, portfolio_performance, prices, securities
 from app.services import trades as trades_service
+from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
+from app.services.total_return import list_total_return
 from app.services.trades import TradeQuery
 
 MAX_ROWS = 100
@@ -66,14 +69,22 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
         return _latest_rows(points)
 
     @tool
-    def get_portfolio_performance() -> str:
+    def get_portfolio_performance(basis: Literal["price", "total"] = "price") -> str:
         """Return the portfolio's time-weighted return and the benchmark's return over each period.
 
-        The periods are 1 month, 3 months, year to date, 1 year and since inception. Returns are
-        fractions, so 0.0886 means 8.86%.
+        Use total for recorded net dividends and distributions, or price to exclude them.
+        Returns and income contributions are fractions. Only compare the same basis.
         """
-        performance = PerformanceRead.from_performance(portfolio_performance.list_performance(db))
-        return _json(performance.model_dump(mode="json", exclude={"growth"}))
+        if basis == "total":
+            try:
+                performance = TotalReturnRead.from_total(list_total_return(db))
+            except InvalidEntry as error:
+                return _json({"basis": basis, "error": str(error)})
+        else:
+            performance = PerformanceRead.from_performance(
+                portfolio_performance.list_performance(db)
+            )
+        return _json({"basis": basis, **performance.model_dump(mode="json", exclude={"growth"})})
 
     @tool
     def list_trades(

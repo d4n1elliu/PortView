@@ -102,7 +102,7 @@ function PortfolioResults({ allHoldings, currency, coverage }: ResultsProps) {
         currency={currency}
       />
 
-      <PortfolioPerformance />
+      <PortfolioPerformance currency={currency} />
 
       <PortfolioHistory currency={currency} />
 

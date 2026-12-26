@@ -23,9 +23,10 @@ export function returnSeries(growth: GrowthPoint[], period?: PeriodReturn): Retu
   if (!period || start === null) return NO_SERIES
 
   const points = growth.filter((point) => point.date >= start)
-  // Since inception is measured from before the first date, so its first
-  // day counts. Every other period starts at zero on its start date.
+  if (!points.length) return NO_SERIES
+  // Only the inception period includes the first day's return.
   const base = period.period === 'inception' ? 1 : Number(points[0].portfolio)
+  if (!base) return NO_SERIES
   return {
     dates: points.map((point) => point.date),
     returns: points.map((point) => Number(point.portfolio) / base - 1),
@@ -35,7 +36,7 @@ export function returnSeries(growth: GrowthPoint[], period?: PeriodReturn): Retu
 
 function benchmarkReturns(points: GrowthPoint[]): number[] {
   const base = points[0].benchmark
-  if (base === null) return []
+  if (!Number(base) || points.some((point) => point.benchmark === null)) return []
   return points.map((point) => Number(point.benchmark) / Number(base) - 1)
 }
 

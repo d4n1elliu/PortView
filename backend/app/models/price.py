@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, UniqueConstraint
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Numeric, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -35,3 +35,12 @@ class Price(Base):
 
     def __repr__(self) -> str:
         return f"<Price security {self.security_id} on {self.price_date}: {self.close}>"
+
+
+class BenchmarkPrice(Base):
+    __tablename__ = "benchmark_prices"
+    __table_args__ = (CheckConstraint("adjusted_close > 0", name="adjusted_close_positive"),)
+
+    security_id: Mapped[int] = mapped_column(ForeignKey("securities.id"), primary_key=True)
+    price_date: Mapped[date] = mapped_column(primary_key=True)
+    adjusted_close: Mapped[Decimal] = mapped_column(Numeric(22, 10))

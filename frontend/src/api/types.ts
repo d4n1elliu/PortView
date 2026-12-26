@@ -91,7 +91,19 @@ export interface GrowthPoint {
   benchmark: string | null
 }
 
+export type ReturnBasis = 'price' | 'total'
+
+export interface ReturnAttribution {
+  price_return: string
+  income_contribution: string
+  cash_income: string
+}
+
 export interface PortfolioPerformance {
+  currency?: string | null
+  attribution?: Partial<Record<PerformancePeriod, ReturnAttribution>>
+  pending_income?: string
+  excluded_income?: string
   /** The latest priced date, or null when there is no history. */
   as_of: string | null
   benchmark: string | null

@@ -2,12 +2,12 @@ import logging
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from functools import partial
 
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
-from app.config import PRICE_LOOKBACK_DAYS, PRICE_REFRESH_OVERLAP_DAYS
-from app.models import Security
+from app.config import BENCHMARK_TICKER, PRICE_LOOKBACK_DAYS, PRICE_REFRESH_OVERLAP_DAYS
+from app.models import BenchmarkPrice, Price, Security
 from app.services.price_provider import DailyClose, PriceProvider, ProviderError
 from app.services.price_quality import price_status
 from app.services.prices import latest_price_dates, save_closes
@@ -33,24 +33,39 @@ class RefreshResult:
 
 def refresh_prices(db: Session, provider: PriceProvider, today: date) -> RefreshResult:
     """Refresh the prices of every security in the database."""
+    latest = latest_price_dates(db, up_to=today)
+    earliest = db.scalar(select(func.min(Price.price_date)))
+
+    def save(security: Security, closes: list[DailyClose]) -> int:
+        try:
+            if security.ticker == BENCHMARK_TICKER:
+                _replace_benchmark(db, security.id, closes)
+                start, _ = refresh_window(latest.get(security.id), today)
+                closes = [c for c in closes if c.price_date >= start]
+            saved = save_closes(db, security.id, closes)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        return saved
+
     return refresh_securities(
-        list_securities(db),
-        latest_price_dates(db, up_to=today),
-        provider,
-        today,
-        partial(_save_and_commit, db),
+        list_securities(db), latest, provider, today, save, benchmark_start=earliest
     )
 
 
-def _save_and_commit(db: Session, security: Security, closes: list[DailyClose]) -> int:
-    """Save one security's closes in their own transaction."""
-    try:
-        saved = save_closes(db, security.id, closes)
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
-    return saved
+def _replace_benchmark(db: Session, security_id: int, closes: list[DailyClose]) -> None:
+    # Distributions can rebase the entire adjusted series. Never join different fetches.
+    rows = [
+        {"security_id": security_id, "price_date": c.price_date, "adjusted_close": c.adjusted_close}
+        for c in closes
+        if c.adjusted_close is not None
+    ]
+    if not rows:
+        logger.warning("No adjusted closes returned for %s", BENCHMARK_TICKER)
+        return
+    db.execute(delete(BenchmarkPrice).where(BenchmarkPrice.security_id == security_id))
+    db.execute(insert(BenchmarkPrice), rows)
 
 
 def refresh_securities(
@@ -59,6 +74,8 @@ def refresh_securities(
     provider: PriceProvider,
     today: date,
     save: SaveCloses,
+    *,
+    benchmark_start: date | None = None,
 ) -> RefreshResult:
     """Check the latest available close even when a provider returns no rows."""
     result = RefreshResult()
@@ -66,6 +83,8 @@ def refresh_securities(
         result.attempted += 1
         latest = latest_dates.get(security.id)
         start, end = refresh_window(latest, today)
+        if security.ticker == BENCHMARK_TICKER:
+            start = min(start, benchmark_start or start, refresh_window(None, today)[0])
         try:
             closes = provider.fetch_closes(security.ticker, start, end)
             if closes:

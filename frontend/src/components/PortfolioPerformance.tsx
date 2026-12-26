@@ -1,24 +1,70 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { getPortfolioPerformance } from '../api/portfolio'
-import type { PerformancePeriod, PortfolioPerformance as Performance } from '../api/types'
+import type {
+  PerformancePeriod,
+  PortfolioPerformance as Performance,
+  ReturnBasis,
+  ReturnAttribution,
+} from '../api/types'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { CHART_COLOURS } from '../lib/chartStyle'
-import { formatDate, formatSignedPercent } from '../lib/format'
+import { formatCurrency, formatDate, formatSignedPercent, formatPoints } from '../lib/format'
 import { PERIOD_LABELS, excessReturn, returnSeries } from '../lib/performance'
-import { MUTED_TEXT } from '../lib/styles'
+import { profitColour } from '../lib/profit'
+import { FOCUS_OUTLINE, MUTED_TEXT } from '../lib/styles'
+import Alert from './Alert'
 import Card from './Card'
 import LoadState from './LoadState'
 import PeriodPicker from './PeriodPicker'
 import TimeSeriesChart from './TimeSeriesChart'
 import type { TimeSeriesLine } from './TimeSeriesChart'
 
-function PortfolioPerformance() {
-  const { state, reload } = useApiQuery(getPortfolioPerformance)
+const labels = { price: 'Price return', total: 'Total return' }
+
+function PortfolioPerformance({ currency }: { currency: string }) {
+  const [basis, setBasis] = useState<ReturnBasis>('price')
+  const [selected, setSelected] = useState<PerformancePeriod>('inception')
+  const load = useCallback((signal: AbortSignal) => getPortfolioPerformance(basis, signal), [basis])
+  const { state, reload } = useApiQuery(load)
   const performance = state.status === 'loaded' ? state.data : null
+  const reportingCurrency = performance?.currency ?? currency
+  const total = basis === 'total'
+  const pending = Number(performance?.pending_income ?? 0)
+  const excluded = Number(performance?.excluded_income ?? 0)
 
   return (
-    <Card title="Performance" aside={asAt(performance)}>
+    <Card
+      title="Performance"
+      aside={
+        <div className="flex flex-wrap items-center gap-3">
+          {performance?.as_of && <span>As at {formatDate(performance.as_of)}</span>}
+          <div
+            role="group"
+            aria-label="Return type"
+            className="inline-flex rounded-lg bg-slate-100 p-1"
+          >
+            {(['price', 'total'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={option === basis}
+                onClick={() => setBasis(option)}
+                className={
+                  'rounded-md px-3 py-1.5 font-medium ' +
+                  FOCUS_OUTLINE +
+                  (option === basis
+                    ? ' bg-white text-slate-900 shadow-sm'
+                    : ' hover:text-slate-900')
+                }
+              >
+                {labels[option]}
+              </button>
+            ))}
+          </div>
+        </div>
+      }
+    >
       <LoadState
         state={state}
         onRetry={reload}
@@ -26,63 +72,166 @@ function PortfolioPerformance() {
         emptyText="There is no price history to calculate returns for these trades."
         isEmpty={(loaded) => loaded.growth.length === 0}
       >
-        {(loaded) => <Returns performance={loaded} />}
+        {(loaded) => (
+          <Returns
+            performance={loaded}
+            currency={reportingCurrency}
+            total={total}
+            selected={selected}
+            onSelect={setSelected}
+          />
+        )}
       </LoadState>
+      {total && (pending > 0 || excluded > 0) && (
+        <div className="mt-3">
+          <Alert variant="warning">
+            {pending > 0 && (
+              <p>
+                {formatCurrency(pending, reportingCurrency)} in income is waiting for the next
+                valuation.
+              </p>
+            )}
+            {excluded > 0 && (
+              <p>
+                {formatCurrency(excluded, reportingCurrency)} in income falls outside the available
+                price history and is excluded.
+              </p>
+            )}
+          </Alert>
+        </div>
+      )}
     </Card>
   )
 }
 
-function asAt(performance: Performance | null): string {
-  return performance?.as_of ? `As at ${formatDate(performance.as_of)}` : ''
+interface ReturnsProps {
+  performance: Performance
+  total: boolean
+  currency: string
+  selected: PerformancePeriod
+  onSelect: (period: PerformancePeriod) => void
 }
 
-function Returns({ performance }: { performance: Performance }) {
-  const [selected, setSelected] = useState<PerformancePeriod>('inception')
-  const { benchmark } = performance
-  const { dates, lines, excess } = useMemo(() => {
-    const period = performance.periods.find((candidate) => candidate.period === selected)
-    const series = returnSeries(performance.growth, period)
-    const portfolio = { name: 'Portfolio', values: series.returns, colour: CHART_COLOURS.primary }
-    const compared = benchmark !== null && series.benchmarkReturns.length > 0
-    return {
-      dates: series.dates,
-      lines: compared
-        ? [portfolio, benchmarkLine(benchmark, series.benchmarkReturns)]
-        : [portfolio],
-      excess: excessReturn(period),
+function Returns({ performance, total, currency, selected, onSelect }: ReturnsProps) {
+  const { benchmark, periods, growth } = performance
+  const { period, dates, lines } = useMemo(() => {
+    const period =
+      periods.find((p) => p.period === selected && p.portfolio_return !== null) ??
+      periods.find((p) => p.period === 'inception')
+    const series = returnSeries(growth, period)
+    const lines: TimeSeriesLine[] = [
+      {
+        name: 'Portfolio',
+        values: series.returns,
+        colour: CHART_COLOURS.primary,
+      },
+    ]
+    if (benchmark && series.benchmarkReturns.length && period?.benchmark_return != null) {
+      lines.push({
+        name: benchmark,
+        values: series.benchmarkReturns,
+        colour: CHART_COLOURS.reference,
+        dashed: true,
+      })
     }
-  }, [performance, benchmark, selected])
+    return { period, dates: series.dates, lines }
+  }, [growth, benchmark, periods, selected])
+  const current = period?.period ?? 'inception'
+  const detail = performance.attribution?.[current]
+  const excess = excessReturn(period)
 
   return (
     <div className="space-y-4">
       <PeriodPicker
-        periods={performance.periods}
+        periods={periods}
         benchmark={benchmark}
-        selected={selected}
-        onSelect={setSelected}
+        selected={current}
+        onSelect={onSelect}
       />
+      {total && detail && period?.portfolio_return != null && (
+        <Breakdown detail={detail} currency={currency} total={period.portfolio_return} />
+      )}
       <TimeSeriesChart
-        label={`Portfolio return, ${PERIOD_LABELS[selected].toLowerCase()}`}
+        label={
+          'Portfolio return, ' +
+          (total ? 'including income' : 'price only') +
+          ', ' +
+          PERIOD_LABELS[current].toLowerCase()
+        }
         dates={dates}
         lines={lines}
         formatValue={formatSignedPercent}
         formatAxisValue={formatSignedPercent}
       />
-      <p className={MUTED_TEXT}>
-        Time-weighted returns exclude cash dividends and distributions. Buying and selling do not
-        count as gains or losses. Each position enters the calculation at its first available close.
-        Later gaps use its last known close.
-        {benchmark !== null && ` The benchmark is the price of ${benchmark} over the same dates.`}
-        {benchmark !== null &&
-          excess !== null &&
-          ` Over this period the portfolio returned ${formatSignedPercent(excess)} against it.`}
-      </p>
+      <div className={MUTED_TEXT + ' space-y-1'}>
+        {total ? (
+          <p>
+            Net dividends and distributions count at the first valuation on or after payment. Income
+            contribution includes compounding and is shown in percentage points (pp).
+          </p>
+        ) : (
+          <p>
+            Price return excludes dividends and distributions. Select Total return to include
+            recorded income.
+          </p>
+        )}
+        {benchmark && excess !== null ? (
+          <p>
+            Portfolio versus {benchmark} · {formatPoints(excess)}.
+            {total && ' The benchmark uses distribution-adjusted prices.'}
+          </p>
+        ) : (
+          total && (
+            <p>
+              Benchmark comparison unavailable for this period. Adjusted prices must cover every
+              valuation date.
+            </p>
+          )
+        )}
+        <p>
+          Time-weighted returns account for purchases and sales. Each position enters at its first
+          available close. Later gaps use its last known close.
+        </p>
+      </div>
     </div>
   )
 }
 
-function benchmarkLine(ticker: string, values: number[]): TimeSeriesLine {
-  return { name: `${ticker} (benchmark)`, values, colour: CHART_COLOURS.reference, dashed: true }
+function Breakdown({
+  detail,
+  currency,
+  total,
+}: {
+  detail: ReturnAttribution
+  currency: string
+  total: string
+}) {
+  const rows = [
+    ['Price return', formatSignedPercent(Number(detail.price_return))],
+    ['Income contribution', formatPoints(Number(detail.income_contribution))],
+    ['Net income', formatCurrency(detail.cash_income, currency)],
+    ['Total return', formatSignedPercent(Number(total))],
+  ]
+  return (
+    <dl
+      aria-label="Return breakdown"
+      className="grid grid-cols-2 gap-4 rounded-lg bg-slate-50 px-4 py-3 sm:grid-cols-4"
+    >
+      {rows.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-xs text-slate-600">{label}</dt>
+          <dd
+            className={
+              'mt-1 text-base font-semibold tabular-nums wrap-anywhere ' +
+              (label === 'Total return' ? profitColour(total) : '')
+            }
+          >
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
 }
 
 export default PortfolioPerformance

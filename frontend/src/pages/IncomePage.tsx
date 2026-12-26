@@ -162,8 +162,8 @@ export default function IncomePage() {
     <PageLayout title="Income">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-2xl text-sm text-slate-600">
-          Cash dividends and distributions count towards Total P&amp;L on the payment date.
-          Portfolio values and benchmark comparisons exclude cash income.
+          Cash dividends and distributions count towards Total P&amp;L on the payment date. Select
+          Total return on the Dashboard to see their effect on performance.
         </p>
         {operations && (
           <Button onClick={() => setAdding(true)} disabled={!choices.length}>

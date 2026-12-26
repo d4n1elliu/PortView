@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
 
-import type {
-  HoldingIncome,
-  IncomeComparison,
-  IncomeMonth,
-  IncomeReport,
-  SectorIncome,
-} from '../api/income'
-import { LOCALE } from '../config'
-import { CHART_COLOURS, CHART_EDGE_PADDING, CHART_TEXT_STYLE } from '../lib/chartStyle'
-import type { ChartOption } from '../lib/echarts'
+import Card from '../../components/Card'
+import Chart from '../../components/Chart'
+import DataTable from '../../components/DataTable'
+import type { Column } from '../../components/DataTable'
+import TickerLink from '../../components/TickerLink'
+import ViewSwitch from '../../components/ViewSwitch'
+import { LOCALE } from '../../config'
+import { CHART_COLOURS, CHART_EDGE_PADDING, CHART_TEXT_STYLE } from '../../lib/chartStyle'
+import type { ChartOption } from '../../lib/echarts'
 import {
   formatCompactCurrency,
   formatCurrency,
@@ -17,15 +16,16 @@ import {
   formatPercent,
   formatProfit,
   formatSignedPercent,
-} from '../lib/format'
-import { profitColour } from '../lib/profit'
-import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT } from '../lib/styles'
-import Card from './Card'
-import Chart from './Chart'
-import DataTable from './DataTable'
-import type { Column } from './DataTable'
-import TickerLink from './TickerLink'
-import ViewSwitch from './ViewSwitch'
+} from '../../lib/format'
+import { profitColour } from '../../lib/profit'
+import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
+import type {
+  HoldingIncome,
+  IncomeComparison,
+  IncomeMonth,
+  IncomeReport,
+  SectorIncome,
+} from './api'
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const yieldFormat = new Intl.NumberFormat(LOCALE, {

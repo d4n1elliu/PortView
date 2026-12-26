@@ -3,9 +3,9 @@
 import { cleanup, render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, it, expect, vi } from 'vitest'
-import { AuthContext } from '../lib/auth'
-import type { IncomeReport } from '../api/income'
 import type { User } from '../api/types'
+import type { IncomeReport } from '../features/income/api'
+import { AuthContext } from '../lib/auth'
 import IncomePage from './IncomePage'
 
 const chart = vi.hoisted(() => vi.fn())
@@ -64,7 +64,13 @@ const report: IncomeReport = {
   ],
 }
 
-function renderIncome(operations: boolean, analytics = () => Response.json(report)) {
+function renderIncome(
+  operations: boolean,
+  {
+    analytics = () => Response.json(report),
+    total = 1,
+  }: { analytics?: () => Response; total?: number } = {},
+) {
   const user: User = {
     name: 'Test',
     email: 'user@example.com',
@@ -73,7 +79,6 @@ function renderIncome(operations: boolean, analytics = () => Response.json(repor
     ai_enabled: false,
   }
   const item = {
-    id: 1,
     ticker: 'BHP',
     amount: '35.90',
     currency: 'AUD',
@@ -84,14 +89,24 @@ function renderIncome(operations: boolean, analytics = () => Response.json(repor
   const fetch = vi.fn(async (url: string, init: RequestInit) => {
     if (url.endsWith('/securities')) return Response.json([{ ticker: 'BHP', currency: 'AUD' }])
     if (url.includes('/income/analytics')) return analytics()
-    if (init.method === 'POST') return Response.json({ ...item, ...JSON.parse(String(init.body)) })
-    const filtered = url.includes('year=2025')
+    if (url.endsWith('/void')) {
+      total -= 1
+      return new Response(null, { status: 204 })
+    }
+    if (init.method === 'POST') {
+      return Response.json(
+        { ...item, id: total + 1, ...JSON.parse(String(init.body)) },
+        { status: 201 },
+      )
+    }
+    const filtered = url.includes('year=2025') || total === 0
+    const offset = Number(new URL(url, 'http://localhost').searchParams.get('offset'))
     return Response.json({
       years: [2026, 2025],
       limit: 25,
-      total: filtered ? 0 : 1,
-      offset: 0,
-      items: filtered ? [] : [item],
+      total: filtered ? 0 : total,
+      offset,
+      items: filtered ? [] : [{ ...item, id: offset + 1 }],
       totals: filtered
         ? []
         : [{ currency: 'AUD', dividends: '35.90', distributions: '0', total: '35.90' }],
@@ -136,10 +151,66 @@ it('shows payments and filter totals without write controls for analysts', async
   expect(await screen.findByText('Total income (AUD)')).toBeTruthy()
 })
 
-it('offers recording and voiding to Operations', async () => {
-  renderIncome(true)
-  expect(await screen.findByRole('button', { name: 'Void BHP payment 1' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Record income' }).hasAttribute('disabled')).toBe(false)
+it('requires a reason to void a payment and reloads the payment history', async () => {
+  const fetch = renderIncome(true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Void BHP payment 1' }))
+  const reason = screen.getByLabelText('Reason for change')
+  fireEvent.change(reason, { target: { value: '  ' } })
+  fireEvent.click(screen.getByText('Confirm void'))
+  expect(screen.getByText('Enter a reason for this change.')).toBeTruthy()
+  expect(fetch.mock.calls.some(([url]) => url.endsWith('/void'))).toBe(false)
+
+  fireEvent.change(reason, { target: { value: 'Duplicate payment' } })
+  fireEvent.click(screen.getByText('Confirm void'))
+  await screen.findByText('No income recorded yet.')
+  expect(fetch).toHaveBeenCalledWith(
+    expect.stringMatching(/\/income\/1\/void$/),
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Duplicate payment' }),
+    }),
+  )
+  expect(screen.getByText(/Payment voided/)).toBeTruthy()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('link', { name: 'audit history' }).getAttribute('href')).toBe(
+    '/trades#audit',
+  )
+})
+
+it('returns to the first page of payment history when the ticker changes', async () => {
+  const fetch = renderIncome(true, { total: 26 })
+  fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
+  await screen.findByRole('button', { name: 'Void BHP payment 26' })
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain('offset=25')
+  fireEvent.change(screen.getByLabelText('Ticker'), { target: { value: 'BHP' } })
+  await screen.findByRole('button', { name: 'Void BHP payment 1' })
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain('ticker=BHP&limit=25&offset=0')
+  expect(screen.getByRole('button', { name: 'Previous' })).toHaveProperty('disabled', true)
+})
+
+it('prefills the selected ticker and clears the filters after recording a distribution', async () => {
+  const fetch = renderIncome(true)
+  await screen.findByRole('option', { name: 'BHP' })
+  fireEvent.change(screen.getByLabelText('Ticker'), { target: { value: 'BHP' } })
+  await screen.findByText('Payment history')
+  fireEvent.click(screen.getByRole('button', { name: 'Record income' }))
+  expect(screen.getByLabelText('Security')).toHaveProperty('value', 'BHP')
+  fireEvent.change(screen.getByLabelText('Payment type'), { target: { value: 'distribution' } })
+  fireEvent.change(screen.getByLabelText('Payment date'), { target: { value: '2025-12-01' } })
+  fireEvent.change(screen.getByLabelText('Net cash received (AUD)'), { target: { value: '12.50' } })
+  fireEvent.click(screen.getByText('Save payment'))
+  await screen.findByText('Payment recorded.')
+  await screen.findByText('Payment history')
+  const post = fetch.mock.calls.find(([, init]) => init.method === 'POST')
+  expect(post?.[0]).toMatch(/\/income$/)
+  expect(JSON.parse(String(post?.[1].body))).toEqual({
+    ticker: 'BHP',
+    kind: 'distribution',
+    paid_on: '2025-12-01',
+    amount: '12.50',
+  })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByLabelText('Ticker')).toHaveProperty('value', '')
 })
 
 async function openAnalytics() {
@@ -180,7 +251,9 @@ it('keeps currencies separate and suppresses percentage change without prior inc
     change_fraction: null,
     months: report.currencies[0].months.map((row) => ({ ...row, previous_total: '0' })),
   }
-  renderIncome(false, () => Response.json({ ...report, currencies: [...report.currencies, usd] }))
+  renderIncome(false, {
+    analytics: () => Response.json({ ...report, currencies: [...report.currencies, usd] }),
+  })
   await openAnalytics()
   fireEvent.change(await screen.findByLabelText('Income currency'), { target: { value: 'USD' } })
   expect(screen.getByRole('img', { name: /USD/ })).toBeTruthy()
@@ -194,7 +267,7 @@ it('passes ticker and year filters through both views and can recover from an an
   const analytics = vi
     .fn(() => Response.json({ ...report, currencies: [] }))
     .mockReturnValueOnce(Response.json({ detail: 'Income unavailable' }, { status: 503 }))
-  const fetch = renderIncome(false, analytics)
+  const fetch = renderIncome(false, { analytics })
   await openAnalytics()
   await screen.findByText('Income unavailable')
   fireEvent.click(screen.getByText('Try again'))

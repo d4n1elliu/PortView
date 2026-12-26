@@ -322,15 +322,19 @@ portview/
 │   └── tests/            pytest tests, with real PostgreSQL tests in integration/
 ├── frontend/
 │   └── src/
-│       ├── api/          API calls and generated TypeScript types
+│       ├── api/          Shared HTTP client, API calls and generated TypeScript types
 │       ├── components/   Shared components
+│       ├── features/
+│       │   └── income/   Income screen, payment form, history, analytics and requests
 │       ├── hooks/        Shared hooks
 │       ├── lib/          Helpers such as formatting
-│       └── pages/        One component per screen
+│       └── pages/        Route entries and page-level tests
 ├── contracts/            OpenAPI schema and TypeScript generator
 ├── scripts/sync-api.sh   Regenerate the schema and client types
 └── .github/workflows/    CI, deploy and the daily price refresh
 ```
+
+Group each new screen with its feature-specific components and requests in `features/<name>/`. Use `pages/` to render the screen inside the shared layout. For example, `pages/IncomePage.tsx` renders `features/income/IncomeScreen.tsx`. Income requests in `features/income/api.ts` use the shared HTTP client and generated types in `api/`.
 
 ## Local setup
 

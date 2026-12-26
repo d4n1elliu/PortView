@@ -1,6 +1,6 @@
-import { postJson, request } from './client'
-import type { paths } from './generated/schema'
-import { PAGE_SIZE } from '../config'
+import { postJson, request } from '../../api/client'
+import type { paths } from '../../api/generated/schema'
+import { PAGE_SIZE } from '../../config'
 
 type Income = paths['/income']
 type Analytics = paths['/income/analytics']['get']

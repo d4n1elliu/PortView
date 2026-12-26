@@ -11,6 +11,7 @@ APP_TABLES = {
     "stock_splits",
     "trades",
     "users",
+    "watchlist_entries",
 }
 
 

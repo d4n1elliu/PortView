@@ -21,9 +21,14 @@ def _latest_dates(up_to: date):
     )
 
 
-def latest_prices(db: Session, up_to: date | None = None) -> dict[str, Price]:
+def latest_prices(
+    db: Session, up_to: date | None = None, *, security_ids: set[int] | None = None
+) -> dict[str, Price]:
     """Return each ticker's latest close by the selected date, defaulting to today."""
-    latest_dates = _latest_dates(up_to or market_today()).subquery()
+    dates = _latest_dates(up_to or market_today())
+    if security_ids is not None:
+        dates = dates.where(Price.security_id.in_(security_ids))
+    latest_dates = dates.subquery()
     statement = (
         select(Price)
         .join(

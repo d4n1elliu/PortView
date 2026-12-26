@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, String, true
+from sqlalchemy import Boolean, CheckConstraint, DateTime, String, false, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -30,6 +30,7 @@ class User(CreatedAtMixin, Base):
     reset_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     role: Mapped[str] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    price_alert_emails: Mapped[bool] = mapped_column(server_default=false())
 
     def __repr__(self) -> str:
         return f"<User {self.email}>"

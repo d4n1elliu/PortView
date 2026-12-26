@@ -5,13 +5,23 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.models import Price, Role, StockSplit, WatchlistEntry
+from app.models import Price, PriceAlertEmail, Role, StockSplit, WatchlistEntry
 from app.services.price_provider import DailyClose
 from app.services.price_refresh import refresh_prices
 from factories import closes, make_security, make_user, sign_in
 
 START = date(2026, 12, 14)
 ALERTS = "/watchlist/alerts"
+EMAIL = ALERTS + "/email"
+
+
+@pytest.fixture
+def mail_enabled(monkeypatch):
+    monkeypatch.setenv("PRICE_ALERT_EMAILS_ENABLED", "true")
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMTP_USERNAME", "mailer")
+    monkeypatch.setenv("SMTP_PASSWORD", "test-only")
+    monkeypatch.setenv("SMTP_FROM", "alerts@example.com")
 
 
 @pytest.fixture
@@ -89,6 +99,62 @@ def test_alerts_require_a_session(db, client_with_session):
     client = client_with_session(db)
     assert client.get(ALERTS).status_code == 401
     assert client.post(ALERTS + "/read", json={"ids": [1]}).status_code == 401
+    assert client.get(EMAIL).status_code == 401
+    assert client.put(EMAIL, json={"enabled": True}).status_code == 401
+
+
+def test_email_is_private_and_only_queues_new_crossings(account, db, save, mail_enabled):
+    client, _, _ = account
+    response = client.get(EMAIL)
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == {"enabled": False, "available": True}
+    target(client)
+    refresh(db, 0, {0: "11"})
+    assert db.scalar(select(PriceAlertEmail)) is None
+    for body in (
+        {"enabled": 1},
+        {"enabled": "yes"},
+        {"enabled": True, "email": "other@example.com"},
+    ):
+        assert client.put(EMAIL, json=body).status_code == 422
+    assert client.put(EMAIL, json={"enabled": True}).json() == {"enabled": True, "available": True}
+    save(make_user(Role.OPERATIONS, 2))
+    sign_in(client, Role.OPERATIONS)
+    assert client.get(EMAIL).json()["enabled"] is False
+    target(client)
+    for _ in range(2):
+        refresh(db, 3, {1: "9", 2: "10", 3: "12"})
+    assert alerts(client)["total"] == 1
+    assert client.put(EMAIL, json={"enabled": False}).status_code == 200
+    sign_in(client, Role.ANALYST)
+    history = alerts(client)
+    assert history["unread"] == 2
+    queued = db.scalars(select(PriceAlertEmail)).one()
+    assert queued.alert_id == history["items"][0]["id"]
+    assert queued.status == "pending" and queued.attempts == 0
+    assert client.get(EMAIL).json()["enabled"] is True
+    for enabled in (False, True):
+        assert client.put(EMAIL, json={"enabled": enabled}).status_code == 200
+    assert db.scalars(select(PriceAlertEmail)).one().status == "cancelled"
+    assert alerts(client) == history
+
+
+@pytest.mark.parametrize("unavailable", ["locked", "unconfigured", "disabled"])
+def test_can_always_turn_off_email(account, mail_enabled, monkeypatch, unavailable):
+    client, user, _ = account
+    assert client.put(EMAIL, json={"enabled": True}).status_code == 200
+    if unavailable == "locked":
+        monkeypatch.setattr("app.services.users.PASSWORD_LOCKED_EMAILS", [user.email])
+    elif unavailable == "unconfigured":
+        monkeypatch.delenv("SMTP_PASSWORD")
+    else:
+        monkeypatch.setenv("PRICE_ALERT_EMAILS_ENABLED", "false")
+    assert client.get(EMAIL).json() == {"enabled": True, "available": False}
+    assert client.put(EMAIL, json={"enabled": False}).json() == {
+        "enabled": False,
+        "available": False,
+    }
+    assert client.put(EMAIL, json={"enabled": True}).status_code == 403
 
 
 def test_existing_met_target_and_stale_closes_do_not_create_false_alerts(account, db, save):

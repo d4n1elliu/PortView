@@ -4,7 +4,7 @@ from math import ceil
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
-from app.config import AI_ENABLED, COOKIE_SECURE, SESSION_MINUTES, recovery_mail
+from app.config import AI_ENABLED, COOKIE_SECURE, SESSION_MINUTES, mail_settings
 from app.database import get_db
 from app.models import User, UserSession
 from app.routes.dependencies import (
@@ -117,7 +117,7 @@ def _limit_recovery(request: Request) -> None:
 def forgot_password(body: ForgotPassword, request: Request, tasks: BackgroundTasks):
     """Accept a reset request without disclosing whether the account exists."""
     _limit_recovery(request)
-    settings = recovery_mail()
+    settings = mail_settings()
     if settings is None:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -149,7 +149,7 @@ def reset_password(
             "This password reset link is invalid or has expired. Request a new link.",
         )
     response.delete_cookie(SESSION_COOKIE, **COOKIE_SETTINGS)
-    settings = recovery_mail()
+    settings = mail_settings()
     if settings is not None:
         tasks.add_task(notify_password_changed, settings, email)
 

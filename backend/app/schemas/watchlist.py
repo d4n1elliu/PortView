@@ -51,3 +51,12 @@ class AlertPage(Page[PriceAlertRead]):
 class ReadAlerts(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     ids: list[PositiveInt] = Field(min_length=1, max_length=100)
+
+
+class AlertEmailPreference(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    enabled: bool
+
+
+class AlertEmailSettings(AlertEmailPreference):
+    available: bool

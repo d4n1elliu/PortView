@@ -1,11 +1,22 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import ARRAY, CheckConstraint, ForeignKey, Index, Integer, String, false
+from sqlalchemy import (
+    ARRAY,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    false,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.common import UNIT_PRICE
+from app.models.common import UNIT_PRICE, CreatedAtMixin
 from app.models.security import Security
 
 
@@ -46,3 +57,29 @@ class PriceAlert(Base):
     target_price: Mapped[Decimal] = mapped_column(UNIT_PRICE)
     close: Mapped[Decimal] = mapped_column(UNIT_PRICE)
     is_read: Mapped[bool] = mapped_column(server_default=false())
+
+
+class PriceAlertEmail(CreatedAtMixin, Base):
+    __tablename__ = "price_alert_emails"
+    __table_args__ = (
+        Index(
+            "ix_price_alert_emails_due",
+            "next_attempt_at",
+            postgresql_where=text("status = 'pending'"),
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'sent', 'failed', 'cancelled')", name="status_valid"
+        ),
+        CheckConstraint("attempts >= 0", name="attempts_nonnegative"),
+    )
+
+    alert_id: Mapped[int] = mapped_column(
+        ForeignKey("price_alerts.id", ondelete="CASCADE"), primary_key=True
+    )
+    alert: Mapped[PriceAlert] = relationship()
+    status: Mapped[str] = mapped_column(String(10), server_default="pending")
+    attempts: Mapped[int] = mapped_column(server_default="0")
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

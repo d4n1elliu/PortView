@@ -6,6 +6,7 @@ APP_TABLES = {
     "cash_transfers",
     "prices",
     "price_alerts",
+    "price_alert_emails",
     "research_chunks",
     "research_documents",
     "securities",

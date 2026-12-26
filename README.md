@@ -8,7 +8,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 ## Features
 
-- **Trades.** Preview CSV imports, review possible duplicates, then filter, sort and export saved trades. Operations can correct trades and roll back imports.
+- **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
 - **Cash.** Track deposits, withdrawals and the effect of trades and income. Review running balances by currency and date, including after the last sale.
 - **Income.** Record cash dividends and distributions, filter by ticker or calendar year and see separate totals for each currency.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
@@ -78,11 +78,13 @@ flowchart LR
 
 **Reversals.** Only one active split is allowed per ticker and date. To correct a split, reverse it with a reason and record the replacement. PortView rechecks the ledger on confirmation and reversal. It blocks changes that leave a later sale short or require rounding units beyond six decimal places.
 
-**Sales are checked in trade date order.** On the same date, saved trades come first, followed by CSV rows in file order. PortView rejects the entire file if a sale exceeds the available units or leaves too few for a later recorded sale. The error identifies the CSV row to check.
+**Manual entry.** Under **Trades → Record trade**, Operations can search the catalogue and enter a completed buy or sell. Enter the execution date, quantity, unit price and total brokerage fees. Check the trade value and signed cash change in the security’s currency before selecting **Save trade**. Confirm a match only for a separate execution. PortView rechecks the preview on save and never sends orders to a broker.
+
+**Sales are checked in trade date order.** On the same date, saved trades come first, followed by new entries in submission or CSV row order. A sale must have enough units after splits and leave enough for later sales. A rejected sale blocks the entire CSV import or individual entry.
 
 **Import review.** On Trades, choose a CSV and select **Preview trades**. The preview checks the trade date, ticker, side, quantity, unit price and fees against existing trades and earlier rows. Matches are skipped by default. Select a match only for a separate execution, then choose **Update preview**. Review the totals and confirm. PortView rechecks the selected trades and saves them together. If the ledger changed, preview again. A file already linked to an active import cannot be imported twice.
 
-**Corrections and rollbacks.** Operations can select **Correct** on a trade or select a filename in **Import history** to review its trades and roll back the whole batch, including corrections. A reason is required. Changes that create or increase a shortfall in units or leave a payment without a preceding purchase are rejected. A rolled-back batch stays in history, leaves active calculations and can be reimported. Individual trades from before batch tracking can still be corrected.
+**Corrections, voids and rollbacks.** Operations can select **Correct** or **Void** on any active trade and enter a reason. Voided trades leave active calculations and exports. Their details remain in audit history and imported rows are marked **Voided** in the batch review. Select a filename in **Import history** to roll back the remaining active rows with a reason. Only a full rollback releases the file for reimport. PortView rejects changes that create or increase a shortfall in units or leave a payment without a preceding purchase.
 
 **Cash income.** On Income, enter the net amount received for the whole position in the security's currency. The payment date may fall after a sale. To correct a receipt, void it with a reason and enter the replacement. Total P&L includes realised trading profit, unrealised profit and recorded income. Market value and cost basis exclude cash income. Historical holdings include payments through the selected date.
 
@@ -94,7 +96,7 @@ flowchart LR
 
 **Portfolio value.** The Dashboard adds cash to the market value of holdings in the same currency. It withholds that total for incomplete cash history or missing prices and flags stale quotes. Deposits and withdrawals affect net deposits and cash. They leave profit and investment returns unchanged. Market value history and time-weighted returns cover invested positions and exclude idle cash.
 
-**Audit history.** Trades shows the actor, timestamp, reason where required and details for imports, corrections, rollbacks, payments, transfers, voids, splits, reversals and allocation targets recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments, transfers or corporate actions.
+**Audit history.** Trades shows the actor, timestamp, reason where required and details for manual entries, imports, corrections, rollbacks, payments, transfers, voids, splits, reversals and allocation targets recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments, transfers or corporate actions.
 
 **Prices are stored, not fetched live.** A job saves each security's closing price from Yahoo Finance on weekdays. The pages only read stored prices, so they keep working if Yahoo is unavailable.
 
@@ -102,7 +104,7 @@ flowchart LR
 
 **Each role has its own permissions.**
 
-| Role              | View portfolio  | Export trades and statement positions | Import trades | Upload research | Save allocation targets |
+| Role              | View portfolio  | Export trades and statement positions | Manage trades | Upload research | Save allocation targets |
 | ----------------- | --------------- | ------------------------------------- | ------------- | --------------- | ----------------------- |
 | Operations        | Yes             | Yes                                   | Yes           | Yes             | Yes                     |
 | Portfolio Manager | Yes             | Yes                                   | No            | No              | Yes                     |
@@ -370,6 +372,8 @@ Revision `8bd514a7c612` creates a separate `benchmark_prices` table. The next su
 Revision `af38173b0c25` adds `allocation_plans`. Existing ledgers stay unchanged and no new settings are needed. Downgrade is blocked while saved targets exist.
 
 Revision `09ac2ee391fb` creates `cash_transfers` without changing earlier records or generating deposits. No environment settings are required. Downgrade is blocked while any transfers exist, including voided entries.
+
+Revision `74a021f816de` adds a nullable `trades.voided_at` timestamp. Existing trades keep their current status. Once any trade has been voided, keep the backend on a version that honours this field. The migration blocks downgrades that would reactivate those trades.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 

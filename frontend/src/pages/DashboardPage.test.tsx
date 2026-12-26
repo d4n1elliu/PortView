@@ -246,7 +246,7 @@ describe('Dashboard valuations', () => {
     expect(await screen.findByRole('img', { name: /Market value and cost basis/ })).toBeTruthy()
     expect(screen.queryByText('Sector allocation')).toBeNull()
     expect(screen.queryByText('Unrealised P&L by holding')).toBeNull()
-    expect(screen.queryByText('Import trades')).toBeNull()
+    expect(screen.queryByText('Record or import trades')).toBeNull()
   })
 
   it('shows net realised losses even if no prices were recorded before closing', async () => {
@@ -394,13 +394,13 @@ describe('Dashboard trade warnings', () => {
     expect(within(warning).getByRole('link', { name: 'BHP' }).getAttribute('href')).toBe(
       '/securities/BHP',
     )
-    expect(screen.queryByText('Import trades')).toBeNull()
+    expect(screen.queryByText('Record or import trades')).toBeNull()
   })
 
-  it('keeps the import prompt and shows no warning for a new portfolio', async () => {
+  it('links to trade entry and shows no warning for a new portfolio', async () => {
     const fetch = renderDashboard([])
 
-    expect(await screen.findByRole('link', { name: 'Import trades' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Record or import trades' })).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
     await checkSummaryRequests(fetch.mock.calls)
   })

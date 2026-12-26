@@ -50,26 +50,40 @@ const COLUMNS: (Column<Trade> & { sortKey?: TradeSortKey })[] = [
 
 interface TradeTableProps {
   trades: Trade[]
-  onCorrect?: (trade: Trade) => void
+  actions?: { correct: (trade: Trade) => void; void: (trade: Trade) => void }
   sort?: SortBy<TradeSortKey>
   onSort?: (sortKey: TradeSortKey) => void
 }
 
-function TradeTable({ trades, sort, onSort, onCorrect }: TradeTableProps) {
+function TradeTable({ trades, sort, onSort, actions }: TradeTableProps) {
   const columns = [...COLUMNS]
-  if (!onSort) columns.unshift({ header: 'ID', render: (row) => row.id })
-  if (onCorrect)
+  if (!onSort)
+    columns.unshift({
+      header: 'ID',
+      render: (row) => (row.voided_at ? <Badge tone="neutral">{row.id} · Voided</Badge> : row.id),
+    })
+  if (actions)
     columns.push({
-      header: 'Action',
+      header: 'Actions',
       render: (row) => (
-        <button
-          type="button"
-          className={TEXT_LINK}
-          aria-label={'Correct ' + row.ticker + ' trade ' + row.id}
-          onClick={() => onCorrect(row)}
-        >
-          Correct
-        </button>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            className={TEXT_LINK}
+            aria-label={'Correct ' + row.ticker + ' trade ' + row.id}
+            onClick={() => actions.correct(row)}
+          >
+            Correct
+          </button>
+          <button
+            type="button"
+            className={TEXT_LINK}
+            aria-label={'Void ' + row.ticker + ' trade ' + row.id}
+            onClick={() => actions.void(row)}
+          >
+            Void
+          </button>
+        </div>
       ),
     })
   return (

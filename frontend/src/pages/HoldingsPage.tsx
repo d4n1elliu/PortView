@@ -96,7 +96,7 @@ function HoldingsPage() {
           <p className={`px-6 pb-6 ${MUTED_TEXT}`}>
             No positions yet.{' '}
             <Link to={ROUTES.trades} className={TEXT_LINK}>
-              Import trades
+              Record or import trades
             </Link>{' '}
             to get started.
           </p>

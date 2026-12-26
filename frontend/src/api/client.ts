@@ -81,8 +81,8 @@ function jsonPost(body: unknown): RequestInit {
   }
 }
 
-export function postJson<T>(path: string, body?: unknown): Promise<T> {
-  return request<T>(path, jsonPost(body))
+export function postJson<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  return request<T>(path, { ...jsonPost(body), signal })
 }
 
 export async function requestStream(

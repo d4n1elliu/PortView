@@ -4,7 +4,7 @@ Uses no database and no network.
 """
 
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -19,6 +19,7 @@ class DailyClose:
     price_date: date
     close: Decimal
     adjusted_through: date | None = None
+    adjusted_close: Decimal | None = None
 
 
 class ProviderError(Exception):
@@ -41,7 +42,10 @@ def to_provider_symbol(ticker: str) -> str:
 
 
 def closes_from_rows(
-    rows: Iterable[tuple[date, float | None]], *, adjusted_through: date | None = None
+    rows: Iterable[tuple[date, float | None]],
+    *,
+    adjusted_through: date | None = None,
+    adjusted: Mapping[date, float] | None = None,
 ) -> list[DailyClose]:
     """Turn a provider's rows into closes, oldest first.
 
@@ -52,14 +56,17 @@ def closes_from_rows(
     for price_date, value in rows:
         close = _to_decimal(value)
         if close is not None:
-            closes.append(DailyClose(price_date, close, adjusted_through))
+            adjusted_close = (
+                _to_decimal(adjusted.get(price_date), Decimal("0.0000000001")) if adjusted else None
+            )
+            closes.append(DailyClose(price_date, close, adjusted_through, adjusted_close))
     return sorted(closes, key=lambda daily_close: daily_close.price_date)
 
 
-def _to_decimal(value: float | None) -> Decimal | None:
-    """Round a price to four places. Returns None if it is missing or not above zero."""
+def _to_decimal(value: float | None, places: Decimal = CLOSE_PLACES) -> Decimal | None:
+    """Round a price to the chosen precision. Returns None if it is missing or not above zero."""
     if value is None or not math.isfinite(value):
         return None
     # str() first, so float noise such as 60.389999 rounds to 60.39.
-    close = Decimal(str(value)).quantize(CLOSE_PLACES, rounding=ROUND_HALF_UP)
+    close = Decimal(str(value)).quantize(places, rounding=ROUND_HALF_UP)
     return close if close > 0 else None

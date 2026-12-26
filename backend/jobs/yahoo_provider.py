@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 import yfinance
 
+from app.config import BENCHMARK_TICKER
 from app.services.market_time import market_today
 from app.services.price_provider import (
     DailyClose,
@@ -31,7 +32,13 @@ class YahooPriceProvider:
 
         if history.empty:
             return []
+        adjusted = None
+        if ticker == BENCHMARK_TICKER and "Adj Close" in history:
+            adjusted = {
+                timestamp.date(): float(value) for timestamp, value in history["Adj Close"].items()
+            }
         return closes_from_rows(
             ((timestamp.date(), float(close)) for timestamp, close in history["Close"].items()),
             adjusted_through=market_today(),
+            adjusted=adjusted,
         )

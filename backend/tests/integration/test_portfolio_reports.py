@@ -192,6 +192,8 @@ def test_report_uses_completed_periods_and_period_end_limits(db, save, portfolio
     assert "Period P&L 12.00" in report.text
     assert "Best by P&L BHP 32.00 · Worst by P&L ABC -20.00" in report.text
     assert "Time-weighted total return +6.00% · VAS +5.00%" in report.text
+    assert "Money-weighted return +4.00% including cash" in report.text
+    assert "Money-weighted return +4.00% including cash" in report.html
     assert "Maximum drawdown -10.00%" in report.text
     assert "Annualised volatility " in report.text
     assert "above the 30.00% limit" in report.text
@@ -298,6 +300,7 @@ def test_missing_or_stale_prices_withhold_performance_and_allocation(db, portfol
     text = build_report(db, START, END, "weekly", ORIGIN).text
     assert "Stale or missing prices for BHP" in text
     assert "Best by" not in text and "Time-weighted" not in text
+    assert "Money-weighted" not in text
     assert "Allocation checks need" in text
     client, _ = account
     (section,) = client.get(PREVIEW, params={"on": START.isoformat()}).json()["sections"]
@@ -305,6 +308,20 @@ def test_missing_or_stale_prices_withhold_performance_and_allocation(db, portfol
     assert not section["performance"] and not section["highlights"]
     if not stale:
         assert "Closing value unavailable" in text
+
+
+def test_report_uses_only_in_period_transfers_for_each_currency(account, portfolio, save, db):
+    client, user = account
+    mid = deposit(user, "AUD", "300")
+    mid.effective_date = date(2026, 3, 19)
+    future = deposit(user, "AUD", "1000")
+    future.effective_date = END + timedelta(days=1)
+    save(mid, future, deposit(user, "USD", "200"))
+    sections = client.get(PREVIEW, params={"on": END.isoformat()}).json()["sections"]
+    lines = {s["currency"]: s["performance"][0] for s in sections}
+    assert lines["USD"] == "Money-weighted return +0.00% including cash"
+    assert lines["AUD"] == "Money-weighted return +2.81% including cash"
+    assert lines["AUD"] in build_report(db, START, END, "weekly", ORIGIN).text
 
 
 def test_due_mail_only_goes_to_owner_once_and_advances(db, account, subscription, portfolio):

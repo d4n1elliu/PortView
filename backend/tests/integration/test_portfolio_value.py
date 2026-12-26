@@ -201,3 +201,86 @@ def test_shortfall_before_selected_period_and_same_day_funding_correction(client
 
 def test_requires_authentication(db, client_with_session):
     assert client_with_session(db).get(PATH).status_code == 401
+
+
+def test_returns_share_dates_include_cash_and_exclude_internal_flows(client, save):
+    stock = make_security("ABC")
+    first = date(2025, 3, 31)
+    transfer_day = date(2025, 9, 30)
+    save(
+        stock,
+        transfer(first, "100"),
+        buy(stock, "5", "10", on=first),
+        *closes(stock, {first: "10", transfer_day: "14", TODAY: "10"}),
+        transfer(transfer_day, "110"),
+        transfer(transfer_day, "10", kind="withdrawal"),
+        IncomePayment(
+            security=stock, paid_on=MONDAY, kind="dividend", amount=Decimal("5"), recorded_by_id=1
+        ),
+        transfer(transfer_day, "900", currency="USD"),
+    )
+    returns = read(client, period="1y")["returns"]
+    assert returns["start_date"] == str(first) and returns["end_date"] == str(TODAY)
+    assert [(f["kind"], f["amount"]) for f in returns["flows"]] == [
+        ("opening", "-100.00"),
+        ("deposit", "-110.00"),
+        ("withdrawal", "10.00"),
+        ("closing", "205.00"),
+    ]
+    money = Decimal(returns["money_weighted"]["annualised"])
+    assert abs(100 * (1 + money) + 100 * (1 + money) ** (Decimal(182) / 365) - 205) < Decimal(
+        "0.00001"
+    )
+    assert Decimal(returns["time_weighted"]["period_return"]) == round(
+        Decimal("1.2") * 205 / 220 - 1, 8
+    )
+    assert read(client)["returns"]["flows"][0]["kind"] == "deposit"
+    usd = read(client, currency="USD")["returns"]
+    assert Decimal(usd["money_weighted"]["period_return"]) == 0
+    assert usd["money_weighted"]["annualised"] is None
+
+
+def test_missing_intermediate_transfer_price_only_blocks_time_weighting(client, save):
+    stock = make_security("ABC")
+    save(
+        stock,
+        transfer(FRIDAY, "100"),
+        buy(stock, "1", "10", on=SATURDAY),
+        transfer(SUNDAY, "100"),
+        *closes(stock, {TODAY: "20"}),
+    )
+    result = read(client)["returns"]
+    assert Decimal(result["money_weighted"]["period_return"]) > 0
+    assert result["time_weighted"]["period_return"] is None
+    assert "transfer date" in result["time_weighted"]["reason"]
+
+
+@pytest.mark.parametrize("case", ["stale_open", "stale_close", "missing_close", "shortfall"])
+def test_unreliable_boundaries_do_not_publish_returns(client, save, case):
+    stock = make_security("ABC")
+    first = date(2026, 2, 1)
+    save(
+        stock,
+        buy(stock, "1", "10", on=first),
+        transfer(first if case != "shortfall" else MONDAY, "100"),
+    )
+    if case != "missing_close":
+        save(*closes(stock, {first if case == "stale_open" else date(2026, 2, 28): "10"}))
+    if case in ("stale_open", "shortfall"):
+        save(*closes(stock, {TODAY: "11"}))
+    result = read(client, period="1m")["returns"]
+    for method in ("money_weighted", "time_weighted"):
+        assert result[method]["period_return"] is None and result[method]["reason"]
+
+
+def test_complete_withdrawal_ends_investment_and_voiding_recomputes_dates(client, db, save):
+    withdrawal = transfer(MONDAY, "100", kind="withdrawal")
+    save(transfer(FRIDAY, "100"), withdrawal)
+    result = read(client)["returns"]
+    assert result["end_date"] == str(MONDAY)
+    assert Decimal(result["money_weighted"]["period_return"]) == 0
+    withdrawal.voided_at = datetime.now(UTC)
+    db.flush()
+    updated = read(client)["returns"]
+    assert updated["end_date"] == str(TODAY)
+    assert [f["kind"] for f in updated["flows"]] == ["deposit", "closing"]

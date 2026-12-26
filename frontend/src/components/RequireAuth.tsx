@@ -6,14 +6,18 @@ import type { LoginState } from '../routes'
 
 function RequireAuth() {
   const { state } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
 
   if (state.status === 'signedIn') return <Outlet />
 
-  // A user who chose to sign out is not trying to open this page, so the
-  // login page is told nothing about it.
+  // An explicit sign-out clears the return destination.
   const choseToSignOut = state.status === 'signedOut' && state.reason === 'choseTo'
-  const returnTo: LoginState | undefined = choseToSignOut ? undefined : { from: pathname }
+  const returnTo: LoginState | undefined = choseToSignOut
+    ? undefined
+    : {
+        from: pathname,
+        search: pathname === ROUTES.reports ? search : undefined,
+      }
   return <Navigate to={ROUTES.login} replace state={returnTo} />
 }
 

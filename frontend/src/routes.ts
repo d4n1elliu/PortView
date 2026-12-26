@@ -1,3 +1,4 @@
+import type { ReportFrequency } from './api/reports'
 import { chunkAnchor } from './lib/research'
 
 export const ROUTES = {
@@ -10,6 +11,7 @@ export const ROUTES = {
   holdings: '/holdings',
   income: '/income',
   login: '/login',
+  reports: '/reports',
   research: '/research',
   researchDocument: '/research/:id',
   resetPassword: '/reset-password',
@@ -44,6 +46,12 @@ export function pagesFor(user: { ai_enabled: boolean }): Page[] {
 
 export const HOME = ROUTES.dashboard
 
+export function reportPath(frequency: ReportFrequency, on?: string) {
+  const params = new URLSearchParams({ frequency })
+  if (on) params.set('on', on)
+  return ROUTES.reports + '?' + params
+}
+
 export function securityPath(ticker: string): string {
   return ROUTES.security.replace(':ticker', encodeURIComponent(ticker))
 }
@@ -55,11 +63,22 @@ export function researchDocumentPath(id: number, chunkPosition?: number): string
 
 export interface LoginState {
   from: string
+  search?: string
 }
 
 /** Restrict sign-in redirects to known pages. */
 export function returnPage(state: unknown): Page | undefined {
-  const from = (state as Partial<LoginState> | null)?.from
+  const { from, search } = (state as Partial<LoginState> | null) ?? {}
+  if (from === ROUTES.reports) {
+    const params = new URLSearchParams(typeof search === 'string' ? search : '')
+    const on = params.get('on') ?? ''
+    const frequency = params.get('frequency') === 'monthly' ? 'monthly' : 'weekly'
+    const path =
+      params.get('view') === 'history'
+        ? ROUTES.reports + '?view=history'
+        : reportPath(frequency, /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : undefined)
+    return { path, label: 'Portfolio reports' }
+  }
   if (from === ROUTES.account) return { path: ROUTES.account, label: 'Account' }
   if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
   if (from === ROUTES.priceAlerts) return { path: ROUTES.priceAlerts, label: 'Price alerts' }

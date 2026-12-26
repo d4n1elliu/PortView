@@ -139,6 +139,9 @@ describe('Cash on the dashboard', () => {
     expect(screen.getByRole('link', { name: 'Portfolio statement' }).getAttribute('href')).toBe(
       ROUTES.statement,
     )
+    expect(screen.getByRole('link', { name: 'Portfolio reports' }).getAttribute('href')).toBe(
+      ROUTES.reports,
+    )
   })
 
   it('keeps cash-only totals separate from another currency', async () => {

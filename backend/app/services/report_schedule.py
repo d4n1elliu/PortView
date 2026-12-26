@@ -2,15 +2,15 @@ import logging
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import config
-from app.models import ReportSubscription, User
-from app.schemas.report import DeliverySchedule, ReportPreference, ReportSettings
+from app.models import DeliveryStatus, ReportDelivery, ReportSubscription, User
+from app.schemas.report import DeliveryHistory, DeliverySchedule, ReportPreference, ReportSettings
 from app.services import mail, users
 from app.services.ledger_errors import InvalidEntry
-from app.services.portfolio_report import build_report
+from app.services.portfolio_report import build_report, period_start
 
 logger = logging.getLogger(__name__)
 
@@ -27,12 +27,26 @@ def next_delivery(frequency: str, now: datetime) -> datetime:
 
 def report_period(frequency: str, scheduled_for: datetime) -> tuple[date, date]:
     end = scheduled_for.astimezone(ZoneInfo(config.MARKET_TIMEZONE)).date() - timedelta(days=1)
-    start = end - timedelta(days=6) if frequency == "weekly" else end.replace(day=1)
-    return start, end
+    return period_start(frequency, end), end
 
 
 def _available(user: User) -> bool:
     return not users.password_is_locked(user) and config.portfolio_report_mail() is not None
+
+
+def delivery_history(db: Session, user_id: int, limit: int, offset: int) -> DeliveryHistory:
+    owned = ReportDelivery.user_id == user_id
+    total = db.scalar(select(func.count()).select_from(ReportDelivery).where(owned))
+    items = db.scalars(
+        select(ReportDelivery)
+        .where(owned)
+        .order_by(ReportDelivery.date_to.desc(), ReportDelivery.frequency.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return DeliveryHistory(
+        items=items, total=total, limit=limit, offset=offset, timezone=config.MARKET_TIMEZONE
+    )
 
 
 def report_settings(db: Session, user: User) -> ReportSettings:
@@ -64,43 +78,58 @@ def set_preference(
             )
         )
     elif subscription and not preference.enabled:
+        if subscription.attempts:
+            _record(db, subscription, DeliveryStatus.CANCELLED, datetime.now(UTC))
         db.delete(subscription)
     db.commit()
     return report_settings(db, user)
 
 
+def _record(db: Session, row: ReportSubscription, status: DeliveryStatus, now: datetime) -> None:
+    start, end = report_period(row.frequency, row.scheduled_for)
+    delivery = db.get(ReportDelivery, (row.user_id, end, row.frequency))
+    if delivery is None:
+        delivery = ReportDelivery(
+            user_id=row.user_id, date_from=start, date_to=end, frequency=row.frequency
+        )
+        db.add(delivery)
+    delivery.status = status
+    delivery.attempts = row.attempts
+    delivery.updated_at = now
+    delivery.next_retry_at = row.next_attempt_at if status == DeliveryStatus.RETRYING else None
+
+
 def _deliver(
     db: Session, settings: config.MailSettings, row: ReportSubscription, user: User, now: datetime
-) -> None:
+) -> DeliveryStatus:
     if not user.is_active or users.password_is_locked(user):
-        db.delete(row)
-        return
-    if now - row.scheduled_for < mail.MAX_AGE:
-        start, end = report_period(row.frequency, row.scheduled_for)
-        try:
-            report = build_report(db, start, end, row.frequency, settings.origin)
-        except (InvalidEntry, ArithmeticError, ValueError) as error:
-            logger.error("Portfolio report skipped (%s)", type(error).__name__)
-            report = None
-        if report:
-            accepted = mail.send(
-                settings,
-                user.email,
-                report.subject,
-                report.text,
-                html=report.html,
-                idempotency_key=f"portview/report/{user.id}/{row.frequency}/{end}",
-            )
-            if accepted:
-                row.last_sent_at = now
-            elif row.attempts < len(mail.RETRY_DELAYS):
-                row.next_attempt_at = now + mail.RETRY_DELAYS[row.attempts]
-                row.attempts += 1
-                return
-            else:
-                logger.error("Portfolio report email retry limit reached")
-    row.attempts = 0
-    row.scheduled_for = row.next_attempt_at = next_delivery(row.frequency, now)
+        return DeliveryStatus.CANCELLED
+    if now - row.scheduled_for >= mail.MAX_AGE:
+        return DeliveryStatus.EXPIRED
+    start, end = report_period(row.frequency, row.scheduled_for)
+    try:
+        report = build_report(db, start, end, row.frequency, settings.origin)
+    except (InvalidEntry, ArithmeticError, ValueError) as error:
+        logger.error("Portfolio report skipped (%s)", type(error).__name__)
+        return DeliveryStatus.INVALID
+    if report is None:
+        return DeliveryStatus.EMPTY
+    row.attempts += 1
+    if mail.send(
+        settings,
+        user.email,
+        report.subject,
+        report.text,
+        html=report.html,
+        idempotency_key=f"portview/report/{user.id}/{row.frequency}/{end}",
+    ):
+        row.last_sent_at = now
+        return DeliveryStatus.SENT
+    if row.attempts <= len(mail.RETRY_DELAYS):
+        row.next_attempt_at = now + mail.RETRY_DELAYS[row.attempts - 1]
+        return DeliveryStatus.RETRYING
+    logger.error("Portfolio report email retry limit reached")
+    return DeliveryStatus.FAILED
 
 
 def deliver_next(db: Session, settings: config.MailSettings, now: datetime) -> float:
@@ -126,6 +155,12 @@ def deliver_next(db: Session, settings: config.MailSettings, now: datetime) -> f
         hourly = 3600 - now.minute * 60 - now.second
         return min(hourly, max(5, (upcoming - now).total_seconds())) if upcoming else hourly
     row, user = due
-    _deliver(db, settings, row, user, now)
+    status = _deliver(db, settings, row, user, now)
+    _record(db, row, status, now)
+    if status == DeliveryStatus.CANCELLED:
+        db.delete(row)
+    elif status != DeliveryStatus.RETRYING:
+        row.attempts = 0
+        row.scheduled_for = row.next_attempt_at = next_delivery(row.frequency, now)
     db.commit()
     return 1

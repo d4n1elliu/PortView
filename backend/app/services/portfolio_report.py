@@ -1,3 +1,4 @@
+from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import BENCHMARK_TICKER, MARKET_TIMEZONE
 from app.models import AllocationPlan
 from app.schemas.cash import CashBalance
+from app.schemas.report import ReportFrequency, ReportPreview, ReportSection
 from app.schemas.statement import Statement
 from app.services.allocation import (
     AllocationData,
@@ -17,6 +19,7 @@ from app.services.allocation import (
     saved_allocation_rows,
 )
 from app.services.ledger_errors import InvalidEntry
+from app.services.market_time import market_today
 from app.services.portfolio_history import daily_valuations
 from app.services.portfolio_performance import build_growth, return_since
 from app.services.portfolio_risk import measure_risk, sparse_history
@@ -118,74 +121,132 @@ def _allocation(
     return warnings or ["No allocation limits breached."]
 
 
-def _summary(db: Session, statement: Statement, balance: CashBalance) -> list[str]:
-    closing = statement.closing
-    lines = [
-        f"Opening value {_money(statement.opening.total)} · Closing value {_money(closing.total)}",
-        f"Holdings {_money(closing.holdings)} · Cash {_money(closing.cash)}",
-    ]
-    if statement.deposits or statement.withdrawals:
-        lines.append(
-            f"Deposits {_money(statement.deposits)} · Withdrawals {_money(statement.withdrawals)}"
-        )
-    lines.append(f"Net dividends and distributions {_money(statement.income)}")
+def _summary(
+    db: Session, statement: Statement, balance: CashBalance, allocation: list[str]
+) -> ReportSection:
+    section = ReportSection(
+        currency=statement.currency,
+        opening=statement.opening.total,
+        closing=statement.closing.total,
+        holdings=statement.closing.holdings,
+        cash=statement.closing.cash,
+        deposits=statement.deposits,
+        withdrawals=statement.withdrawals,
+        income=statement.income,
+        pnl=None,
+        warnings=[],
+        highlights=[],
+        performance=[],
+        allocation=allocation,
+    )
     if balance.first_shortfall_on:
-        lines.append(
+        section.warnings.append(
             f"Cash shortfall recorded on {balance.first_shortfall_on:%d %b %Y}. Check funding history."
         )
     if balance.oversold:
-        lines.append("Sales exceed recorded holdings. Check trade history.")
+        section.warnings.append("Sales exceed recorded holdings. Check trade history.")
     bad_prices = [
         row.ticker
         for row in statement.positions
         if any(mark.price_status in ("stale", "missing") for mark in (row.opening, row.closing))
     ]
     if bad_prices:
-        lines.append(
+        section.warnings.append(
             f"Stale or missing prices for {', '.join(bad_prices)}. Values may be incomplete or out of date."
         )
     if bad_prices or balance.oversold or statement.pnl is None:
-        return [*lines, "Period P&L, rankings, return and risk are unavailable."]
-    lines.append(f"Period P&L {_money(statement.pnl)} including income")
+        section.warnings.append("Period P&L, rankings, return and risk are unavailable.")
+        return section
+    section.pnl = statement.pnl
     positions = sorted(statement.positions, key=lambda r: r.pnl)
     if not positions:
-        return [*lines, "No investment positions during this period."]
+        section.highlights.append("No investment positions during this period.")
+        return section
     worst, best = positions[0], positions[-1]
     if len(positions) == 1:
-        lines.append(f"{best.ticker} P&L {_money(best.pnl)}")
+        section.highlights.append(f"{best.ticker} P&L {_money(best.pnl)}")
     elif best.pnl == worst.pnl:
-        lines.append(f"All positions contributed {_money(best.pnl)} each.")
+        section.highlights.append(f"All positions contributed {_money(best.pnl)} each.")
     else:
-        lines.append(
+        section.highlights.append(
             f"Best by P&L {best.ticker} {_money(best.pnl)} · Worst by P&L {worst.ticker} {_money(worst.pnl)}"
         )
-    return [*lines, *_performance(db, statement)]
+    section.performance = _performance(db, statement)
+    return section
+
+
+def _sections(db: Session, start: date, end: date) -> list[ReportSection]:
+    data = allocation_data(db, as_of=end)
+    if not data.balances:
+        return []
+    cutoff = datetime.combine(end + timedelta(days=1), time.min, ZoneInfo(MARKET_TIMEZONE))
+    plans = latest_plans(db, before=cutoff)
+    sections = []
+    for balance in data.balances:
+        currency = balance.currency
+        statement = build_statement(db, currency, start, end)
+        allocation = _allocation(data, balance, plans.get(currency))
+        sections.append(_summary(db, statement, balance, allocation))
+    return sections
+
+
+def period_start(frequency: str, day: date) -> date:
+    return day - timedelta(days=day.weekday()) if frequency == "weekly" else day.replace(day=1)
+
+
+def preview_report(db: Session, frequency: ReportFrequency, on: date | None) -> ReportPreview:
+    latest = period_start(frequency, market_today()) - timedelta(days=1)
+    day = on or latest
+    if day > latest:
+        raise InvalidEntry("Choose a date in a completed week or month.")
+    start = period_start(frequency, day)
+    end = (
+        start + timedelta(days=6)
+        if frequency == "weekly"
+        else day.replace(day=monthrange(day.year, day.month)[1])
+    )
+    return ReportPreview(
+        frequency=frequency,
+        date_from=start,
+        date_to=end,
+        latest_end=latest,
+        sections=_sections(db, start, end),
+    )
+
+
+def _email_lines(section: ReportSection) -> list[str]:
+    lines = [
+        f"Opening value {_money(section.opening)} · Closing value {_money(section.closing)}",
+        f"Holdings {_money(section.holdings)} · Cash {_money(section.cash)}",
+    ]
+    if section.deposits or section.withdrawals:
+        lines.append(
+            f"Deposits {_money(section.deposits)} · Withdrawals {_money(section.withdrawals)}"
+        )
+    lines.append(f"Net dividends and distributions {_money(section.income)}")
+    lines.extend(section.warnings)
+    if section.pnl is not None:
+        lines.append(f"Period P&L {_money(section.pnl)} including income")
+    return [*lines, *section.highlights, *section.performance, *section.allocation]
 
 
 def build_report(
     db: Session, start: date, end: date, frequency: str, origin: str
 ) -> ReportEmail | None:
-    data = allocation_data(db, as_of=end)
-    if not data.balances:
+    sections = [(s.currency, _email_lines(s)) for s in _sections(db, start, end)]
+    if not sections:
         return None
-    cutoff = datetime.combine(end + timedelta(days=1), time.min, ZoneInfo(MARKET_TIMEZONE))
-    plans = latest_plans(db, before=cutoff)
     title = f"{frequency.capitalize()} portfolio report"
     period = f"{start:%d %b %Y} – {end:%d %b %Y}"
     subject = f"PortView · {title} · {period}"
-    sections = []
-    for balance in data.balances:
-        currency = balance.currency
-        statement = build_statement(db, currency, start, end)
-        lines = _summary(db, statement, balance)
-        lines.extend(_allocation(data, balance, plans.get(currency)))
-        sections.append((currency, lines))
 
     dashboard, account = f"{origin}/dashboard", f"{origin}/account"
+    preview = f"{origin}/reports?frequency={frequency}&on={end}"
     text = "\n\n".join(
         [
             subject,
             *("\n".join([currency, *lines]) for currency, lines in sections),
+            f"View this period with current data\n{preview}",
             f"View dashboard\n{dashboard}",
             f"Manage report emails\n{account}",
         ]
@@ -201,8 +262,8 @@ def build_report(
         <h1 style="font-size:22px;margin:0">{escape(title)}</h1>
         <p style="margin:0;color:#475569">{period}</p>
         {content}
-        <a href="{escape(dashboard)}" style="display:inline-block;margin-top:16px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">View dashboard</a>
-        <p style="font-size:13px"><a href="{escape(account)}">Manage report emails</a></p>
+        <a href="{escape(preview)}" style="display:inline-block;margin-top:16px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">View this period with current data</a>
+        <p style="font-size:13px"><a href="{escape(dashboard)}">View dashboard</a> · <a href="{escape(account)}">Manage report emails</a></p>
       </div>
     </div>"""
     return ReportEmail(subject, text, html)

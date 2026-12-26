@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { AllocationReport } from '../api/allocation'
@@ -156,8 +156,8 @@ function change(label: string, value: string) {
 async function click(name: string) {
   fireEvent.click(await screen.findByRole('button', { name }))
 }
-async function tryScenario() {
-  await click('Try a scenario')
+async function previewTargets() {
+  await click('Preview targets')
   change('BHP (%)', '60')
   change('Add security', 'VAS')
   change('VAS (%)', '30')
@@ -179,7 +179,7 @@ it('previews drift and cash before saving exactly the reviewed targets', async (
       { status: 201 },
     ),
   )
-  await tryScenario()
+  await previewTargets()
   expect(fetch).toHaveBeenCalledTimes(2)
   expect(fetch.mock.calls[1][0]).toMatch(/\/allocation\/preview$/)
   expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).toEqual(draft.plan)
@@ -211,7 +211,7 @@ it('lets analysts discard a preview without saving or mixing currencies', async 
       tickers: [],
     }),
   )
-  await tryScenario()
+  await previewTargets()
   expect(screen.queryByText('Save targets')).toBeNull()
   expect((screen.getByLabelText('Currency') as HTMLSelectElement).disabled).toBe(true)
   await click('Discard preview')
@@ -232,19 +232,19 @@ it('keeps a stale preview visible until the user discards it and reloads', async
     .mockResolvedValueOnce(Response.json(draft))
     .mockResolvedValueOnce(Response.json({ detail: 'Targets changed.' }, { status: 409 }))
     .mockResolvedValueOnce(Response.json(initial))
-  await tryScenario()
+  await previewTargets()
   await click('Save targets')
   expect((await screen.findByRole('alert')).textContent).toContain('Targets changed.')
   expect(screen.getByText('Unsaved preview')).toBeTruthy()
   await click('Discard and reload')
-  await screen.findByText('Try a scenario')
+  await screen.findByText('Preview targets')
   expect(screen.queryByText('Unsaved preview')).toBeNull()
   expect(fetch).toHaveBeenCalledTimes(4)
 })
 
 it('rejects weights over 100% without a network request', async () => {
   const fetch = setup()
-  await click('Try a scenario')
+  await click('Preview targets')
   change('Add security', 'VAS')
   change('VAS (%)', '20.01')
   expect(screen.getByText('Over target by 0.01%')).toBeTruthy()
@@ -276,4 +276,138 @@ it('opens the currency from an allocation alert', async () => {
   )
   expect(await screen.findByRole('combobox', { name: 'Currency' })).toHaveProperty('value', 'USD')
   expect(fetch.mock.calls[0][0]).toMatch(/allocation\?currency=USD$/)
+})
+
+function results() {
+  return within(screen.getByLabelText('Scenario results'))
+}
+
+function addMove(name: string, value: string) {
+  const option = screen.getByRole('option', { name }) as HTMLOptionElement
+  change('Add a sector or holding', option.value)
+  change(name + ' (%)', value)
+}
+
+it('compares the same price changes before and after an analyst previews targets', async () => {
+  const fetch = setup(false)
+  fetch.mockResolvedValueOnce(Response.json(draft))
+  await click('Price scenarios')
+  expect(results().getByText('$920.00')).toBeTruthy()
+  expect(results().queryByText('After rebalance')).toBeNull()
+  await click('-20%')
+  expect(results().getByText('$840.00')).toBeTruthy()
+  await previewTargets()
+  expect(results().getByText('$840.00')).toBeTruthy()
+  expect(results().getByText('$820.00')).toBeTruthy()
+  expect(results().getByText('-$20.00')).toBeTruthy()
+  expect(results().getByText('-2.0 pp')).toBeTruthy()
+  addMove('Sector · Materials', '5')
+  expect(results().getByText('$1,040.00')).toBeTruthy()
+  expect(results().getByText('$970.00')).toBeTruthy()
+  addMove('Holding · BHP', '0')
+  expect(results().getByText('$1,000.00')).toBeTruthy()
+  expect(results().getByText('$940.00')).toBeTruthy()
+  expect(screen.queryByRole('option', { name: 'Holding · BHP' })).toBeNull()
+  await click('Remove Holding BHP')
+  expect(results().getByText('$970.00')).toBeTruthy()
+  await click('Weights & trades')
+  expect(screen.getByText('Rebalance preview')).toBeTruthy()
+  await click('Price scenarios')
+  expect(results().getByText('$970.00')).toBeTruthy()
+  await click('Discard preview')
+  expect(results().getByText('$1,040.00')).toBeTruthy()
+  expect(results().queryByText('After rebalance')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Save targets' })).toBeNull()
+  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).toEqual(draft.plan)
+})
+
+it('uses whole-unit trade values and keeps price changes out of saved targets', async () => {
+  const rounded = {
+    ...draft,
+    simulation: {
+      ...draft.simulation!,
+      trades: [
+        draft.simulation!.trades[0],
+        {
+          ...draft.simulation!.trades[1],
+          price: '59',
+          units: '5',
+          amount: '295',
+          projected_value: '295',
+          projected_pct: '29.50',
+        },
+      ],
+      projected_cash: '105',
+      purchases: '295',
+      projected_cash_pct: '10.50',
+    },
+  }
+  const fetch = setup()
+  fetch
+    .mockResolvedValueOnce(Response.json(rounded))
+    .mockResolvedValueOnce(
+      Response.json({ ...rounded, plan: { ...rounded.plan, revision: 1 } }, { status: 201 }),
+    )
+  await previewTargets()
+  await click('Price scenarios')
+  change('Market change (%)', '-100')
+  expect(results().getByText('$200.00')).toBeTruthy()
+  expect(results().getByText('$105.00')).toBeTruthy()
+  addMove('Holding · VAS', '10')
+  expect(results().getByText('$429.50')).toBeTruthy()
+  await click('Save targets')
+  await screen.findByRole('button', { name: 'Refresh' })
+  expect(JSON.parse(String(fetch.mock.calls[2][1]?.body))).toEqual(draft.plan)
+  expect(results().getByText('$429.50')).toBeTruthy()
+})
+
+it('hides invalid estimates and resets custom changes locally', async () => {
+  const fetch = setup()
+  await click('Price scenarios')
+  addMove('Holding · BHP', '-105')
+  expect(screen.getByRole('alert').textContent).toContain('two decimal places')
+  expect(screen.queryByLabelText('Scenario results')).toBeNull()
+  await click('Reset scenario')
+  expect(screen.queryByLabelText('Holding · BHP (%)')).toBeNull()
+  expect(results().getByText('$1,000.00')).toBeTruthy()
+  change('Market change (%)', '')
+  expect(screen.queryByLabelText('Scenario results')).toBeNull()
+  await click('+10%')
+  expect(results().getByText('$1,080.00')).toBeTruthy()
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('pauses price scenarios for incomplete or stale allocations', async () => {
+  setup(false, { ...initial, warnings: ['Refresh stale prices for BHP.'] })
+  await click('Price scenarios')
+  expect(screen.getByText('Refresh stale prices for BHP.')).toBeTruthy()
+  expect(screen.queryByLabelText('Scenario results')).toBeNull()
+  expect(screen.queryByLabelText('Market change (%)')).toBeNull()
+})
+
+it('withholds the comparison if projected holdings and cash do not match the starting value', async () => {
+  setup(false, { ...draft, simulation: { ...draft.simulation!, projected_cash: '99.99' } })
+  await click('Price scenarios')
+  expect(screen.getByText(/complete allocation/)).toBeTruthy()
+  expect(screen.queryByLabelText('Scenario results')).toBeNull()
+})
+
+it('clears assumptions on currency changes and explains cash-only balances', async () => {
+  const fetch = setup()
+  fetch.mockResolvedValueOnce(
+    Response.json({
+      ...initial,
+      plan: { ...initial.plan, currency: 'USD' },
+      rows: [initial.rows[1]],
+      total_value: '200.00',
+    }),
+  )
+  await click('Price scenarios')
+  addMove('Holding · BHP', '-50')
+  change('Currency', 'USD')
+  await click('Price scenarios')
+  expect(screen.getByText(/holds only cash/)).toBeTruthy()
+  expect(screen.queryByLabelText('Holding · BHP (%)')).toBeNull()
+  expect(screen.queryByLabelText('Scenario results')).toBeNull()
 })

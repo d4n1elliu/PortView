@@ -8,6 +8,7 @@ import AllocationBreakdown from '../components/AllocationBreakdown'
 import Button from '../components/Button'
 import LoadError from '../components/LoadError'
 import PageLayout from '../components/PageLayout'
+import PriceScenarios from '../components/PriceScenarios'
 import RebalancePreview from '../components/RebalancePreview'
 import TargetEditor from '../components/TargetEditor'
 import { DEFAULT_CURRENCY } from '../config'
@@ -15,8 +16,9 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import { useCurrencyParam } from '../hooks/useCurrencyParam'
 import { useAuth } from '../lib/auth'
 import { formatCurrency, formatDateTime, NO_VALUE } from '../lib/format'
+import type { Scenario } from '../lib/priceScenarios'
 import { can } from '../lib/roles'
-import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
+import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
 
 interface Props {
@@ -32,6 +34,8 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
   const [preview, setPreview] = useState<AllocationReport>()
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [view, setView] = useState('Weights & trades')
+  const [scenario, setScenario] = useState<Scenario>({ market: '-10', overrides: [] })
   const [error, setError] = useState('')
   const report = preview ?? saved
   const { plan, rows, simulation, total_value, warnings } = report
@@ -85,7 +89,7 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
                 </Link>
               </>
             ) : (
-              'No shared targets yet. Try a scenario to compare weights and preview trades.'
+              'No shared targets yet. Preview target weights to see the estimated trades.'
             )}
           </p>
         </div>
@@ -111,7 +115,7 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
             disabled={saving}
             onClick={() => setEditing(true)}
           >
-            {hasPlan ? 'Edit targets' : 'Try a scenario'}
+            {hasPlan ? 'Edit targets' : 'Preview targets'}
           </Button>
           {preview && canSave && (
             <Button disabled={saving} onClick={save}>
@@ -162,8 +166,34 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
           limit
         </p>
       )}
-      <AllocationBreakdown report={report} />
-      {simulation && <RebalancePreview simulation={simulation} currency={plan.currency} />}
+      <div
+        role="group"
+        aria-label="Allocation view"
+        className="flex gap-5 border-b border-slate-200 text-sm font-medium"
+      >
+        {['Weights & trades', 'Price scenarios'].map((name) => (
+          <button
+            type="button"
+            key={name}
+            aria-pressed={view === name}
+            className={
+              'border-b-2 border-transparent py-2 text-slate-600 hover:text-slate-900 aria-pressed:border-blue-600 aria-pressed:text-blue-700 ' +
+              FOCUS_OUTLINE
+            }
+            onClick={() => setView(name)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {view === 'Price scenarios' ? (
+        <PriceScenarios report={report} scenario={scenario} onChange={setScenario} />
+      ) : (
+        <>
+          <AllocationBreakdown report={report} />
+          {simulation && <RebalancePreview simulation={simulation} currency={plan.currency} />}
+        </>
+      )}
       {editing && (
         <TargetEditor
           report={report}

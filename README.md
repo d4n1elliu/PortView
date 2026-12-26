@@ -13,6 +13,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Income.** Record cash dividends and distributions, filter by ticker or calendar year and see separate totals for each currency.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
 - **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
+- **Price scenarios.** Compare how the same market, sector and holding price changes would affect the current portfolio and a rebalance preview.
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Watchlist.** Follow securities privately and see which price targets the latest daily closes have reached, even for securities you don’t hold.
 - **Price alerts.** Get optional emails for new watchlist target crossings, review alert history and mark alerts as read.
@@ -142,7 +143,7 @@ Choose **View alerts** or **View checks** to change the drawdown limit (default 
 
 ### Allocation and rebalancing
 
-Open **Allocation**, choose a currency and select **Try a scenario** or **Edit targets**. The first scenario starts from current weights where available. Add securities from the same currency, enter percentages and choose **Preview rebalance**. A zero target models a full exit. The remainder goes to cash.
+Open **Allocation**, choose a currency and select **Preview targets** or **Edit targets**. The first preview starts from current weights where available. Add securities from the same currency, enter percentages and choose **Preview rebalance**. A zero target models a full exit. The remainder goes to cash.
 
 - **Weights** include cash and open holdings in the selected currency. PortView makes no currency conversions. A position at 35% with a 30% target has +5 percentage points of drift. By default, alerts flag absolute drift of at least 5 percentage points and individual securities above 25%. Both limits are editable and control highlighting and dashboard alerts.
 - **Simulation** values sales first, then uses available cash above the cash target to fund the largest shortfalls first. Trades round down to whole units except for full exits. Rounding can leave cash above or below target. Estimates use split-adjusted closing prices and exclude fees, tax and price changes. PortView never places orders, creates trades or moves cash from this page.
@@ -150,6 +151,16 @@ Open **Allocation**, choose a currency and select **Try a scenario** or **Edit t
 - **Saving** shares targets and alert limits for that currency. Every signed-in user can preview. Operations and Portfolio Managers can save, and **Trades → Audit history** shows each revision. If someone saves a change first, reload the latest plan before editing again. The assistant can read current weights, saved targets, warnings and drift. Its allocation tool omits names, drafts and simulated trades.
 
 The authenticated API provides `GET /allocation?currency=AUD`, `POST /allocation/preview` and `POST /allocation`. Submit the current plan revision with each preview or save. Percentages and percentage points use a 0–100 scale.
+
+### Price scenarios
+
+Open **Allocation → Price scenarios** and choose a currency. The example starts with a 10% fall in all holding prices. Pick a preset or enter a change between −100% and +100% with up to two decimal places. Use **Add a sector or holding** to set a different change for part of the portfolio. A holding’s change takes priority over its sector, and a sector’s change takes priority over the market. **Reset scenario** clears the exceptions and sets the market change to zero.
+
+With saved targets or an unsaved preview, PortView shows both portfolios under the same assumptions. Use **Preview targets** or **Edit targets** to compare another allocation. The rebalance happens first at stored closing prices, using the simulated trades and remaining cash. Each price change then applies to the value of that holding. Cash stays fixed. Each holding’s gain or loss rounds to cents before summing. The comparison shows the difference in money and percentage points relative to the same starting value.
+
+For example, a portfolio with $800 invested and $200 in cash would be worth $920 after a 10% price fall. With $900 invested and $100 in cash after rebalancing, the same fall would leave $910. The difference is −$10, or −1 percentage point.
+
+Scenarios use one currency and require current prices, a positive portfolio value and complete funding. They exclude new income, fees and taxes. Changes stay in the browser until you refresh, switch currency or leave Allocation. Saving targets never saves the price assumptions. No trades or cash transfers are recorded.
 
 ### Portfolio statements
 

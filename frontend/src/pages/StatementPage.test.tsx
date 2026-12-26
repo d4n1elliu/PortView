@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -193,4 +193,105 @@ it('requires a fresh preview after an export conflict and saves the new version'
   expect(fetch.mock.calls.at(-1)?.[0]).toMatch(
     /positions\.csv\?date_from=2026-01-01&date_to=2026-01-15&currency=AUD&version=def$/,
   )
+})
+
+async function openComparison() {
+  fireEvent.click(await screen.findByText('Compare with broker'))
+  return within(await screen.findByRole('region', { name: 'Broker reconciliation' }))
+}
+
+function chooseCsv(text: string) {
+  const file = new File([text], 'broker.csv', { type: 'text/csv' })
+  fireEvent.change(screen.getByLabelText('Broker positions CSV'), { target: { files: [file] } })
+}
+
+it('compares positions and cash locally for an analyst without granting exports', async () => {
+  const fetch = renderPage(report, true)
+  const panel = await openComparison()
+  expect(panel.getByText('Compare balances').hasAttribute('disabled')).toBe(true)
+  chooseCsv('ticker,quantity,currency,as_of\nBHP.AX,2,AUD,2026-01-15\nCBA,1,AUD,2026-01-15')
+  const cash = panel.getByLabelText('Broker cash (AUD)')
+  fireEvent.change(cash, { target: { value: '109.79' } })
+  fireEvent.click(panel.getByText('Compare balances'))
+  await panel.findByText('1 matched')
+  expect(panel.getByText('2 differences')).toBeTruthy()
+  expect(panel.getByText('Broker only')).toBeTruthy()
+  expect(panel.getByText('Review trades').getAttribute('href')).toBe('/trades')
+  expect(panel.getByText('Review cash').getAttribute('href')).toBe('/cash')
+  expect(panel.getByRole('table').textContent).toContain('-0.21')
+  fireEvent.click(panel.getByLabelText('Needs review only'))
+  expect(panel.queryByText('BHP')).toBeNull()
+  expect(panel.getByText('CBA')).toBeTruthy()
+  fireEvent.change(cash, { target: { value: '110' } })
+  expect(panel.queryByRole('table')).toBeNull()
+  fireEvent.click(panel.getByText('Clear'))
+  expect(panel.getByText('Compare balances').hasAttribute('disabled')).toBe(true)
+  expect(fetch).toHaveBeenCalledOnce()
+  expect(saveFile).not.toHaveBeenCalled()
+  expect(screen.queryByText(csv)).toBeNull()
+})
+
+it('clears the comparison when the statement period or currency changes', async () => {
+  renderPage()
+  const panel = await openComparison()
+  fireEvent.change(panel.getByLabelText('Broker cash (AUD)'), { target: { value: '110' } })
+  fireEvent.click(panel.getByText('Compare balances'))
+  await panel.findByText(/Only cash was compared/)
+  fireEvent.click(screen.getByText('Last month'))
+  expect(screen.queryByText('Broker reconciliation')).toBeNull()
+  expect(screen.getByText('Compare with broker').hasAttribute('disabled')).toBe(true)
+  fireEvent.click(screen.getByText('Month to date'))
+  expect((screen.getByLabelText('Broker cash (AUD)') as HTMLInputElement).value).toBe('')
+  fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'USD' } })
+  expect(screen.queryByLabelText('Broker positions CSV')).toBeNull()
+})
+
+it('reports file errors without retaining earlier results or comparing a partial file', async () => {
+  const fetch = renderPage()
+  const panel = await openComparison()
+  chooseCsv('ticker,quantity\nBHP,3.01')
+  fireEvent.click(panel.getByText('Compare balances'))
+  await panel.findByText('1 difference')
+  expect(panel.getByText(/Cash was not compared/)).toBeTruthy()
+  chooseCsv('ticker,quantity\nBHP,3\nBHP,3')
+  expect(panel.queryByRole('table')).toBeNull()
+  fireEvent.click(panel.getByText('Compare balances'))
+  expect((await panel.findByRole('alert')).textContent).toContain('Row 3 · Duplicate ticker')
+  chooseCsv('a'.repeat(1024 * 1024 + 1))
+  fireEvent.click(panel.getByText('Compare balances'))
+  expect((await panel.findByRole('alert')).textContent).toContain('up to 1 MB')
+  expect(fetch).toHaveBeenCalledOnce()
+})
+
+it('keeps unreliable cash unverified even when the broker balance is zero', async () => {
+  renderPage({
+    ...report,
+    closing: { ...report.closing, cash: null, total: null },
+    first_shortfall_on: '2026-01-02',
+  })
+  const panel = await openComparison()
+  fireEvent.change(panel.getByLabelText('Broker cash (AUD)'), { target: { value: '0' } })
+  fireEvent.click(panel.getByText('Compare balances'))
+  await panel.findByText('1 unverified')
+  expect(panel.getByText('Check ledger')).toBeTruthy()
+  expect(panel.queryByText('Match')).toBeNull()
+  fireEvent.click(screen.getByText('Close comparison'))
+  expect(screen.queryByText('Broker reconciliation')).toBeNull()
+})
+
+it('paginates broker-only positions and downloads a blank template', async () => {
+  renderPage({ ...report, positions: [], has_history: false })
+  const panel = await openComparison()
+  fireEvent.click(panel.getByText('Download CSV template'))
+  expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'portview-broker-template.csv')
+  expect(await vi.mocked(saveFile).mock.calls[0][0].text()).toBe(
+    'ticker,quantity,currency,as_of\r\n',
+  )
+  const rows = Array.from({ length: 26 }, (_, i) => 'X' + String(i).padStart(2, '0') + ',1')
+  chooseCsv('ticker,quantity\n' + rows.join('\n'))
+  fireEvent.click(panel.getByText('Compare balances'))
+  await panel.findByText('1–25 of 26')
+  expect(panel.queryByText('X25')).toBeNull()
+  fireEvent.click(panel.getByText('Next'))
+  expect(panel.getByText('X25')).toBeTruthy()
 })

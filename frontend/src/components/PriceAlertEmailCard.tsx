@@ -5,10 +5,11 @@ import { messageFrom } from '../api/client'
 import { getAlertEmailSettings, setAlertEmails } from '../api/watchlist'
 import type { AlertEmailSettings } from '../api/watchlist'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_LINK } from '../lib/styles'
+import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
 import Alert from './Alert'
 import Card from './Card'
+import EmailSwitch from './EmailSwitch'
 import LoadError from './LoadError'
 
 function EmailPreference({ email, initial }: { email: string; initial: AlertEmailSettings }) {
@@ -31,48 +32,20 @@ function EmailPreference({ email, initial }: { email: string; initial: AlertEmai
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0 flex-1 basis-64 space-y-1">
-          <p className="text-sm font-medium wrap-anywhere">Send to {email}</p>
-          <p id="alert-email-description" className={MUTED_TEXT}>
-            {available
-              ? 'Get one email each time a daily close reaches your watchlist target. Past alerts stay in your history.'
-              : enabled
-                ? 'Email delivery is paused. You can still turn off price alert emails.'
-                : 'Email delivery is unavailable for this account. You can still view alerts in PortView.'}
-          </p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-label="Price alert emails"
-          aria-describedby="alert-email-description"
-          aria-checked={enabled}
-          aria-busy={saving}
-          disabled={saving || (!available && !enabled)}
-          onClick={toggle}
-          className={
-            'flex min-h-11 items-center gap-3 rounded-md text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 ' +
-            FOCUS_OUTLINE
-          }
-        >
-          {saving ? 'Saving…' : enabled ? 'On' : 'Off'}
-          <span
-            aria-hidden="true"
-            className={
-              'flex h-6 w-11 items-center rounded-full p-0.5 ' +
-              (enabled ? 'bg-slate-900' : 'bg-slate-400')
-            }
-          >
-            <span
-              className={
-                'size-5 rounded-full bg-white shadow-sm motion-safe:transition-transform ' +
-                (enabled ? 'translate-x-5' : '')
-              }
-            />
-          </span>
-        </button>
-      </div>
+      <EmailSwitch
+        label={`Send to ${email}`}
+        name="Price alert emails"
+        enabled={enabled}
+        saving={saving}
+        disabled={!available && !enabled}
+        onToggle={toggle}
+      >
+        {available
+          ? 'Get one email each time a daily close reaches your watchlist target. Past alerts stay in your history.'
+          : enabled
+            ? 'Email delivery is paused. You can still turn off price alert emails.'
+            : 'Email delivery is unavailable for this account. You can still view alerts in PortView.'}
+      </EmailSwitch>
       {error && <Alert variant="error">{error}</Alert>}
     </div>
   )

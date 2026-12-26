@@ -13,8 +13,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function show(fetch: ReturnType<typeof vi.fn>) {
-  vi.stubGlobal('fetch', fetch)
+const defaults = { weekly: null, monthly: null, timezone: 'Australia/Sydney', available: true }
+const scheduled = { next_attempt_at: '2026-12-20T21:00:00Z', last_sent_at: '2026-12-13T21:00:00Z' }
+
+function show(
+  alerts: (url: string, init: RequestInit) => Promise<Response>,
+  reports: (url: string, init: RequestInit) => Promise<Response> = async () =>
+    Response.json(defaults),
+) {
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+    url.endsWith('/portfolio/reports') ? reports(url, init) : alerts(url, init),
+  )
   vi.stubGlobal('matchMedia', () => new EventTarget())
   render(
     <MemoryRouter initialEntries={[ROUTES.account]}>
@@ -121,4 +130,70 @@ it('allows opting out while mail is paused and blocks re-enabling it', async () 
   expect(toggle.hasAttribute('disabled')).toBe(true)
   fireEvent.click(toggle)
   expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+it('saves one report frequency at a time and shows dates in the market time zone', async () => {
+  let confirm!: (response: Response) => void
+  const saving = new Promise<Response>((resolve) => {
+    confirm = resolve
+  })
+  const reports = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(defaults))
+    .mockReturnValueOnce(saving)
+    .mockResolvedValueOnce(Response.json({ ...defaults, weekly: scheduled, monthly: scheduled }))
+    .mockResolvedValueOnce(Response.json({ ...defaults, monthly: scheduled }))
+  const alerts = vi.fn().mockResolvedValueOnce(settings(true))
+  show(alerts, reports)
+  const weekly = await screen.findByRole('switch', { name: 'Weekly report' })
+  const monthly = screen.getByRole('switch', { name: 'Monthly report' })
+  expect(screen.getByText(/Australia\/Sydney/)).toBeTruthy()
+  expect(reports).toHaveBeenCalledTimes(1)
+  expect(weekly.getAttribute('aria-checked')).toBe('false')
+  fireEvent.click(weekly)
+  expect(weekly.getAttribute('aria-busy')).toBe('true')
+  expect(monthly.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(monthly)
+  expect(reports).toHaveBeenCalledTimes(2)
+  confirm(Response.json({ ...defaults, weekly: scheduled }))
+  expect(await screen.findByText(/Next scheduled email.*21 Dec 2026.*8:00/)).toBeTruthy()
+  expect(screen.getByText(/Last sent.*14 Dec 2026/)).toBeTruthy()
+  expect(weekly.getAttribute('aria-checked')).toBe('true')
+  fireEvent.click(monthly)
+  await waitFor(() => expect(monthly.getAttribute('aria-checked')).toBe('true'))
+  fireEvent.click(weekly)
+  await waitFor(() => expect(weekly.getAttribute('aria-checked')).toBe('false'))
+  expect(monthly.getAttribute('aria-checked')).toBe('true')
+  expect(alerts).toHaveBeenCalledTimes(1)
+  expect((await emailSwitch()).getAttribute('aria-checked')).toBe('true')
+  for (const [i, frequency] of ['weekly', 'monthly', 'weekly'].entries()) {
+    expect(reports.mock.calls[i + 1][0]).toMatch(/\/portfolio\/reports$/)
+    expect(reports.mock.calls[i + 1][1]).toMatchObject({
+      method: 'PUT',
+      credentials: 'include',
+      body: JSON.stringify({ frequency, enabled: i !== 2 }),
+    })
+  }
+})
+
+it('lets users retry loading and cancel a report while sending is paused', async () => {
+  const reports = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ detail: 'Could not load reports' }, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ ...defaults, weekly: scheduled, available: false }))
+    .mockResolvedValueOnce(Response.json({ detail: 'Could not save reports' }, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ ...defaults, available: false }))
+  show(vi.fn().mockResolvedValueOnce(settings(false)), reports)
+  expect(await screen.findByText('Could not load reports')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  const weekly = await screen.findByRole('switch', { name: 'Weekly report' })
+  expect(screen.getByRole('switch', { name: 'Monthly report' }).hasAttribute('disabled')).toBe(true)
+  expect(screen.queryByText(/Next scheduled email/)).toBeNull()
+  fireEvent.click(weekly)
+  expect(await screen.findByText('Could not save reports')).toBeTruthy()
+  expect(weekly.getAttribute('aria-checked')).toBe('true')
+  fireEvent.click(weekly)
+  expect(await screen.findByText(/Report emails are unavailable/)).toBeTruthy()
+  expect(weekly.hasAttribute('disabled')).toBe(true)
+  expect(screen.queryByRole('alert')).toBeNull()
 })

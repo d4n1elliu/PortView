@@ -48,6 +48,13 @@ def _balance(day: date, marks: Iterable[PositionMark], cash: Decimal | None) -> 
 def build_statement(
     db: Session, currency: str, date_from: date | None = None, date_to: date | None = None
 ) -> Statement:
+    statement, _ = statement_with_transfers(db, currency, date_from, date_to)
+    return statement
+
+
+def statement_with_transfers(
+    db: Session, currency: str, date_from: date | None, date_to: date | None
+) -> tuple[Statement, list[tuple[date, Decimal]]]:
     today = market_today()
     end = date_to or today
     start = date_from or end.replace(day=1)
@@ -79,6 +86,7 @@ def build_statement(
     movement = defaultdict(lambda: ZERO)
     trade_cash = defaultdict(lambda: ZERO)
     payments = defaultdict(lambda: ZERO)
+    transfers = []
     for entry in entries:
         if entry.currency != currency:
             continue
@@ -90,6 +98,8 @@ def build_statement(
             trade_cash[entry.reference] += entry.amount
         elif entry.kind in ("dividend", "distribution"):
             payments[entry.reference] += entry.amount
+        elif entry.kind in ("deposit", "withdrawal"):
+            transfers.append((entry.effective_date, -entry.amount))
 
     rows = []
     for holding in closing:
@@ -122,7 +132,7 @@ def build_statement(
         h.position.oversold_quantity for h in opening.values()
     )
     cash = balance.balance if balance else ZERO
-    return Statement(
+    statement = Statement(
         date_from=start,
         date_to=end,
         currency=currency,
@@ -142,3 +152,4 @@ def build_statement(
         positions=rows,
         has_history=balance is not None,
     )
+    return statement, transfers

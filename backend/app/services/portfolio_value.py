@@ -10,6 +10,7 @@ from app.schemas.portfolio_value import PortfolioValueHistory, PortfolioValuePoi
 from app.services.cash import cash_history, currencies
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
+from app.services.money_weighted import compare_returns
 from app.services.portfolio_history import daily_valuations
 from app.services.portfolio_performance import period_start
 from app.services.price_quality import price_status
@@ -52,6 +53,7 @@ def portfolio_value_history(
         dates.add(boundary)
     prices = list_prices_of_traded_securities(db, security_ids=ids, up_to=today)
     result.opening_value = ZERO
+    opening_stale = False
     cash = net = ZERO
     for day in daily_valuations(trades, prices, splits, extra_dates=dates):
         on = day.point.as_of
@@ -80,6 +82,7 @@ def portfolio_value_history(
         total = None if holdings is None or balance is None else holdings + balance
         if on < start:
             result.opening_value = total
+            opening_stale = price_status(day.oldest_close, on) == "stale"
             continue
         result.deposits += deposits
         result.withdrawals += withdrawals
@@ -101,4 +104,5 @@ def portfolio_value_history(
         result.investment_change = (
             closing - result.opening_value - result.deposits + result.withdrawals
         )
+    result.returns = compare_returns(result, boundary, opening_stale)
     return result

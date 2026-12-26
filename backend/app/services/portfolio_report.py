@@ -20,13 +20,14 @@ from app.services.allocation import (
 )
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
+from app.services.money_weighted import FUNDING, money_weighted_return
 from app.services.portfolio_history import daily_valuations
 from app.services.portfolio_performance import build_growth, return_since
 from app.services.portfolio_risk import measure_risk, sparse_history
 from app.services.price_quality import price_status
 from app.services.prices import list_prices_of_traded_securities
 from app.services.splits import active_splits
-from app.services.statement import build_statement
+from app.services.statement import statement_with_transfers
 from app.services.total_return import adjusted_closes, match_income
 from app.services.trades import list_trades_oldest_first
 
@@ -121,8 +122,24 @@ def _allocation(
     return warnings or ["No allocation limits breached."]
 
 
+def _investor_return(statement: Statement, transfers: list[tuple[date, Decimal]]) -> str:
+    opening, closing = statement.opening, statement.closing
+    if opening.total is None or closing.total is None:
+        return f"Money-weighted return unavailable. {FUNDING}"
+    rate = money_weighted_return(
+        [(opening.as_of, -opening.total), *transfers, (closing.as_of, closing.total)]
+    )
+    if rate.reason:
+        return f"Money-weighted return unavailable. {rate.reason}"
+    return f"Money-weighted return {rate.period_return:+.2%} including cash"
+
+
 def _summary(
-    db: Session, statement: Statement, balance: CashBalance, allocation: list[str]
+    db: Session,
+    statement: Statement,
+    balance: CashBalance,
+    allocation: list[str],
+    transfers: list[tuple[date, Decimal]],
 ) -> ReportSection:
     section = ReportSection(
         currency=statement.currency,
@@ -158,6 +175,7 @@ def _summary(
         section.warnings.append("Period P&L, rankings, return and risk are unavailable.")
         return section
     section.pnl = statement.pnl
+    section.performance.append(_investor_return(statement, transfers))
     positions = sorted(statement.positions, key=lambda r: r.pnl)
     if not positions:
         section.highlights.append("No investment positions during this period.")
@@ -171,7 +189,7 @@ def _summary(
         section.highlights.append(
             f"Best by P&L {best.ticker} {_money(best.pnl)} · Worst by P&L {worst.ticker} {_money(worst.pnl)}"
         )
-    section.performance = _performance(db, statement)
+    section.performance.extend(_performance(db, statement))
     return section
 
 
@@ -184,9 +202,9 @@ def _sections(db: Session, start: date, end: date) -> list[ReportSection]:
     sections = []
     for balance in data.balances:
         currency = balance.currency
-        statement = build_statement(db, currency, start, end)
+        statement, transfers = statement_with_transfers(db, currency, start, end)
         allocation = _allocation(data, balance, plans.get(currency))
-        sections.append(_summary(db, statement, balance, allocation))
+        sections.append(_summary(db, statement, balance, allocation, transfers))
     return sections
 
 

@@ -53,14 +53,19 @@ class MatchedIncome:
 
 
 def match_income(
-    db: Session, today: date, prices: Sequence[Price], points: Sequence[HistoryPoint]
+    db: Session,
+    today: date,
+    prices: Sequence[Price],
+    points: Sequence[HistoryPoint],
+    *,
+    currency: str | None = None,
 ) -> MatchedIncome:
     first_close = {}
     for price in prices:
         first_close[price.security_id] = min(
             first_close.get(price.security_id, date.max), price.price_date
         )
-    payments = db.execute(
+    query = (
         select(
             IncomePayment.security_id,
             Security.ticker,
@@ -70,7 +75,10 @@ def match_income(
         .join(Security)
         .where(IncomePayment.voided_at.is_(None), IncomePayment.paid_on <= today)
         .group_by(IncomePayment.security_id, Security.ticker, IncomePayment.paid_on)
-    ).all()
+    )
+    if currency is not None:
+        query = query.where(Security.currency == currency)
+    payments = db.execute(query).all()
     days = [point.as_of for point in points]
     income = defaultdict(lambda: defaultdict(Decimal))
     excluded = pending = ZERO
@@ -85,17 +93,8 @@ def match_income(
     return MatchedIncome(income, pending, excluded)
 
 
-def list_total_return(db: Session) -> TotalReturn:
-    today = market_today()
-    trades = list_trades_oldest_first(db, up_to=today)
-    currencies = {trade.security.currency for trade in trades}
-    if len(currencies) > 1:
-        raise InvalidEntry("Total return requires a single portfolio currency.")
-    currency = next(iter(currencies), None)
-    prices = list_prices_of_traded_securities(db)
-    points = build_portfolio_history(trades, prices, active_splits(db))
-    income = match_income(db, today, prices, points)
-    adjusted = dict(
+def adjusted_closes(db: Session, currency: str | None, today: date) -> dict[date, Decimal]:
+    return dict(
         db.execute(
             select(BenchmarkPrice.price_date, BenchmarkPrice.adjusted_close)
             .join(Security)
@@ -106,6 +105,19 @@ def list_total_return(db: Session) -> TotalReturn:
             )
         ).all()
     )
+
+
+def list_total_return(db: Session) -> TotalReturn:
+    today = market_today()
+    trades = list_trades_oldest_first(db, up_to=today)
+    currencies = {trade.security.currency for trade in trades}
+    if len(currencies) > 1:
+        raise InvalidEntry("Total return requires a single portfolio currency.")
+    currency = next(iter(currencies), None)
+    prices = list_prices_of_traded_securities(db)
+    points = build_portfolio_history(trades, prices, active_splits(db))
+    income = match_income(db, today, prices, points)
+    adjusted = adjusted_closes(db, currency, today)
     return build_total_return(
         points,
         income.totals,

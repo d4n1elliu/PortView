@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -124,8 +124,8 @@ class AllocationData:
     actions: dict[str, list[StockSplit]]
 
 
-def allocation_data(db: Session) -> AllocationData:
-    today = market_today()
+def allocation_data(db: Session, *, as_of: date | None = None) -> AllocationData:
+    today = as_of or market_today()
     trades = list_trades_oldest_first(db, up_to=today)
     splits = active_splits(db)
     prices = latest_prices(db, today)
@@ -202,11 +202,14 @@ def _allocation_rows(
     return rows, total
 
 
-def latest_plans(db: Session) -> dict[str, AllocationPlan]:
+def latest_plans(db: Session, *, before: datetime | None = None) -> dict[str, AllocationPlan]:
+    query = select(AllocationPlan)
+    if before is not None:
+        query = query.where(AllocationPlan.created_at < before)
     plans = db.scalars(
-        select(AllocationPlan)
-        .ext(distinct_on(AllocationPlan.currency))
-        .order_by(AllocationPlan.currency, AllocationPlan.revision.desc())
+        query.ext(distinct_on(AllocationPlan.currency)).order_by(
+            AllocationPlan.currency, AllocationPlan.revision.desc()
+        )
     )
     return {plan.currency: plan for plan in plans}
 

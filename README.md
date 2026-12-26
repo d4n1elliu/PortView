@@ -95,7 +95,13 @@ flowchart LR
 
 **Corrections.** Void a transfer with a reason and record its replacement. If reducing a deposit would leave a shortfall, record the correct funding first. PortView rejects withdrawals and deposit voids that would leave a negative closing balance on the effective date or any later day. Trade imports, corrections, rollbacks and income changes update cash automatically. A negative daily close or oversold position prompts a review. Cash shows net movement until the history is corrected.
 
-**Portfolio value.** The Dashboard adds cash to the market value of holdings in the same currency. It withholds that total for incomplete cash history or missing prices and flags stale quotes. Deposits and withdrawals affect net deposits and cash. They leave profit and investment returns unchanged. Market value history and time-weighted returns cover invested positions and exclude idle cash.
+**Portfolio value.** Open **Dashboard → Portfolio value over time**. Choose a currency and period. **Value vs deposits** compares holdings plus cash with cumulative deposits less withdrawals since inception. **Holdings and cash** shows the two balances separately. Open **Valuations by date** to check transfers and closing balances, including dates before the first trade and after the last sale.
+
+**Investment change** equals closing value minus opening value, less deposits and plus withdrawals during the period. For example, opening with $500, withdrawing $50 and closing with $470 gives a $20 gain. The opening value uses the previous day's close or zero at inception. The separate **Holdings value and cost basis** chart and time-weighted returns exclude idle cash.
+
+PortView uses the latest stored close available on each date, adjusted for splits. The chart includes price changes, ledger activity, splits and the period boundaries. Stale prices are marked in the table. A missing close leaves a gap in holdings and total value. A negative daily cash balance or an oversale hides cash and totals from that date until the ledger is corrected. If either boundary is incomplete, investment change is unavailable.
+
+The authenticated, read-only `GET /portfolio/value-history` endpoint accepts `currency` (default `AUD`) and `period` (`1m`, `3m`, `ytd`, `1y` or the default `inception`). It rebuilds the series from active records through today's market date.
 
 **Audit history.** Trades shows the actor, timestamp, reason where required and details for manual entries, imports, corrections, rollbacks, payments, transfers, voids, splits, reversals and allocation targets recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments, transfers or corporate actions.
 

@@ -14,7 +14,7 @@ function PortfolioHistory({ currency }: { currency: string }) {
   const points = state.status === 'loaded' ? state.data : []
 
   return (
-    <Card title="Portfolio value over time" aside={periodOf(points)}>
+    <Card title="Holdings value and cost basis" aside={periodOf(points)}>
       <LoadState
         state={state}
         onRetry={reload}

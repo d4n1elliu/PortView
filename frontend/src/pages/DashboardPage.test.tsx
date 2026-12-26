@@ -69,6 +69,36 @@ function renderDashboard(
           : null,
       })
     if (url.endsWith('/cash/balances')) return Response.json(cash)
+    if (url.includes('/portfolio/value-history?')) {
+      const params = new URL(url).searchParams
+      const currency = params.get('currency')
+      const balance = cash.find((item) => item.currency === currency)
+      if (!balance) throw new Error('No cash in the requested currency')
+      return Response.json({
+        currency,
+        period: params.get('period'),
+        as_of: '2026-03-17',
+        opening_value: '0.00',
+        deposits: balance.deposits,
+        withdrawals: balance.withdrawals,
+        investment_change: '0.00',
+        cash_incomplete_from: null,
+        points: holdings.length
+          ? []
+          : [
+              {
+                date: '2026-03-17',
+                holdings: '0.00',
+                cash: balance.balance,
+                total: balance.balance,
+                net_deposits: balance.balance,
+                deposits: balance.deposits,
+                withdrawals: balance.withdrawals,
+                stale: false,
+              },
+            ],
+      })
+    }
     if (url.endsWith('/holdings?include_closed=true')) return Response.json(holdings)
     if (pastHoldings && url.endsWith('/holdings?include_closed=true&as_of=2026-11-06')) {
       return Response.json(pastHoldings)
@@ -128,6 +158,27 @@ const cashBalance: CashBalance = {
 }
 
 describe('Cash on the dashboard', () => {
+  it('loads value history for a cash-only portfolio before the first trade', async () => {
+    const fetch = renderDashboard([], false, undefined, [
+      {
+        ...cashBalance,
+        deposits: '120.00',
+        withdrawals: '0.00',
+        trade_cash: '0.00',
+        income: '0.00',
+      },
+    ])
+    expect(await screen.findByText('Portfolio value over time')).toBeTruthy()
+    expect(await screen.findByRole('table', { name: /Portfolio values/ })).toBeTruthy()
+    expect(stat('Closing value')).toBe('$120.00')
+    expect(
+      fetch.mock.calls.some(([url]) =>
+        url.endsWith('/portfolio/value-history?currency=AUD&period=inception'),
+      ),
+    ).toBe(true)
+    expect(screen.queryByText('Holdings value and cost basis')).toBeNull()
+  })
+
   it('adds the balance once while keeping income and deposits separate from market value', async () => {
     renderDashboard([makeHolding({ cash_income: '20.00' })], false, undefined, [cashBalance])
     await screen.findByText('Cash balance')

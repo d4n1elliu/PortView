@@ -74,6 +74,29 @@ export interface PortfolioHistoryPoint {
 
 export type PerformancePeriod = '1m' | '3m' | 'ytd' | '1y' | 'inception'
 
+export interface PortfolioValuePoint {
+  date: string
+  holdings: string | null
+  cash: string | null
+  total: string | null
+  deposits: string
+  withdrawals: string
+  net_deposits: string
+  stale: boolean
+}
+
+export interface PortfolioValueHistory {
+  currency: string
+  period: PerformancePeriod
+  as_of: string
+  opening_value: string | null
+  deposits: string
+  withdrawals: string
+  investment_change: string | null
+  cash_incomplete_from: string | null
+  points: PortfolioValuePoint[]
+}
+
 export interface PeriodReturn {
   period: PerformancePeriod
   /** A fraction, such as "0.088552" for 8.86%. Null when the history starts after the period. */

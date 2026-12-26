@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.models import ResearchChunk, ResearchDocument, Security, User
 from app.models.research import FILE_NAME_LENGTH
 from app.services.csv_parsing import ImportDuplicateError
+from app.services.securities import lock_securities
 
 if TYPE_CHECKING:
     from langchain_core.embeddings import Embeddings
@@ -42,6 +43,7 @@ def add_document(
 
     chunks = split_into_chunks(extract_text(upload.file_name, upload.content))
     vectors = embeddings.embed_documents(chunks)
+    lock_securities(db, {security.id})
     document = ResearchDocument(
         security=security,
         uploaded_by=user,

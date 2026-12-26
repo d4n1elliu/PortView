@@ -10,6 +10,7 @@ import Button from './Button'
 import ReviewDialog from './ReviewDialog'
 
 interface Props {
+  initialTicker?: string
   securities: Security[]
   onClose: () => void
   onSaved: (trade: Trade) => void
@@ -44,11 +45,11 @@ function Impact({ preview }: { preview: EntryPreview }) {
   )
 }
 
-export default function TradeEntry({ securities, onClose, onSaved }: Props) {
+export default function TradeEntry({ securities, initialTicker = '', onClose, onSaved }: Props) {
   const today = useToday()
   const [input, setInput] = useState<TradeFields>({
     trade_date: today,
-    ticker: '',
+    ticker: initialTicker,
     side: 'BUY',
     quantity: '',
     price: '',

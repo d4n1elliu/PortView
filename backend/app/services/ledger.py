@@ -7,16 +7,16 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import ImportBatch, LedgerEvent, Security, StockSplit, Trade, TradeSide, User
+from app.models import ImportBatch, LedgerEvent, StockSplit, Trade, TradeSide, User
 from app.schemas.common import CENTS, round_decimal
 from app.schemas.ledger import Change, ConfirmTrade, Correction, EntryPreview, TradeInput
 from app.services.income import check_income_history
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MatchingTrade, MissingEntry
 from app.services.market_time import market_today
-from app.services.securities import security_ids_by_ticker
+from app.services.securities import find_by_ticker, lock_securities, security_ids_by_ticker
 from app.services.splits import active_splits, split_units, timeline
 from app.services.trade_csv import ValidatedTrade, validate_row
-from app.services.trade_import import lock_securities, trade_key, validate_sales
+from app.services.trade_import import trade_key, validate_sales
 from app.services.trades import list_trades_oldest_first
 
 
@@ -95,8 +95,7 @@ def _validated(data: TradeInput, tickers: set[str]) -> ValidatedTrade:
 def review_trade(
     db: Session, data: TradeInput, *, lock: bool = False
 ) -> tuple[EntryPreview, Trade]:
-    query = select(Security).where(Security.ticker == data.ticker.upper())
-    security = db.scalar(query.with_for_update() if lock else query)
+    security = find_by_ticker(db, data.ticker, lock=lock)
     if security is None:
         raise InvalidEntry("Choose a known ticker.")
     new = _validated(data, {security.ticker})

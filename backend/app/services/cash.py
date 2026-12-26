@@ -21,8 +21,8 @@ from app.schemas.common import CENTS, round_decimal
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
 from app.services.positions import EMPTY_POSITION, apply_split, apply_trade
+from app.services.securities import lock_securities
 from app.services.splits import active_splits, timeline
-from app.services.trade_import import lock_securities
 from app.services.trades import list_trades_oldest_first
 
 
@@ -30,7 +30,7 @@ def currencies(db: Session) -> list[str]:
     return sorted(
         {
             DEFAULT_CURRENCY,
-            *db.scalars(select(Security.currency).distinct()),
+            *db.scalars(select(Security.currency).where(Security.archived_at.is_(None)).distinct()),
             *db.scalars(select(CashTransfer.currency).distinct()),
         }
     )
@@ -185,7 +185,11 @@ def _lock_currency(db: Session, currency: str):
 
 
 def _check_funds(db: Session, currency: str, effective_date: date, amount: Decimal):
-    ids = set(db.scalars(select(Security.id).where(Security.currency == currency)))
+    ids = set(
+        db.scalars(
+            select(Security.id).where(Security.currency == currency, Security.archived_at.is_(None))
+        )
+    )
     lock_securities(db, ids)
     entries, _ = _entries(db, market_today())
     changes = {effective_date: -amount}

@@ -26,6 +26,7 @@ import WatchlistPage from './pages/WatchlistPage'
 import { ROUTES } from './routes'
 
 const ReportsPage = lazy(() => import('./pages/ReportsPage'))
+const CataloguePage = lazy(() => import('./pages/CataloguePage'))
 
 function App() {
   return (
@@ -60,6 +61,20 @@ function App() {
               <Route path={ROUTES.cash} element={<CashPage />} />
               <Route path={ROUTES.income} element={<IncomePage />} />
               <Route path={ROUTES.trades} element={<TradesPage />} />
+              <Route
+                path={ROUTES.catalogue}
+                element={
+                  <Suspense
+                    fallback={
+                      <PageLayout title="Security catalogue">
+                        <p role="status">Loading catalogue…</p>
+                      </PageLayout>
+                    }
+                  >
+                    <CataloguePage />
+                  </Suspense>
+                }
+              />
               <Route path={ROUTES.security} element={<SecurityPage />} />
               <Route path={ROUTES.account} element={<AccountPage />} />
               <Route element={<RequireAi />}>

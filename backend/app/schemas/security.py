@@ -1,15 +1,46 @@
 import datetime
 from decimal import Decimal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.services.price_provider import DailyClose
+from app.schemas.ledger import Change
+from app.services.price_provider import ASX_SUFFIX, DailyClose
+from app.services.price_quality import PriceStatus
+
+
+class SecurityDetails(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=200)
+    sector: str = Field(min_length=1, max_length=100)
+    asset_class: str = Field(min_length=1, max_length=50)
+
+    @field_validator("name", "sector", "asset_class")
+    @classmethod
+    def single_line(cls, value: str) -> str:
+        if not value.isprintable():
+            raise ValueError("Use a single line of text.")
+        return " ".join(value.split())
+
+
+class NewSecurity(SecurityDetails):
+    ticker: str = Field(pattern=r"^[A-Za-z0-9]{1,12}(?:\.[Aa][Xx])?$")
+    currency: Literal["AUD"] = "AUD"
+
+    @field_validator("ticker")
+    @classmethod
+    def asx_code(cls, value: str) -> str:
+        return value.upper().removesuffix(ASX_SUFFIX)
+
+
+class EditSecurity(SecurityDetails, Change):
+    pass
 
 
 class SecurityRead(BaseModel):
     """A security as returned by the API."""
 
-    # Lets this be built from a Security model object.
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -18,6 +49,14 @@ class SecurityRead(BaseModel):
     sector: str
     asset_class: str
     currency: str
+
+
+class CatalogueEntry(SecurityRead):
+    revision: int
+    archived_at: datetime.datetime | None
+    price_date: datetime.date | None
+    price_status: PriceStatus
+    benchmark: bool
 
 
 class PriceRead(BaseModel):

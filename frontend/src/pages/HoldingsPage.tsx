@@ -54,7 +54,13 @@ function HoldingsPage() {
   }
 
   return (
-    <PageLayout title="Holdings">
+    <PageLayout>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Holdings</h1>
+        <Link className={TEXT_LINK + ' text-sm'} to={ROUTES.catalogue}>
+          Security catalogue
+        </Link>
+      </div>
       {asOf !== '' && <AsOfNotice asOf={asOf} onBackToToday={() => setAsOf('')} />}
       {holdings && <OversoldWarning holdings={holdings} />}
       <MarketData coverage={coverage} />

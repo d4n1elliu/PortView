@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { useLocation } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { listSecurities } from '../api/securities'
 import { exportTrades, listTrades, voidTrade } from '../api/trades'
 import type { TradeQuery } from '../api/trades'
@@ -28,8 +28,9 @@ import { useAuth } from '../lib/auth'
 import { formatRange } from '../lib/format'
 import { can } from '../lib/roles'
 import { nextSort } from '../lib/sorting'
-import { MUTED_TEXT } from '../lib/styles'
+import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { NEWEST_FIRST, NO_TRADE_FILTERS, hasTradeFilters } from '../lib/trades'
+import { ROUTES } from '../routes'
 
 const EXPORT_FILE_NAME = 'trades.csv'
 
@@ -50,12 +51,15 @@ function TradesPage() {
   })
   const [editing, setEditing] = useState<Trade>()
   const [adding, setAdding] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('record') ?? ''
   const [voiding, setVoiding] = useState<Trade>()
   const [version, setVersion] = useState(0)
   const [notice, setNotice] = useState('')
   const { state: catalogue, reload: reloadCatalogue } = useApiQuery(listSecurities)
   const securities = catalogue.status === 'loaded' ? catalogue.data : []
   const tickers = securities.map((security) => security.ticker)
+  const initialTicker = tickers.includes(requested) ? requested : ''
   const { state: auth } = useAuth()
 
   const user = auth.status === 'signedIn' ? auth.user : null
@@ -84,11 +88,16 @@ function TradesPage() {
     <PageLayout>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Trades</h1>
-        {canImport && (
-          <Button disabled={!securities.length} onClick={() => setAdding(true)}>
-            Record trade
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <Link to={ROUTES.catalogue} className={TEXT_LINK}>
+            Security catalogue
+          </Link>
+          {canImport && (
+            <Button disabled={!securities.length} onClick={() => setAdding(true)}>
+              Record trade
+            </Button>
+          )}
+        </div>
       </div>
       {canImport && catalogue.status === 'error' && (
         <LoadError message={catalogue.message} onRetry={reloadCatalogue} />
@@ -175,10 +184,14 @@ function TradesPage() {
       <div id="audit">
         <LedgerActivity key={'events' + version} />
       </div>
-      {canImport && adding && (
+      {canImport && (adding || initialTicker) && (
         <TradeEntry
+          initialTicker={initialTicker}
           securities={securities}
-          onClose={() => setAdding(false)}
+          onClose={() => {
+            setAdding(false)
+            if (requested) setParams({}, { replace: true })
+          }}
           onSaved={(trade) =>
             refresh(`${trade.ticker} trade #${trade.id} recorded. See audit history for details.`)
           }

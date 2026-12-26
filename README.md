@@ -8,6 +8,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 ## Features
 
+- **Security catalogue.** Search securities, check price coverage and review archived tickers. Operations can add ASX securities, edit their details and archive or restore unused entries.
 - **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
 - **Cash.** Track deposits, withdrawals and the effect of trades and income. Review running balances by currency and date, including after the last sale.
 - **Income.** Record cash dividends and distributions, filter by ticker or calendar year and see separate totals for each currency.
@@ -104,13 +105,23 @@ flowchart LR
 
 **Each role has its own permissions.**
 
-| Role              | View portfolio  | Export trades and statement positions | Manage trades | Upload research | Save allocation targets |
-| ----------------- | --------------- | ------------------------------------- | ------------- | --------------- | ----------------------- |
-| Operations        | Yes             | Yes                                   | Yes           | Yes             | Yes                     |
-| Portfolio Manager | Yes             | Yes                                   | No            | No              | Yes                     |
-| Analyst           | Yes             | No                                    | No            | Yes             | No                      |
+| Role              | View portfolio  | Export trades and statement positions | Manage trades and catalogue | Upload research | Save allocation targets |
+| ----------------- | --------------- | ------------------------------------- | --------------------------- | --------------- | ----------------------- |
+| Operations        | Yes             | Yes                                   | Yes                         | Yes             | Yes                     |
+| Portfolio Manager | Yes             | Yes                                   | No                          | No              | Yes                     |
+| Analyst           | Yes             | No                                    | No                          | Yes             | No                      |
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
+
+### Security catalogue
+
+Open **Security catalogue** from Trades, Holdings or Watchlist. Search by ticker, name, sector or asset class. **Missing or stale prices** shows active securities that need a price update, including securities you have never held.
+
+1. As Operations, select **Add security**. Verify the ASX listing and AUD currency before saving. Enter the ticker with or without `.AX`, the security name, sector and asset class. PortView checks format and duplicates. It does not verify listings live.
+2. Select **Record trade** or **Manage on watchlist** to open the corresponding form with this ticker selected. The next scheduled weekday refresh requests prices. Until a close arrives, the catalogue shows **Missing**. Check the refresh log if this persists.
+3. Use **Edit** to correct the name, sector or asset class across current and historical views. Ticker and currency stay fixed. Changes require a reason and appear in **Trades → Audit history**.
+
+**Archive** removes an unused ticker from selection and future price refreshes. The benchmark, current allocation targets and securities linked to trades, income, corporate actions, research, watchlists or alert history are protected. Use **Archived → Restore** to resume tracking with the same ID and price history. If another operator changes a row first, close the editor and refresh before retrying.
 
 ### Personal watchlists
 
@@ -374,6 +385,8 @@ Revision `af38173b0c25` adds `allocation_plans`. Existing ledgers stay unchanged
 Revision `09ac2ee391fb` creates `cash_transfers` without changing earlier records or generating deposits. No environment settings are required. Downgrade is blocked while any transfers exist, including voided entries.
 
 Revision `74a021f816de` adds a nullable `trades.voided_at` timestamp. Existing trades keep their current status. Once any trade has been voided, keep the backend on a version that honours this field. The migration blocks downgrades that would reactivate those trades.
+
+Revision `4626e1b04635` adds `revision` and `archived_at` to `securities`. Existing securities start active at revision 1. Restore archived tickers before downgrading. No new environment settings are required.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 

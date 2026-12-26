@@ -19,6 +19,10 @@ class ForgotPassword(BaseModel):
     email: str = Field(min_length=1, max_length=254)
 
 
+class PasswordResetAccepted(BaseModel):
+    detail: str
+
+
 class ResetPassword(BaseModel):
     token: str = Field(min_length=1, max_length=128)
     new_password: str = Field(max_length=1024)

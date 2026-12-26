@@ -85,7 +85,7 @@ def record_trade(
 @router.get(
     "/export",
     response_class=Response,
-    responses={200: {"content": {"text/csv": {}}}},
+    responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
     dependencies=[Depends(require_permission(Permission.EXPORT_TRADES))],
 )
 def export_trades(query: TradeQuery = Depends(trade_query), db: Session = Depends(get_db)):

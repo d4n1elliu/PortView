@@ -60,6 +60,9 @@ def test_recovery_is_private_and_uses_the_trusted_site(client, user, outbox, cap
     repeated = request_link(client, user.email)
     assert known.status_code == unknown.status_code == repeated.status_code == 202
     assert known.json() == unknown.json() == repeated.json()
+    assert known.json() == {
+        "detail": "If the account is eligible, a password reset link will be sent."
+    }
     assert len(outbox) == 1
     _, recipient, _, text = outbox[0]
     assert recipient == user.email

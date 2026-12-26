@@ -24,6 +24,15 @@ updates:
       npm-packages:
         update-types: [minor, patch]
 
+  - package-ecosystem: npm
+    directory: /contracts
+    schedule:
+      interval: monthly
+    # openapi-typescript 7 requires TypeScript 5.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

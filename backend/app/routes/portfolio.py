@@ -148,7 +148,7 @@ def read_statement(response: Response, statement: Statement = Depends(_statement
 @router.get(
     "/statement/positions.csv",
     response_class=Response,
-    responses={200: {"content": {"text/csv": {}}}},
+    responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
     dependencies=[Depends(require_permission(Permission.EXPORT_STATEMENTS))],
 )
 def export_positions(

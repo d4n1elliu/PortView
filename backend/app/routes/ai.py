@@ -86,7 +86,12 @@ def delete_conversation(
     conversations.delete_conversation(db, memory, conversation)
 
 
-@router.post("/chat", dependencies=[Depends(require_ai_allowance)])
+@router.post(
+    "/chat",
+    dependencies=[Depends(require_ai_allowance)],
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}}},
+)
 def chat(
     request: ChatRequest,
     user: User = Depends(get_current_user),

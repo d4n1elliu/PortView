@@ -16,6 +16,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
+- **Portfolio statements.** Reconcile opening and closing values for one currency, review the cash movements and gain or loss for each position, then print or save a PDF.
 - **Return contributions.** See how each holding and sector affected the portfolio return, including sales, fees and recorded income.
 - **Risk and drawdown.** Compare volatility and declines with the benchmark. Check when the largest decline started, where it bottomed out and whether the portfolio recovered.
 - **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
@@ -95,11 +96,11 @@ flowchart LR
 
 **Each role has its own permissions.**
 
-| Role              | View everything | Export trades | Import trades | Upload research | Save targets |
-| ----------------- | --------------- | ------------- | ------------- | --------------- | ------------ |
-| Operations        | Yes             | Yes           | Yes           | Yes             | Yes          |
-| Portfolio Manager | Yes             | Yes           | No            | No              | Yes          |
-| Analyst           | Yes             | No            | No            | Yes             | No           |
+| Role              | View everything | Export trades and statement positions | Import trades | Upload research | Save targets |
+| ----------------- | --------------- | ------------------------------------- | ------------- | --------------- | ------------ |
+| Operations        | Yes             | Yes                                   | Yes           | Yes             | Yes          |
+| Portfolio Manager | Yes             | Yes                                   | No            | No              | Yes          |
+| Analyst           | Yes             | No                                    | No            | Yes             | No           |
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
 
@@ -113,6 +114,16 @@ Open **Allocation**, choose a currency and select **Try a scenario** or **Edit t
 - **Saving** shares targets and alert limits for that currency. Every signed-in user can preview. Operations and Portfolio Managers can save, and **Trades → Audit history** shows each revision. If someone saves a change first, reload the latest plan before editing again. The assistant can read current weights, saved targets, warnings and drift. Its allocation tool omits names, drafts and simulated trades.
 
 The authenticated API provides `GET /allocation?currency=AUD`, `POST /allocation/preview` and `POST /allocation`. Submit the current plan revision with each preview or save. Percentages and percentage points use a 0–100 scale.
+
+### Portfolio statements
+
+Open **Dashboard → Portfolio statement**. The default covers the current month to date in AUD. Choose a preset or enter an inclusive date range, select a currency and choose **Apply filters**. All signed-in users can use **Print / Save PDF**. Operations and Portfolio Managers can also select **Export positions CSV** when the statement has positions.
+
+- **Reconciliation.** Opening value uses holdings and cash at the close before the first day. Add deposits, subtract withdrawals and add period P&L to reach closing value. Period P&L includes trade fees and net income paid during the period, even after a sale. Positions include full exits and trades opened and closed within the period.
+- **Data quality.** Stale prices remain visible with their dates. A missing price, an oversold position or incomplete funding leaves affected figures blank in the CSV and marked with a dash on screen. Check the warnings before using the totals.
+- **Exports.** The PDF uses the displayed statement. The CSV contains position details, prices, dates and data quality flags. It omits user details and transfer references. If the report changes before export, refresh the statement and review it again.
+
+The authenticated API accepts `date_from`, `date_to` and `currency` on `GET /portfolio/statement`. Supply the same filters and the returned `version` on `GET /portfolio/statement/positions.csv`. Both endpoints are read-only.
 
 ### Performance
 

@@ -113,6 +113,9 @@ describe('Cash on the dashboard', () => {
     expect(stat('Portfolio value (AUD)')).toBe('$4,620.00')
     expect(stat('Total P&L')).toBe('+$520.00')
     expect(screen.getByText('View cash activity').getAttribute('href')).toBe('/cash')
+    expect(screen.getByRole('link', { name: 'Portfolio statement' }).getAttribute('href')).toBe(
+      ROUTES.statement,
+    )
   })
 
   it('keeps cash-only totals separate from another currency', async () => {

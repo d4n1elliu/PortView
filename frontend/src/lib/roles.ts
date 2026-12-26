@@ -9,6 +9,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 const PERMISSION_LABELS: Record<Permission, string> = {
   import_trades: 'Manage trades, income, cash and corporate actions',
   manage_targets: 'Manage allocation targets',
+  export_statements: 'Export statement positions',
   export_trades: 'Export trades',
   upload_research: 'Upload research',
 }

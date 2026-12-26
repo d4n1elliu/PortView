@@ -163,7 +163,8 @@ export interface PortfolioPerformance {
 
 export type Role = 'operations' | 'portfolio_manager' | 'analyst'
 
-export type Permission = 'import_trades' | 'export_trades' | 'upload_research' | 'manage_targets'
+export type Permission =
+  'import_trades' | 'export_trades' | 'upload_research' | 'manage_targets' | 'export_statements'
 
 export interface User {
   email: string

@@ -35,7 +35,16 @@ function DashboardPage() {
   const { state, reload } = useApiQuery(loadAllHoldings)
 
   return (
-    <PageLayout title="Dashboard">
+    <PageLayout>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <Link
+          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
+          to={ROUTES.statement}
+        >
+          Portfolio statement
+        </Link>
+      </div>
       {state.status === 'loading' && <p className={MUTED_TEXT}>Loading dashboard…</p>}
       {state.status === 'error' && <LoadError message={state.message} onRetry={reload} />}
       {state.status === 'loaded' && (

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 
 import { listHoldings } from '../api/holdings'
 import type { Holding } from '../api/types'
+import { getWatchlist } from '../api/watchlist'
 import Alert from '../components/Alert'
 import Card from '../components/Card'
 import CashOverview from '../components/CashOverview'
@@ -16,6 +17,7 @@ import PortfolioPerformance from '../components/PortfolioPerformance'
 import RankedBarChart from '../components/RankedBarChart'
 import type { RankedBar } from '../components/RankedBarChart'
 import ValuationSummary from '../components/ValuationSummary'
+import WatchlistHighlights from '../components/WatchlistHighlights'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCurrency, formatPercent, formatProfit } from '../lib/format'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
@@ -35,6 +37,12 @@ function loadAllHoldings(signal: AbortSignal) {
 
 function DashboardPage() {
   const { state, reload } = useApiQuery(loadAllHoldings)
+  const watchlist = useApiQuery(getWatchlist)
+
+  function refreshDashboard() {
+    reload()
+    watchlist.reload()
+  }
 
   return (
     <PageLayout>
@@ -47,7 +55,8 @@ function DashboardPage() {
           Portfolio statement
         </Link>
       </div>
-      <PortfolioHealth onRefresh={reload} />
+      <PortfolioHealth onRefresh={refreshDashboard} />
+      <WatchlistHighlights state={watchlist.state} />
       {state.status === 'loading' && <p className={MUTED_TEXT}>Loading dashboard…</p>}
       {state.status === 'error' && <LoadError message={state.message} onRetry={reload} />}
       {state.status === 'loaded' && (

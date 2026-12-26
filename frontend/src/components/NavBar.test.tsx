@@ -60,6 +60,7 @@ describe('Header navigation', () => {
     ).toEqual([
       'Dashboard',
       'Holdings',
+      'Watchlist',
       'Allocation',
       'Trades',
       'Income',

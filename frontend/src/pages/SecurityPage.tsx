@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 
 import { getHolding } from '../api/holdings'
 import { listSecurityPrices } from '../api/securities'
@@ -21,7 +21,7 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import { useAuth } from '../lib/auth'
 import { formatCount, formatDate } from '../lib/format'
 import { nextSort } from '../lib/sorting'
-import { MUTED_TEXT } from '../lib/styles'
+import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { pricesAsAt } from '../lib/valuation'
 import { NEWEST_FIRST, NO_TRADE_FILTERS } from '../lib/trades'
 import { ROUTES } from '../routes'
@@ -87,9 +87,14 @@ function SecurityDetails({
 
   return (
     <>
-      <p className={MUTED_TEXT}>
-        {holding.security_name} · {holding.sector} · {holding.asset_class} · {currency}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p className={MUTED_TEXT}>
+          {holding.security_name} · {holding.sector} · {holding.asset_class} · {currency}
+        </p>
+        <Link className={TEXT_LINK} to={ROUTES.watchlist + '?ticker=' + encodeURIComponent(ticker)}>
+          Manage {ticker} on watchlist
+        </Link>
+      </div>
 
       {holding.price_status === 'stale' && holding.price_date && (
         <Alert variant="warning">

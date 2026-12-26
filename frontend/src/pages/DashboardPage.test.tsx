@@ -56,6 +56,7 @@ function renderDashboard(
   decline = '0',
 ) {
   const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('/watchlist')) return Response.json([])
     if (url.endsWith('/portfolio/health'))
       return Response.json({
         as_of: '2026-03-17',
@@ -175,6 +176,16 @@ describe('Cash on the dashboard', () => {
       expect(stat('Market value')).toBe('$4,500.00')
     },
   )
+})
+
+it('refreshes personal price targets with the rest of the dashboard', async () => {
+  const fetch = renderDashboard([makeHolding()], true, undefined, [], '12.5')
+  fireEvent.click(await screen.findByRole('button', { name: 'View alerts' }))
+  const requests = () => fetch.mock.calls.filter(([url]) => url.endsWith('/watchlist')).length
+  const before = requests()
+  expect(before).toBeGreaterThan(0)
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh dashboard' }))
+  await waitFor(() => expect(requests()).toBeGreaterThan(before))
 })
 
 it('opens total return risk since inception from a drawdown alert', async () => {

@@ -36,6 +36,10 @@ export interface CashFilters {
   transfersOnly: boolean
 }
 
+export function getCashBalances(signal: AbortSignal) {
+  return request<CashBalance[]>('/cash/balances', { signal })
+}
+
 export function listCash(filters: CashFilters, offset: number, signal: AbortSignal) {
   const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) })
   if (filters.currency) params.set('currency', filters.currency)

@@ -189,8 +189,9 @@ function Returns({ performance, total, currency, selected, onSelect }: ReturnsPr
           )
         )}
         <p>
-          Time-weighted returns account for purchases and sales. Each position enters at its first
-          available close. Later gaps use its last known close.
+          Time-weighted returns account for purchases and sales. They exclude idle cash, deposits
+          and withdrawals. Each position enters at its first available close. Later gaps use its
+          last known close.
         </p>
       </div>
     </div>

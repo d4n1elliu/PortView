@@ -10,6 +10,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 - **Trades.** Import trades from a CSV file, then filter, sort and export them. An import is all or nothing, and the same file cannot be imported twice.
 - **Holdings.** Positions are calculated from the trades, now or as at any past date. Each security has its own page with its position, price chart and trades.
+- **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and its return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
 - **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
 - **AI assistant.** Ask questions about the portfolio in plain English. Answers stream in, show which tools were used, and conversations are saved.
@@ -61,6 +62,8 @@ flowchart LR
 **Sales are checked in trade date order.** On the same date, saved trades come first, followed by CSV rows in file order. PortView rejects the entire file if a sale exceeds the available units or leaves too few for a later recorded sale. The error identifies the CSV row to check.
 
 **Prices are stored, not fetched live.** A job saves each security's closing price from Yahoo Finance on weekdays. The pages only read stored prices, so they keep working if Yahoo is unavailable.
+
+**Price coverage.** A close is stale after more than three weekdays, measured against the market date or the selected historical date. Weekends are excluded and weekday public holidays count. Stale closes remain in valuations. Missing prices leave market value, unrealised results and allocation partial. Total P&L stays unavailable until every open position has a price. Closed positions retain realised P&L and do not count towards coverage.
 
 **Returns are time-weighted.** Each day's gain is measured on the value held at the start of that day, so money going in or out does not count as a gain or a loss. The benchmark is VAS, an ETF that follows the ASX 300.
 
@@ -199,6 +202,8 @@ The site runs on a VPS as two Docker containers: Caddy, which serves the React a
 3. It finishes by checking the site's health endpoint, and fails if the site does not come up healthy.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
+
+The refresh saves each security independently. If a fetch or save fails, or a security still has stale or missing prices, the workflow reports a failure and opens or updates an issue. Check the run log for affected tickers. A day without new quotes is fine when the stored close is still current.
 
 ### Enable password recovery
 

@@ -9,6 +9,7 @@ from app.services.prices import (
     insert_new_closes,
     latest_price_dates,
     latest_prices,
+    list_prices_of_security,
     list_prices_of_traded_securities,
     save_closes,
 )
@@ -41,6 +42,17 @@ def test_latest_price_dates_are_by_security_id(db, save):
 
     assert latest_price_dates(db) == {bhp.id: TUESDAY}
     assert cba.id not in latest_price_dates(db)
+
+
+def test_future_closes_do_not_affect_valuations_history_or_refresh_dates(db, save, monkeypatch):
+    monkeypatch.setattr("app.services.prices.market_today", lambda: MONDAY)
+    bhp = save(make_security("BHP"))
+    save(buy(bhp, "10", "40", on=MONDAY), *closes(bhp, {MONDAY: "40", TUESDAY: "41"}))
+
+    assert latest_prices(db)["BHP"].price_date == MONDAY
+    assert latest_price_dates(db) == {bhp.id: MONDAY}
+    assert [p.price_date for p in list_prices_of_security(db, bhp.id)] == [MONDAY]
+    assert [p.price_date for p in list_prices_of_traded_securities(db)] == [MONDAY]
 
 
 def test_only_the_prices_of_traded_securities_are_listed(db, save):

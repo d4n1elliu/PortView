@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { makeHolding, makeUnpricedHolding } from '../testing/holdings'
 import {
-  countUnpriced,
-  latestPriceDate,
+  priceCoverage,
   pricesAsAt,
   sectorAllocation,
   summariseProfit,
@@ -48,35 +47,36 @@ describe('summariseProfit', () => {
     expect(summariseProfit([open, closed])).toEqual({ realisedPnl: 700, totalPnl: 1200 })
   })
 
-  it('adds no unrealised profit for a holding with no price', () => {
+  it('retains realised profit but withholds the total when a price is missing', () => {
     const unpriced = makeUnpricedHolding({ realised_pnl: '10.10' })
 
-    expect(summariseProfit([unpriced])).toEqual({ realisedPnl: 10.1, totalPnl: 10.1 })
+    expect(summariseProfit([unpriced])).toEqual({ realisedPnl: 10.1, totalPnl: null })
   })
 })
 
-describe('countUnpriced', () => {
-  it('counts open positions with no price, not closed ones', () => {
+describe('priceCoverage', () => {
+  it('counts stale prices as available and ignores closed positions', () => {
     const holdings = [
       makeHolding(),
+      makeHolding({ ticker: 'TLS', price_date: '2026-11-06', price_status: 'stale' }),
       makeUnpricedHolding({ ticker: 'CBA' }),
       makeUnpricedHolding({ ticker: 'CSL', quantity: '0.000000' }),
     ]
 
-    expect(countUnpriced(holdings)).toBe(1)
+    const coverage = priceCoverage(holdings)
+    expect(coverage.total).toBe(3)
+    expect(coverage.current).toBe(1)
+    expect(coverage.priced).toHaveLength(2)
+    expect(coverage.partial).toBe(true)
+    expect(coverage.stale.map((holding) => holding.ticker)).toEqual(['TLS'])
+    expect(coverage.missing.map((holding) => holding.ticker)).toEqual(['CBA'])
+    expect(coverage.dates).toBe('Price dates 06 Nov 2026 – 13 Nov 2026')
   })
-})
 
-describe('price dates', () => {
-  it('finds the newest price date and skips holdings without one', () => {
-    const holdings = [
-      makeHolding({ price_date: '2026-11-12' }),
-      makeHolding({ price_date: '2026-11-13' }),
-      makeUnpricedHolding(),
-    ]
-
-    expect(latestPriceDate(holdings)).toBe('2026-11-13')
-    expect(latestPriceDate([makeUnpricedHolding()])).toBeNull()
+  it('shows a single date for matching closes and no range for missing prices', () => {
+    expect(priceCoverage([makeHolding(), makeHolding()]).dates).toBe('Prices as at 13 Nov 2026')
+    expect(priceCoverage([makeUnpricedHolding()]).dates).toBe('')
+    expect(priceCoverage([]).total).toBe(0)
   })
 
   it('labels the price date, or says nothing without one', () => {

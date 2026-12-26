@@ -1,10 +1,11 @@
 from datetime import date
 from decimal import Decimal
 
+from app.models import Role
 from app.services.holdings import list_holdings
 from app.services.prices import latest_prices
 from app.services.trades import list_trades_oldest_first
-from factories import buy, closes, make_security, sell
+from factories import buy, closes, make_security, make_user, sell, sign_in
 
 MONDAY = date(2026, 11, 9)
 TUESDAY = date(2026, 11, 10)
@@ -56,3 +57,33 @@ def test_holdings_before_the_first_trade_are_empty(db, save):
     save(buy(bhp, "100", "40", on=TUESDAY))
 
     assert list_holdings(db, include_closed=True, as_of=MONDAY) == []
+
+
+def test_each_price_is_checked_against_the_requested_market_date(
+    db, save, client_with_session, monkeypatch
+):
+    monkeypatch.setattr("app.services.holdings.market_today", lambda: NEXT_SUNDAY)
+    monkeypatch.setattr("app.routes.holdings.market_today", lambda: NEXT_SUNDAY)
+    bhp, cba, tls, vas = save(*(make_security(ticker) for ticker in ("BHP", "CBA", "TLS", "VAS")))
+    save(*(buy(security, "1", "40", on=MONDAY) for security in (bhp, cba, tls, vas)))
+    save(sell(vas, "1", "42", on=TUESDAY))
+    save(*closes(bhp, {MONDAY: "40"}), *closes(cba, {WEDNESDAY: "42"}))
+    save(make_user(Role.ANALYST))
+    client = client_with_session(db)
+    sign_in(client, Role.ANALYST)
+
+    rows = client.get("/holdings?include_closed=true").json()
+    assert {row["ticker"]: row["price_status"] for row in rows} == {
+        "BHP": "stale",
+        "CBA": "current",
+        "TLS": "missing",
+        "VAS": None,
+    }
+    assert client.get("/holdings/BHP").json()["price_status"] == "stale"
+    assert rows[0]["market_value"] == "40.00"
+    past = client.get(f"/holdings?as_of={TUESDAY}").json()
+    assert {row["ticker"]: row["price_status"] for row in past} == {
+        "BHP": "current",
+        "CBA": "missing",
+        "TLS": "missing",
+    }

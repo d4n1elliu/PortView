@@ -1,14 +1,16 @@
 """Current positions, calculated from the trades. Nothing is stored."""
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
 from app.models import Price, Security, Trade
+from app.services.market_time import market_today
 from app.services.positions import Position, calculate_position
+from app.services.price_quality import PriceStatus, price_status
 from app.services.prices import latest_prices
 from app.services.trades import list_trades_oldest_first
 from app.services.valuation import Valuation, portfolio_weights, value_position
@@ -20,8 +22,9 @@ class Holding:
     position: Position
     # None when the position is closed or the security has no stored price.
     valuation: Valuation | None = None
-    # Share of the total market value.
+    # Share of the market value of priced positions.
     weight: Decimal | None = None
+    price_status: PriceStatus | None = None
 
 
 def list_holdings(db: Session, include_closed: bool, as_of: date | None = None) -> list[Holding]:
@@ -30,8 +33,9 @@ def list_holdings(db: Session, include_closed: bool, as_of: date | None = None) 
     Give as_of to get the positions at the end of that date: only the trades
     made by then count, and each is valued at its latest price by then.
     """
+    as_of = as_of or market_today()
     trades = list_trades_oldest_first(db, up_to=as_of)
-    return build_holdings(trades, include_closed, latest_prices(db, up_to=as_of))
+    return build_holdings(trades, include_closed, latest_prices(db, up_to=as_of), as_of=as_of)
 
 
 def find_holding(db: Session, security: Security) -> Holding:
@@ -49,6 +53,8 @@ def build_holdings(
     trades: Iterable[Trade],
     include_closed: bool,
     prices: Mapping[str, Price] | None = None,
+    *,
+    as_of: date | None = None,
 ) -> list[Holding]:
     """Group trades by security, then calculate and value each position. Uses no database.
 
@@ -57,6 +63,7 @@ def build_holdings(
     trades are wrong.
     """
     prices = prices or {}
+    as_of = as_of or market_today()
     trades_by_ticker: dict[str, list[Trade]] = {}
     for trade in trades:
         trades_by_ticker.setdefault(trade.security.ticker, []).append(trade)
@@ -64,17 +71,20 @@ def build_holdings(
     holdings = []
     for ticker in sorted(trades_by_ticker):
         security_trades = trades_by_ticker[ticker]
+        security = security_trades[0].security
         position = calculate_position(security_trades)
-        if position.is_open or include_closed or position.oversold_quantity > 0:
-            valuation = _value(position, prices.get(ticker))
-            holdings.append(Holding(security_trades[0].security, position, valuation))
+        if not position.is_open:
+            if include_closed or position.oversold_quantity > 0:
+                holdings.append(Holding(security, position))
+            continue
+
+        price = prices.get(ticker)
+        status = price_status(price.price_date if price else None, as_of)
+        valuation = None
+        if price is not None and status != "missing":
+            valuation = value_position(position, price.close, price.price_date)
+        holdings.append(Holding(security, position, valuation, price_status=status))
     return _with_weights(holdings)
-
-
-def _value(position: Position, price: Price | None) -> Valuation | None:
-    if price is None or not position.is_open:
-        return None
-    return value_position(position, price.close, price.price_date)
 
 
 def _with_weights(holdings: list[Holding]) -> list[Holding]:
@@ -86,12 +96,4 @@ def _with_weights(holdings: list[Holding]) -> list[Holding]:
             if holding.valuation is not None
         }
     )
-    return [
-        Holding(
-            holding.security,
-            holding.position,
-            holding.valuation,
-            weights.get(holding.security.ticker),
-        )
-        for holding in holdings
-    ]
+    return [replace(holding, weight=weights.get(holding.security.ticker)) for holding in holdings]

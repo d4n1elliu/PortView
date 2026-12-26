@@ -18,7 +18,6 @@ logger = logging.getLogger(__name__)
 
 
 def main() -> int:
-    """Refresh every security. Returns 1 only if all of them failed."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     with SessionLocal() as db:
@@ -30,9 +29,14 @@ def main() -> int:
         result.saved,
         len(result.failed),
     )
-    if result.failed:
-        logger.warning("Failed: %s", ", ".join(result.failed))
-    return 1 if result.all_failed else 0
+    for label, tickers in (
+        ("Failed", result.failed),
+        ("Stale", result.stale),
+        ("Missing", result.missing),
+    ):
+        if tickers:
+            logger.warning("%s: %s", label, ", ".join(tickers))
+    return 1 if result.needs_attention else 0
 
 
 if __name__ == "__main__":

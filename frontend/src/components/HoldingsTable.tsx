@@ -5,6 +5,7 @@ import {
   NO_VALUE,
   UNIT_PRICE_DECIMALS,
   formatCurrency,
+  formatDate,
   formatPercent,
   formatQuantity,
 } from '../lib/format'
@@ -28,7 +29,12 @@ const COLUMNS: Column<Holding>[] = [
   },
   numberColumn('Quantity', (holding) => holding.quantity, formatQuantity),
   moneyColumn('Avg cost', (holding) => holding.average_cost, formatUnitCost),
-  moneyColumn('Last price', (holding) => holding.last_price),
+  {
+    header: 'Last price',
+    align: 'right',
+    sortValue: (holding) => (holding.last_price === null ? null : Number(holding.last_price)),
+    render: (holding) => <LastPrice holding={holding} />,
+  },
   moneyColumn('Cost basis', (holding) => holding.cost_basis),
   moneyColumn('Market value', (holding) => holding.market_value),
   numberColumn(
@@ -49,6 +55,21 @@ const COLUMNS: Column<Holding>[] = [
     (pnl, holding) => <Profit amount={pnl} currency={holding.currency} />,
   ),
 ]
+
+function LastPrice({ holding }: { holding: Holding }) {
+  if (holding.price_status === 'missing') {
+    return <span className="font-medium text-red-700">Missing</span>
+  }
+  if (!holding.last_price || !holding.price_date) return NO_VALUE
+  const stale = holding.price_status === 'stale'
+  return (
+    <div className="whitespace-nowrap">
+      {stale && <span className="mr-1 text-xs font-medium text-amber-800">Stale</span>}
+      {formatCurrency(holding.last_price, holding.currency)}
+      <div className="text-xs text-slate-500">{formatDate(holding.price_date)}</div>
+    </div>
+  )
+}
 
 function numberColumn(
   header: string,

@@ -12,7 +12,7 @@ interface CardProps {
 function Card({ title, aside, padded = true, children }: CardProps) {
   return (
     <section className="rounded-lg border border-slate-200 bg-white">
-      <div className="flex items-center justify-between px-6 pt-5 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-6 pt-5 pb-3">
         <h2 className="text-lg font-semibold">{title}</h2>
         {aside && <div className="text-sm text-slate-600">{aside}</div>}
       </div>

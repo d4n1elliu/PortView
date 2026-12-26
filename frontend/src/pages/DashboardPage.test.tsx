@@ -47,9 +47,12 @@ const performance: PortfolioPerformance = {
   ],
 }
 
-function renderDashboard(holdings: Holding[], withHistory = false) {
+function renderDashboard(holdings: Holding[], withHistory = false, pastHoldings?: Holding[]) {
   const fetch = vi.fn(async (url: string) => {
     if (url.endsWith('/holdings?include_closed=true')) return Response.json(holdings)
+    if (pastHoldings && url.endsWith('/holdings?include_closed=true&as_of=2026-11-06')) {
+      return Response.json(pastHoldings)
+    }
     if (url.endsWith('/portfolio/history')) return Response.json(withHistory ? history : [])
     if (url.endsWith('/portfolio/performance')) {
       return Response.json(
@@ -60,7 +63,7 @@ function renderDashboard(holdings: Holding[], withHistory = false) {
   })
   vi.stubGlobal('fetch', fetch)
   render(
-    <MemoryRouter initialEntries={[ROUTES.dashboard]}>
+    <MemoryRouter initialEntries={[pastHoldings ? ROUTES.holdings : ROUTES.dashboard]}>
       <AuthContext
         value={{
           state: { status: 'signedOut' },
@@ -88,6 +91,7 @@ describe('Dashboard valuations', () => {
     renderDashboard([closed], true)
 
     expect(await screen.findByText(/All positions are closed/)).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Market data' })).toBeNull()
     expect(stat('Market value')).toBe('$0.00')
     expect(stat('Realised P&L')).toBe('+$10.00')
     expect(stat('Total P&L')).toBe('+$10.00')
@@ -146,13 +150,47 @@ describe('Dashboard valuations', () => {
     ])
 
     expect(await screen.findByText('Sector allocation')).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toContain(
-      '1 open position without a stored price',
+    const data = screen.getByRole('region', { name: 'Market data' })
+    expect(data.textContent).toContain('1 of 2 open positions priced')
+    expect(data.textContent).toContain('Partial valuation')
+    expect(within(data).getByRole('link', { name: 'TLS' }).getAttribute('href')).toBe(
+      '/securities/TLS',
     )
     expect(screen.getByText('Unrealised P&L by holding')).toBeTruthy()
-    expect(stat('Market value')).toBe('$4,500.00')
-    expect(stat('Total P&L')).toBe('+$510.00')
+    expect(stat('Market value (partial)')).toBe('$4,500.00')
+    expect(stat('Unrealised P&L (partial)')).toBe('+$500.00')
+    expect(stat('Realised P&L')).toBe('+$10.00')
+    expect(stat('Total P&L')).toBe('—')
     expect(screen.queryByText(/All positions are closed/)).toBeNull()
+  })
+
+  it('identifies an old close alongside a current one without discarding its value', async () => {
+    renderDashboard([
+      makeHolding({ price_date: '2026-11-06', price_status: 'stale' }),
+      makeHolding({ ticker: 'CBA' }),
+    ])
+    const data = await screen.findByRole('region', { name: 'Market data' })
+    expect(data.textContent).toContain('Stale prices')
+    expect(data.textContent).toContain('2 of 2 open positions priced')
+    expect(data.textContent).toContain('BHP · 06 Nov 2026')
+    expect(within(data).getByRole('link', { name: 'BHP' }).getAttribute('href')).toBe(
+      '/securities/BHP',
+    )
+    expect(within(data).queryByRole('link', { name: 'CBA' })).toBeNull()
+    expect(stat('Market value')).toBe('$9,000.00')
+    expect(stat('Total P&L')).toBe('+$1,000.00')
+  })
+
+  it('lets users expand a long list of affected tickers', async () => {
+    const tickers = ['BHP', 'CBA', 'TLS', 'WES', 'VAS', 'WOW']
+    renderDashboard(tickers.map((ticker) => makeUnpricedHolding({ ticker })))
+
+    const data = within(await screen.findByRole('region', { name: 'Market data' }))
+    const summary = data.getByText('Review 6 affected positions')
+    expect(summary.closest('details')?.open).toBe(false)
+    fireEvent.click(summary)
+    expect(summary.closest('details')?.open).toBe(true)
+    expect(data.getAllByRole('link').map((link) => link.textContent)).toEqual(tickers)
   })
 
   it('avoids combining currencies even after every position has closed', async () => {
@@ -162,6 +200,37 @@ describe('Dashboard valuations', () => {
     expect(screen.getByRole('link', { name: 'View closed positions' })).toBeTruthy()
     expect(screen.queryByText('Total P&L')).toBeNull()
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Holdings price coverage', () => {
+  it('updates coverage for the visible positions and the selected historical date', async () => {
+    renderDashboard(
+      [
+        makeHolding({ ticker: 'TLS', price_status: 'stale', price_date: '2026-11-06' }),
+        makeUnpricedHolding({ ticker: 'CBA' }),
+      ],
+      false,
+      [makeHolding({ ticker: 'TLS', price_date: '2026-11-06' })],
+    )
+    expect(await screen.findByText('Partial valuation')).toBeTruthy()
+    const table = within(screen.getByRole('table'))
+    expect(table.getByText('Stale')).toBeTruthy()
+    expect(table.getByText('06 Nov 2026')).toBeTruthy()
+    expect(table.getByText('Missing')).toBeTruthy()
+    expect(stat('Market value (partial)')).toBe('$4,500.00')
+    const search = screen.getByRole('searchbox')
+    fireEvent.change(search, { target: { value: 'CBA' } })
+    expect(screen.getByText('No prices')).toBeTruthy()
+    expect(stat('Market value')).toBe('—')
+    fireEvent.change(search, { target: { value: 'TLS' } })
+    expect(screen.getByText('Stale prices')).toBeTruthy()
+    expect(stat('Market value')).toBe('$4,500.00')
+    fireEvent.change(screen.getByLabelText('As at'), { target: { value: '2026-11-06' } })
+    expect(await screen.findByText('Up to date')).toBeTruthy()
+    expect(screen.queryByText('Stale prices')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to today' }))
+    expect(await screen.findByText('Stale prices')).toBeTruthy()
   })
 })
 

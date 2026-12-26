@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from app.schemas.common import CENTS, FRACTION_PLACES, round_decimal, round_optional
 from app.services.holdings import Holding
+from app.services.price_quality import PriceStatus
 from app.services.valuation import Valuation
 
 UNIT_COST_PLACES = Decimal("0.000001")
@@ -29,6 +30,7 @@ class HoldingRead(BaseModel):
     realised_pnl: Decimal
     # Units sold that were never held. Zero unless the trades are wrong.
     oversold_quantity: Decimal
+    price_status: PriceStatus | None
     # The fields below are None when the position is closed or has no stored price.
     last_price: Decimal | None
     price_date: date | None
@@ -53,6 +55,7 @@ class HoldingRead(BaseModel):
             cost_basis=round_decimal(position.cost_basis, CENTS),
             realised_pnl=round_decimal(position.realised_pnl, CENTS),
             oversold_quantity=position.oversold_quantity,
+            price_status=holding.price_status,
             weight=round_optional(holding.weight, FRACTION_PLACES),
             **_valuation_fields(valuation),
         )

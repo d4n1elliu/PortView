@@ -12,19 +12,20 @@ interface ValuationSummaryProps {
 }
 
 function ValuationSummary({ summary, profit, currency }: ValuationSummaryProps) {
+  const suffix = summary && profit.totalPnl === null ? ' (partial)' : ''
   return (
     <StatTiles
       stats={[
         {
-          label: 'Market value',
+          label: `Market value${suffix}`,
           value: summary ? formatCurrency(summary.marketValue, currency) : NO_VALUE,
         },
         {
-          label: 'Unrealised P&L',
+          label: `Unrealised P&L${suffix}`,
           value: summary ? <Profit amount={summary.unrealisedPnl} currency={currency} /> : NO_VALUE,
         },
         {
-          label: 'Unrealised return',
+          label: `Unrealised return${suffix}`,
           value:
             summary === null || summary.unrealisedReturn === null ? (
               NO_VALUE
@@ -40,7 +41,12 @@ function ValuationSummary({ summary, profit, currency }: ValuationSummaryProps) 
         },
         {
           label: 'Total P&L',
-          value: summary ? <Profit amount={profit.totalPnl} currency={currency} /> : NO_VALUE,
+          value:
+            profit.totalPnl === null ? (
+              NO_VALUE
+            ) : (
+              <Profit amount={profit.totalPnl} currency={currency} />
+            ),
         },
       ]}
     />

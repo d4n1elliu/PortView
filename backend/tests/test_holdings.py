@@ -1,12 +1,32 @@
 from datetime import date
 from decimal import Decimal
 
+import pytest
+
 from app.models import Price, Security
 from app.schemas.holding import HoldingRead
 from app.services.holdings import build_holdings
+from app.services.price_quality import price_status
 from factories import buy, make_security, sell
 
 PRICE_DATE = date(2026, 11, 13)
+
+
+@pytest.mark.parametrize(
+    ("day", "expected"),
+    [(13, "current"), (15, "current"), (18, "current"), (19, "stale"), (20, "stale")],
+)
+def test_price_age_counts_weekdays_after_the_close(day, expected):
+    assert price_status(PRICE_DATE, date(2026, 11, day)) == expected
+
+
+def test_future_close_cannot_value_a_past_holding():
+    bhp = make_security("BHP")
+    holding = build_holdings(
+        [buy(bhp, "1", "40")], False, {"BHP": price(bhp, "42")}, as_of=date(2026, 11, 12)
+    )[0]
+    assert holding.price_status == "missing"
+    assert holding.valuation is None
 
 
 def price(security: Security, close: str) -> Price:
@@ -211,6 +231,7 @@ def test_endpoint_returns_open_positions(client_with_data):
             "oversold_quantity": "0",
             "last_price": None,
             "price_date": None,
+            "price_status": "missing",
             "market_value": None,
             "unrealised_pnl": None,
             "unrealised_return": None,

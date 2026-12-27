@@ -44,6 +44,10 @@ export function formatPoints(fraction: number): string {
 
 const quantityFormatter = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 6 })
 
+function isMoneyValue(value: string | number): value is number | Intl.StringNumericLiteral {
+  return !Number.isNaN(Number(value))
+}
+
 /** Format a date-only value such as "2026-03-16" as "16 Mar 2026". */
 export function formatDate(isoDate: string): string {
   const date = parseDate(isoDate)
@@ -66,14 +70,13 @@ export function formatCurrency(
   maxDecimals = 2,
   minDecimals = 2,
 ): string {
-  const amount = Number(value)
-  if (Number.isNaN(amount)) return String(value)
+  if (!isMoneyValue(value)) return String(value)
   return new Intl.NumberFormat(LOCALE, {
     style: 'currency',
     currency,
     minimumFractionDigits: minDecimals,
     maximumFractionDigits: maxDecimals,
-  }).format(amount)
+  }).format(value)
 }
 
 /** Format money in short form for a chart axis, such as "$150K". */
@@ -87,13 +90,12 @@ export function formatCompactCurrency(value: number, currency = DEFAULT_CURRENCY
 
 /** Format a profit or loss with its sign, such as "+$812.59" or "-$120.00". */
 export function formatProfit(value: string | number, currency = DEFAULT_CURRENCY): string {
-  const amount = Number(value)
-  if (Number.isNaN(amount)) return String(value)
+  if (!isMoneyValue(value)) return String(value)
   return new Intl.NumberFormat(LOCALE, {
     style: 'currency',
     currency,
     signDisplay: 'exceptZero',
-  }).format(amount)
+  }).format(value)
 }
 
 /** Format a fraction as a percentage, so 0.0886 becomes "8.9%". */

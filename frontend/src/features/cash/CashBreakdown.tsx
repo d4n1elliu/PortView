@@ -15,7 +15,7 @@ export default function CashBreakdown({ totals, asOf }: { totals: CashBalance; a
   } = totals
   const parts = [
     ['Deposits', formatProfit(deposits, currency)],
-    ['Withdrawals', formatProfit(-Number(withdrawals), currency)],
+    ['Withdrawals', formatProfit('-' + withdrawals, currency)],
     ['Net trades', formatProfit(trade_cash, currency)],
     ['Income', formatProfit(income, currency)],
   ]

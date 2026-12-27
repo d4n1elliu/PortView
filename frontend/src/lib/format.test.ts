@@ -37,6 +37,11 @@ describe('formatDateTime', () => {
 })
 
 describe('formatCurrency', () => {
+  it('keeps exact cents when large cash values arrive as decimal strings', () => {
+    expect(formatCurrency('900719925474099.91')).toBe('$900,719,925,474,099.91')
+    expect(formatProfit('-900719925474099.91')).toBe('-$900,719,925,474,099.91')
+  })
+
   it('shows two decimals by default', () => {
     expect(formatCurrency('1234.5')).toBe('$1,234.50')
   })

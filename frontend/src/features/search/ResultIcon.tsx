@@ -12,6 +12,10 @@ const pageIcons: Record<string, string> = {
 }
 
 const icons = {
+  view: {
+    path: 'M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5z',
+    colour: 'bg-amber-50 text-amber-800',
+  },
   security: { path: 'M3 17l6-6 4 4 8-9m-7 0h7v7', colour: 'bg-teal-50 text-teal-700' },
   action: { path: 'M5 12h14m-6-6 6 6-6 6', colour: 'bg-violet-50 text-violet-700' },
   page: { path: 'M4 4h16v16H4zM4 9h16M9 9v11', colour: 'bg-blue-50 text-blue-700' },

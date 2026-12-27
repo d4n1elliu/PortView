@@ -1,9 +1,18 @@
 import type { Security, User } from '../../api/types'
 import { can } from '../../lib/roles'
-import { pagesFor, recordTradePath, ROUTES, securityPath, watchlistPath } from '../../routes'
+import {
+  pagesFor,
+  recordTradePath,
+  ROUTES,
+  savedViewPath,
+  securityPath,
+  watchlistPath,
+} from '../../routes'
+import type { SavedView } from '../savedViews/api'
+import { PAGE_LABELS } from '../savedViews/settings'
 
 export interface SearchResult {
-  kind: 'page' | 'security' | 'action'
+  kind: 'page' | 'security' | 'action' | 'view'
   label: string
   detail: string
   path: string
@@ -106,7 +115,12 @@ function tickerActions(ticker: string, user: User): SearchResult[] {
 
 const RESULT_LIMIT = 12
 
-export function searchPortView(query: string, user: User, securities: Security[]) {
+export function searchPortView(
+  query: string,
+  user: User,
+  securities: Security[],
+  views: SavedView[] = [],
+) {
   const text = query
     .trim()
     .toLowerCase()
@@ -128,6 +142,21 @@ export function searchPortView(query: string, user: User, securities: Security[]
     if (!matches([label, page.detail, keywords[page.path]].join(' ').toLowerCase())) continue
     const rank = label === text ? 1 : label.startsWith(text) ? 3 : matches(label) ? 5 : 7
     hits.push({ rank, result: pageResult(page) })
+  }
+
+  for (const view of views) {
+    const name = view.name.toLowerCase()
+    const page = view.settings.page
+    if (!matches(name + ' ' + page + ' saved views')) continue
+    hits.push({
+      rank: name === text ? 2 : name.startsWith(text) ? 4 : 6,
+      result: {
+        kind: 'view',
+        label: view.name,
+        detail: PAGE_LABELS[page] + ' · Saved view',
+        path: savedViewPath(page, view.id),
+      },
+    })
   }
 
   for (const security of securities) {

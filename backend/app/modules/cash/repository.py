@@ -1,7 +1,8 @@
 from collections.abc import Iterable
 from datetime import date
+from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import Row, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import CashTransfer, Security
@@ -25,6 +26,27 @@ def transfers_through(db: Session, as_of: date) -> Iterable[CashTransfer]:
         .where(CashTransfer.voided_at.is_(None), CashTransfer.effective_date <= as_of)
         .order_by(CashTransfer.id)
     )
+
+
+def transfer_rows(
+    db: Session, start: date | None, end: date, currency: str | None
+) -> Iterable[Row[date, str, str, Decimal, str]]:
+    query = (
+        select(
+            CashTransfer.effective_date,
+            CashTransfer.kind,
+            CashTransfer.currency,
+            CashTransfer.amount,
+            CashTransfer.reference,
+        )
+        .where(CashTransfer.voided_at.is_(None), CashTransfer.effective_date <= end)
+        .order_by(CashTransfer.effective_date, CashTransfer.kind, CashTransfer.id)
+    )
+    if start is not None:
+        query = query.where(CashTransfer.effective_date >= start)
+    if currency is not None:
+        query = query.where(CashTransfer.currency == currency)
+    return db.execute(query.execution_options(yield_per=500))
 
 
 def security_ids(db: Session, currencies: set[str]) -> set[int]:

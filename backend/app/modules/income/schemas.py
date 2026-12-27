@@ -7,6 +7,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.models import IncomeKind, IncomePayment
 from app.schemas.common import Page
 from app.schemas.import_batch import ImportPreviewRow
+from app.schemas.ledger import LedgerExportFilters
+
+
+class IncomeExportFilters(LedgerExportFilters):
+    ticker: str | None = Field(None, min_length=1, max_length=12)
 
 
 class PaymentInput(BaseModel):

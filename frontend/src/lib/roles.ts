@@ -10,6 +10,7 @@ const PERMISSION_LABELS: Record<Permission, string> = {
   manage_securities: 'Manage the security catalogue',
   import_trades: 'Manage trades, income, cash and corporate actions',
   manage_targets: 'Manage allocation targets',
+  export_ledgers: 'Export cash transfers and income payments',
   export_statements: 'Export statement positions',
   export_trades: 'Export trades',
   upload_research: 'Upload research',

@@ -1,9 +1,16 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models import LedgerEvent
+
+
+class LedgerExportFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    date_from: date | None = None
+    date_to: date | None = None
+    currency: str | None = Field(None, pattern="^[A-Z]{3}$")
 
 
 class Change(BaseModel):

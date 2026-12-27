@@ -1,6 +1,7 @@
 from datetime import date
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Query
+from fastapi import APIRouter, Depends, Form, Query, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -26,10 +27,12 @@ from app.routes.dependencies import (
     require_permission,
 )
 from app.routes.errors import IMPORT_ERROR_RESPONSES
+from app.routes.ledger_export import EXPORT_RESPONSES, download_csv, export_ledgers
 from app.schemas.common import ImportResult, Page
 from app.schemas.import_batch import ImportBatchRead
-from app.schemas.ledger import Change
+from app.schemas.ledger import Change, LedgerExportFilters
 from app.services.import_batches import list_import_batches
+from app.services.ledger_export import transfers_csv
 from app.services.market_time import market_today
 
 router = APIRouter(prefix="/cash", tags=["cash"])
@@ -51,6 +54,19 @@ def activity(
 def balances(db: Session = Depends(get_db)):
     _, totals = service.cash_history(db, market_today())
     return totals
+
+
+@router.get(
+    "/export",
+    response_class=Response,
+    responses=EXPORT_RESPONSES,
+    dependencies=[Depends(export_ledgers)],
+)
+def export_transfers(
+    filters: Annotated[LedgerExportFilters, Query()], db: Session = Depends(get_db)
+):
+    """Download active deposits and withdrawals for the inclusive date range."""
+    return download_csv("portview-cash-transfers.csv", transfers_csv(db, filters))
 
 
 @router.post("", response_model=TransferRead, status_code=201)

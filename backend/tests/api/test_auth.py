@@ -172,6 +172,7 @@ def test_signed_in_user_is_returned(client_with_users):
     assert response.status_code == 200
     assert response.json()["role"] == "operations"
     assert response.json()["permissions"] == [
+        "export_ledgers",
         "export_statements",
         "export_trades",
         "import_trades",

@@ -22,6 +22,9 @@ function show(
     Response.json(defaults),
 ) {
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+    if (url.includes('/auth/security-activity?')) {
+      return Promise.resolve(Response.json({ available: true, items: [], total: 0 }))
+    }
     if (url.endsWith('/auth/passkeys')) {
       return Promise.resolve(
         Response.json({ can_manage: false, passkeys: [], recovery_codes_remaining: 0 }),

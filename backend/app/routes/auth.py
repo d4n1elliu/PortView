@@ -8,10 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.config import AI_ENABLED, COOKIE_SECURE, SESSION_MINUTES, mail_settings
 from app.database import get_db
-from app.models import User, UserSession
+from app.models import ActivityKind, AuthMethod, User, UserSession
 from app.modules.passkeys import service as passkeys
 from app.modules.passkeys.schemas import VerificationChallenge, VerifiedLogin, VerifyFactor
-from app.routes.auth_checks import checked_attempt, client_address, notify_security_change
+from app.modules.security_activity import service as activity
+from app.routes.auth_checks import checked_attempt, client_address, notify_sign_in
 from app.routes.dependencies import (
     SESSION_COOKIE,
     find_current_session,
@@ -38,6 +39,7 @@ from app.services.tokens import create_token
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 COOKIE_SETTINGS = {"httponly": True, "secure": COOKIE_SECURE, "samesite": "lax", "path": "/"}
+BROWSER_COOKIE = "__Host-portview_browser" if COOKIE_SECURE else "portview_browser"
 
 _recovery_limiter = LoginLimiter()
 _email_limiter = LoginLimiter(max_failures=3, window=timedelta(hours=1))
@@ -48,6 +50,7 @@ def login(
     credentials: LoginRequest,
     request: Request,
     response: Response,
+    tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     record_failure: Callable[[], None] = Depends(checked_attempt),
 ):
@@ -56,12 +59,21 @@ def login(
     user = users_service.check_credentials(found, credentials.password)
     if user is None:
         record_failure()
+        if found is not None:
+            activity.record(
+                db,
+                found,
+                ActivityKind.SIGN_IN_FAILED,
+                _client_label(request),
+                method=AuthMethod.PASSWORD,
+            )
+            db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password.")
 
     challenge = passkeys.begin_login(db, user)
     if challenge is not None:
         return challenge
-    return _sign_in(db, user, request, response)
+    return _sign_in(db, user, request, response, tasks, AuthMethod.PASSWORD)
 
 
 @router.post("/login/verify", response_model=VerifiedLogin, dependencies=[Depends(checked_attempt)])
@@ -73,26 +85,52 @@ def verify_login(
     db: Session = Depends(get_db),
 ):
     """Start a session after a verified passkey or a single-use recovery code."""
-    user, replacement = passkeys.verify_login(db, proof)
-    signed_in = _sign_in(db, user, request, response)
-    if replacement is not None:
-        notify_security_change(
-            tasks, user.email, "A recovery code was used to sign in to PortView."
-        )
+    user, replacement = passkeys.verify_login(db, proof, _client_label(request))
+    signed_in = _sign_in(db, user, request, response, tasks, proof.method)
     return VerifiedLogin(user=signed_in, replacement_code=replacement)
 
 
-def _sign_in(db: Session, user: User, request: Request, response: Response) -> UserRead:
+def _client_label(request: Request) -> str:
+    return user_sessions_service.describe_client(request.headers.get("user-agent", ""))
+
+
+def _sign_in(
+    db: Session,
+    user: User,
+    request: Request,
+    response: Response,
+    tasks: BackgroundTasks,
+    method: AuthMethod,
+) -> UserRead:
     now = datetime.now(UTC)
     session = user_sessions_service.start_session(
         db, user, now, user_agent=request.headers.get("user-agent", "")
     )
+    browser = activity.record_sign_in(
+        db, user, now, session.client_label, method, request.cookies.get(BROWSER_COOKIE)
+    )
+    db.commit()
     response.set_cookie(
         SESSION_COOKIE,
         create_token(session.id, now),
         max_age=SESSION_MINUTES * 60,
         **COOKIE_SETTINGS,
     )
+    if browser is not None:
+        response.set_cookie(
+            BROWSER_COOKIE,
+            browser.marker,
+            max_age=int(activity.RETENTION.total_seconds()),
+            **COOKIE_SETTINGS,
+        )
+        notify_sign_in(
+            tasks,
+            user.email,
+            session.client_label,
+            now,
+            unfamiliar=browser.unfamiliar,
+            recovered=method == AuthMethod.RECOVERY_CODE,
+        )
     return UserRead.from_user(user, AI_ENABLED)
 
 
@@ -104,6 +142,7 @@ def logout(
 ):
     """Sign out by ending the session and clearing its cookie."""
     if session is not None:
+        activity.record(db, session.user, ActivityKind.SIGNED_OUT, session.client_label)
         user_sessions_service.end_session(db, session, datetime.now(UTC))
     response.delete_cookie(SESSION_COOKIE, **COOKIE_SETTINGS)
 
@@ -131,6 +170,15 @@ def _revoke_sessions(db: Session, session: UserSession, reference: UUID | None) 
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
     if reference is not None and count == 0:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This session is no longer available.")
+    if count:
+        activity.record(
+            db,
+            session.user,
+            ActivityKind.SESSIONS_REVOKED,
+            session.client_label,
+            sessions_ended=count,
+        )
+    db.commit()
 
 
 @router.delete("/sessions/others", status_code=status.HTTP_204_NO_CONTENT)
@@ -172,7 +220,11 @@ def change_password(
     if problem is not None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
 
-    users_service.set_password(db, user, change.new_password, keep_session_id=session.id)
+    ended = users_service.set_password(db, user, change.new_password, keep_session_id=session.id)
+    activity.record(
+        db, user, ActivityKind.PASSWORD_CHANGED, session.client_label, sessions_ended=ended
+    )
+    db.commit()
 
 
 def _limit_recovery(request: Request) -> None:
@@ -218,7 +270,9 @@ def reset_password(
     problem = password_problem(body.new_password)
     if problem is not None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
-    email = password_recovery.reset_password(db, body.token, body.new_password)
+    email = password_recovery.reset_password(
+        db, body.token, body.new_password, client_label=_client_label(request)
+    )
     if email is None:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,

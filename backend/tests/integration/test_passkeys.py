@@ -16,8 +16,9 @@ from webauthn.helpers import encode_cbor
 
 from app import config
 from app.domain.demo_accounts import DEMO_ACCOUNTS
-from app.models import Passkey, PasskeyChallenge, RecoveryCode, Role, UserSession
+from app.models import Passkey, PasskeyChallenge, RecoveryCode, Role, SecurityEvent, UserSession
 from app.modules.passkeys.service import CODE_COUNT
+from app.routes.auth import BROWSER_COOKIE
 from app.routes.dependencies import get_current_session
 from app.services import mail, password_recovery
 from app.services.login_limiter import MAX_FAILURES
@@ -27,6 +28,7 @@ ORIGIN = "https://app.example.com"
 KEYS = "/auth/passkeys"
 LOGIN = "/auth/login"
 VERIFY = LOGIN + "/verify"
+HISTORY = "/auth/security-activity"
 
 
 class Authenticator:
@@ -307,6 +309,8 @@ def test_add_and_remove_require_an_existing_passkey_and_cannot_remove_the_last(
     assert client.post(VERIFY, json=first.respond(login(client, owner).json())).status_code == 400
     assert len(sent) == 2
     assert all(args[1] == owner.email for args in sent)
+    changes = client.get(HISTORY, params={"category": "passkeys"}).json()["items"]
+    assert [row["kind"] for row in changes] == ["passkey_removed", "passkey_added", "passkey_added"]
 
 
 def test_disabling_requires_fresh_proof_and_invalidates_sessions_and_codes(
@@ -317,6 +321,8 @@ def test_disabling_requires_fresh_proof_and_invalidates_sessions_and_codes(
     monkeypatch.setattr(mail, "send", lambda *args, **kwargs: sent.append(args))
     other = client_with_session(db)
     assert other.post(VERIFY, json=key.respond(login(other, owner).json())).status_code == 200
+    assert len(sent) == 1 and "unfamiliar browser" in sent[0][3]
+    sent.clear()
     assert begin(client, "disable", current_password=uuid4().hex).status_code == 400
     challenge = begin(client, "disable").json()
     proof = using_code(challenge, codes[0])
@@ -328,6 +334,9 @@ def test_disabling_requires_fresh_proof_and_invalidates_sessions_and_codes(
     assert db.scalar(select(RecoveryCode)) is None
     assert db.scalar(select(Passkey)) is None
     assert len(sent) == 1 and "turned off" in sent[0][3]
+    (event,) = client.get(HISTORY, params={"category": "recovery_codes"}).json()["items"]
+    assert event["kind"] == "two_factor_disabled" and event["method"] == "recovery_code"
+    assert event["sessions_ended"] == 1
     assert login(other, owner).json()["email"] == owner.email
 
 
@@ -345,6 +354,8 @@ def test_replacing_codes_invalidates_all_previous_codes(client, owner, enrolled)
     )
     proof = using_code(begin(client, "regenerate").json(), fresh[0])
     assert len(client.post(KEYS + "/verify", json=proof).json()["recovery_codes"]) == CODE_COUNT
+    latest = client.get(HISTORY).json()["items"][0]
+    assert latest["kind"] == "recovery_codes_replaced" and latest["method"] == "recovery_code"
 
 
 def test_password_reset_cancels_pending_verification_without_disabling_mfa(
@@ -455,3 +466,43 @@ def test_shared_demo_accounts_cannot_enrol_even_without_a_lock(
     }
     assert begin(client).status_code == 403
     assert not db.scalar(select(PasskeyChallenge))
+
+
+def test_security_activity_requires_a_completed_factor_and_combines_alerts(
+    db, client, owner, enrolled, client_with_session, configured_mail, monkeypatch
+):
+    key, codes = enrolled
+    sent = []
+    monkeypatch.setattr(mail, "send", lambda *args, **kwargs: sent.append(args[3]))
+    browser = client_with_session(db)
+    before = db.scalar(select(func.count()).select_from(SecurityEvent))
+    challenge = login(browser, owner).json()
+    assert db.scalar(select(func.count()).select_from(SecurityEvent)) == before
+    assert not sent and BROWSER_COOKIE not in browser.cookies
+
+    invalid = key.respond(challenge, verified=False)
+    assert browser.post(VERIFY, json=invalid).status_code == 400
+    assert browser.post(VERIFY, json=invalid).status_code == 410
+    rejected = using_code(login(browser, owner).json(), uuid4().hex)
+    assert browser.post(VERIFY, json=rejected).status_code == 400
+    failures = client.get(HISTORY, params={"category": "failed_sign_ins"}).json()["items"]
+    assert [row["method"] for row in failures] == ["recovery_code", "passkey"]
+    assert not sent and BROWSER_COOKIE not in browser.cookies
+
+    proof = using_code(login(browser, owner).json(), codes[0])
+    replacement = browser.post(VERIFY, json=proof).json()["replacement_code"]
+    assert len(sent) == 1 and "recovery code" in sent[0] and "unfamiliar browser" in sent[0]
+    assert BROWSER_COOKIE in browser.cookies
+    assert browser.post("/auth/logout").status_code == 204
+    assert browser.get(HISTORY).status_code == 401
+    proof = key.respond(login(browser, owner).json())
+    assert browser.post(VERIFY, json=proof).status_code == 200
+    assert len(sent) == 1
+    history = browser.get(HISTORY, params={"category": "sign_ins"})
+    assert [(row["method"], row["new_browser"]) for row in history.json()["items"]] == [
+        ("passkey", False),
+        ("recovery_code", True),
+        ("password", True),
+    ]
+    for value in (codes[0], replacement, encode(key.raw_id), proof["challenge_id"]):
+        assert value not in history.text + str(sent)

@@ -31,14 +31,11 @@ def seed() -> None:
         seed_users(db, build_demo_users(os.environ))
         bhp = db.scalar(select(Security).where(Security.ticker == "BHP"))
         owner = db.scalar(select(User).where(User.email == "operations@example.com"))
-        db.add(
-            User(
-                email="passkeys@example.org",
-                name="Passkey tester",
-                role="analyst",
-                password_hash=owner.password_hash,
-            )
-        )
+        for email, name in (
+            ("passkeys@example.org", "Passkey tester"),
+            ("activity@example.org", "Security activity tester"),
+        ):
+            db.add(User(email=email, name=name, role="analyst", password_hash=owner.password_hash))
         db.add(
             CashTransfer(
                 kind="deposit",

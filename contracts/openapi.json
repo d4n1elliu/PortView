@@ -1,6 +1,34 @@
 {
   "components": {
     "schemas": {
+      "ActivityFilter": {
+        "enum": [
+          "sign_ins",
+          "failed_sign_ins",
+          "passwords",
+          "passkeys",
+          "recovery_codes",
+          "sessions"
+        ],
+        "title": "ActivityFilter",
+        "type": "string"
+      },
+      "ActivityKind": {
+        "enum": [
+          "signed_in",
+          "sign_in_failed",
+          "signed_out",
+          "sessions_revoked",
+          "password_changed",
+          "password_reset",
+          "passkey_added",
+          "passkey_removed",
+          "recovery_codes_replaced",
+          "two_factor_disabled"
+        ],
+        "title": "ActivityKind",
+        "type": "string"
+      },
       "AiUsageRead": {
         "properties": {
           "requests_limit": {
@@ -419,6 +447,15 @@
         ],
         "title": "AttributionRead",
         "type": "object"
+      },
+      "AuthMethod": {
+        "enum": [
+          "password",
+          "passkey",
+          "recovery_code"
+        ],
+        "title": "AuthMethod",
+        "type": "string"
       },
       "Authentication": {
         "properties": {
@@ -4387,6 +4424,92 @@
         "title": "SectorIncome",
         "type": "object"
       },
+      "SecurityActivityPage": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityEventRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "available"
+        ],
+        "title": "SecurityActivityPage",
+        "type": "object"
+      },
+      "SecurityEventRead": {
+        "properties": {
+          "client_label": {
+            "title": "Client Label",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ActivityKind"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new_browser": {
+            "title": "New Browser",
+            "type": "boolean"
+          },
+          "sessions_ended": {
+            "title": "Sessions Ended",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "kind",
+          "method",
+          "client_label",
+          "sessions_ended",
+          "new_browser"
+        ],
+        "title": "SecurityEventRead",
+        "type": "object"
+      },
       "SecurityRead": {
         "description": "A security as returned by the API.",
         "properties": {
@@ -6832,6 +6955,99 @@
           }
         },
         "summary": "Reset Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/security-activity": {
+      "get": {
+        "description": "List only this account's security activity from the last 90 days.",
+        "operationId": "read_activity_auth_security_activity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ActivityFilter"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Items per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Items per page.",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Items to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Items to skip.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityActivityPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Activity",
         "tags": [
           "auth"
         ]

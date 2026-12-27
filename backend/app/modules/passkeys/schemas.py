@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.models import AuthMethod
 from app.schemas.user import UserRead
 
 Action = Literal["add", "remove", "regenerate", "disable"]
@@ -95,6 +96,10 @@ class VerifyFactor(BaseModel):
         if (self.credential is None) == (self.recovery_code is None):
             raise ValueError("Provide either a passkey or a recovery code.")
         return self
+
+    @property
+    def method(self) -> AuthMethod:
+        return AuthMethod.PASSKEY if self.credential is not None else AuthMethod.RECOVERY_CODE
 
 
 class VerifiedLogin(BaseModel):

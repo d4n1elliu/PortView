@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.config import MailSettings
 from app.database import SessionLocal
-from app.models import User
+from app.models import ActivityKind, User
+from app.modules.security_activity import service as activity
 from app.observability import log_event
 from app.services import mail, users
 
@@ -59,7 +60,9 @@ def send_link(settings: MailSettings, email: str) -> None:
     )
 
 
-def reset_password(db: Session, token: str, password: str) -> str | None:
+def reset_password(
+    db: Session, token: str, password: str, *, client_label: str = "Unknown browser"
+) -> str | None:
     # Lock until commit so concurrent requests cannot reuse the link.
     user = db.scalar(
         select(User)
@@ -75,5 +78,7 @@ def reset_password(db: Session, token: str, password: str) -> str | None:
         or user.reset_expires_at <= datetime.now(UTC)
     ):
         return None
-    users.set_password(db, user, password)
+    ended = users.set_password(db, user, password)
+    activity.record(db, user, ActivityKind.PASSWORD_RESET, client_label, sessions_ended=ended)
+    db.commit()
     return user.email

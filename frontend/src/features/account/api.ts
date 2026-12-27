@@ -21,6 +21,21 @@ export function revokeAllOtherSessions() {
   return request<void>(OTHERS, { method: 'DELETE' })
 }
 
+export type ActivityFilter = components['schemas']['ActivityFilter']
+export type SecurityActivityPage = components['schemas']['SecurityActivityPage']
+export type SecurityEvent = SecurityActivityPage['items'][number]
+
+export function getSecurityActivity(
+  category: ActivityFilter | '',
+  limit: number,
+  offset: number,
+  signal: AbortSignal,
+) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  if (category) params.set('category', category)
+  return request<SecurityActivityPage>('/auth/security-activity?' + params, { signal })
+}
+
 export type PasskeyOverview = components['schemas']['PasskeyOverview']
 export type Passkey = components['schemas']['PasskeyDetails']
 export type BeginChange = components['schemas']['BeginChange']

@@ -12,6 +12,7 @@ import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatDateTime } from '../../lib/format'
 import { MUTED_TEXT } from '../../lib/styles'
 import PasskeySettings from './PasskeySettings'
+import SecurityActivity from './SecurityActivity'
 import { getSessions, revokeAllOtherSessions, revokeSession } from './api'
 import type { OtherSession, SessionOverview } from './api'
 
@@ -94,6 +95,7 @@ function AccountSecurity() {
   const { state, reload } = useApiQuery(getSessions)
   const [target, setTarget] = useState<Target | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [activityVersion, setActivityVersion] = useState(0)
   const refreshButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -105,11 +107,17 @@ function AccountSecurity() {
     reload()
   }
 
+  function afterChange(message: Notice | null = null) {
+    setNotice(message)
+    reload()
+    setActivityVersion((version) => version + 1)
+  }
+
   async function revoke(selection: Target) {
     try {
       if (selection === 'all') await revokeAllOtherSessions()
       else await revokeSession(selection.reference)
-      setNotice({
+      afterChange({
         variant: 'success',
         message:
           selection === 'all'
@@ -118,14 +126,13 @@ function AccountSecurity() {
       })
     } catch (error) {
       if (selection === 'all' || !(error instanceof ApiError) || error.status !== 404) throw error
-      setNotice({ variant: 'info', message: 'That session had already ended.' })
+      afterChange({ variant: 'info', message: 'That session had already ended.' })
     }
-    reload()
   }
 
   return (
     <>
-      <PasskeySettings onChanged={refresh} />
+      <PasskeySettings onChanged={afterChange} />
       <Card
         title="Active sessions"
         aside={
@@ -161,8 +168,9 @@ function AccountSecurity() {
         )}
       </Card>
       <Card title="Change password">
-        <ChangePasswordForm onChanged={refresh} />
+        <ChangePasswordForm onChanged={afterChange} />
       </Card>
+      <SecurityActivity key={activityVersion} />
       {target && (
         <ReviewDialog
           title={

@@ -15,6 +15,7 @@ from app.modules.passkeys.schemas import (
 )
 from app.routes.auth_checks import checked_attempt, notify_security_change
 from app.routes.dependencies import get_current_session
+from app.services import users
 from app.services.user_sessions import lock_current_account
 
 router = APIRouter(prefix="/auth/passkeys", tags=["auth"])
@@ -33,7 +34,7 @@ def _manager(
     user = lock_current_account(db, session)
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
-    if not service.can_manage(user):
+    if not users.is_personal_account(user):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This account cannot manage passkeys.")
     return session
 

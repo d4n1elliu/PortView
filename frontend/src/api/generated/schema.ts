@@ -272,6 +272,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/security-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["read_activity_auth_security_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/sessions": {
         parameters: {
             query?: never;
@@ -1092,6 +1108,8 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActivityFilter: "sign_ins" | "failed_sign_ins" | "passwords" | "passkeys" | "recovery_codes" | "sessions";
+        ActivityKind: "signed_in" | "sign_in_failed" | "signed_out" | "sessions_revoked" | "password_changed" | "password_reset" | "passkey_added" | "passkey_removed" | "recovery_codes_replaced" | "two_factor_disabled";
         AiUsageRead: {
             requests_limit: number;
             requests_used: number;
@@ -1153,6 +1171,7 @@ export interface components {
             income_contribution: string;
             price_return: string;
         };
+        AuthMethod: "password" | "passkey" | "recovery_code";
         Authentication: {
             id: string;
             rawId: string;
@@ -1792,6 +1811,22 @@ export interface components {
             sector: string;
             share: string;
             total: string;
+        };
+        SecurityActivityPage: {
+            available: boolean;
+            items: components["schemas"]["SecurityEventRead"][];
+            limit: number;
+            offset: number;
+            total: number;
+        };
+        SecurityEventRead: {
+            client_label: string;
+            created_at: string;
+            id: string;
+            kind: components["schemas"]["ActivityKind"];
+            method: components["schemas"]["AuthMethod"] | null;
+            new_browser: boolean;
+            sessions_ended: number;
         };
         SecurityRead: {
             asset_class: string;
@@ -2612,6 +2647,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_activity_auth_security_activity_get: {
+        parameters: {
+            query?: {
+                category?: components["schemas"]["ActivityFilter"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityActivityPage"];
+                };
             };
             422: {
                 headers: {

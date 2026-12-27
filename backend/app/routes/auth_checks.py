@@ -66,7 +66,13 @@ def checked_attempt(
         ) from None
 
 
-def notify_security_change(tasks: BackgroundTasks, email: str, message: str) -> None:
+def notify_security_change(
+    tasks: BackgroundTasks,
+    email: str,
+    message: str,
+    *,
+    advice: str = "If this wasn't you, contact the site administrator immediately.",
+) -> None:
     settings = mail_settings()
     if settings:
         tasks.add_task(
@@ -74,6 +80,33 @@ def notify_security_change(tasks: BackgroundTasks, email: str, message: str) -> 
             settings,
             email,
             "PortView account security notice",
-            f"{message}\n\nIf this wasn't you, contact the site administrator immediately.",
+            f"{message}\n\n{advice}",
             job="account_security",
         )
+
+
+def notify_sign_in(
+    tasks: BackgroundTasks,
+    email: str,
+    client_label: str,
+    now: datetime,
+    *,
+    unfamiliar: bool,
+    recovered: bool,
+) -> None:
+    if not (unfamiliar or recovered):
+        return
+    message = (
+        "A recovery code was used to sign in to PortView"
+        if recovered
+        else "Someone signed in to PortView"
+    )
+    if unfamiliar:
+        message += " from an unfamiliar browser"
+    notify_security_change(
+        tasks,
+        email,
+        f"{message}.\n\n{client_label} · {now:%d %b %Y, %H:%M UTC}",
+        advice="If you don’t recognise this sign-in, open Account in PortView, sign out other "
+        "sessions and change your password. If you can’t sign in, contact the site administrator.",
+    )

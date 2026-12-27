@@ -17,6 +17,8 @@ from app.error_reporting import error_reporting
 from app.modules.cash.router import router as cash_router
 from app.modules.income.router import router as income_router
 from app.modules.passkeys.router import router as passkeys_router
+from app.modules.security_activity.router import router as activity_router
+from app.modules.security_activity.service import run_cleanup
 from app.modules.watchlist import price_alert_mail
 from app.modules.watchlist.router import router as watchlist_router
 from app.observability import configure_logging, log_event
@@ -52,7 +54,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             if AI_TRACING:
                 log_event("langsmith_tracing_enabled")
         stop = asyncio.Event()
-        senders = [
+        workers = [
             asyncio.create_task(mail.run_sender(job, deliver, settings, stop))
             for job, deliver, settings in (
                 ("price_alert", price_alert_mail.deliver_next, config.price_alert_mail()),
@@ -60,11 +62,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             )
             if settings is not None
         ]
+        workers.append(asyncio.create_task(run_cleanup(stop)))
         try:
             yield
         finally:
             stop.set()
-            await asyncio.gather(*senders)
+            await asyncio.gather(*workers)
 
 
 app = FastAPI(title="PortView API", lifespan=lifespan)
@@ -98,6 +101,7 @@ register_error_handlers(app)
 
 app.include_router(auth.router)
 app.include_router(passkeys_router)
+app.include_router(activity_router)
 for router in (
     ai.router,
     allocation.router,

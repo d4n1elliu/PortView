@@ -13,6 +13,7 @@ from app.models.price import BenchmarkPrice, Price
 from app.models.report import DeliveryStatus, ReportDelivery, ReportSubscription
 from app.models.research import ResearchChunk, ResearchDocument
 from app.models.security import Security
+from app.models.security_event import ActivityKind, AuthMethod, SecurityEvent
 from app.models.stock_split import StockSplit
 from app.models.trade import Trade
 from app.models.user import User
@@ -20,8 +21,10 @@ from app.models.user_session import UserSession
 from app.models.watchlist import PriceAlert, PriceAlertEmail, WatchlistEntry
 
 __all__ = [
+    "ActivityKind",
     "AiUsage",
     "AllocationPlan",
+    "AuthMethod",
     "BenchmarkPrice",
     "CashTransfer",
     "Conversation",
@@ -42,6 +45,7 @@ __all__ = [
     "ResearchDocument",
     "Role",
     "Security",
+    "SecurityEvent",
     "StockSplit",
     "Trade",
     "TradeSide",

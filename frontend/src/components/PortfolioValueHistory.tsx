@@ -200,6 +200,7 @@ function ValueChart({ points, currency, breakdown }: SeriesProps & { breakdown: 
   }
   return (
     <TimeSeriesChart
+      hasDataTable
       label={
         (breakdown ? 'Holdings and cash' : 'Total portfolio value and net deposits') +
         ' in ' +

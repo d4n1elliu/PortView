@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { CHART_COLOURS, CHART_EDGE_PADDING, CHART_TEXT_STYLE } from '../../lib/chartStyle'
 import type { ChartOption } from '../../lib/echarts'
 import Chart from './Chart'
+import ChartFigures from './ChartFigures'
 
 const BAR_THICKNESS = 16
 const ROW_HEIGHT = 36
@@ -29,7 +30,21 @@ interface RankedBarChartProps {
 function RankedBarChart({ bars, label }: RankedBarChartProps) {
   const option = useMemo(() => rankedBarOption(bars), [bars])
   return (
-    <Chart option={option} label={label} height={bars.length * ROW_HEIGHT + VERTICAL_PADDING} />
+    <>
+      <Chart option={option} label={label} height={bars.length * ROW_HEIGHT + VERTICAL_PADDING} />
+      <ChartFigures
+        label={label}
+        count={bars.length}
+        columns={[
+          { header: 'Name', render: (index) => bars[index].name },
+          {
+            header: 'Value',
+            align: 'right',
+            render: (index) => bars[index].tooltipLabel ?? bars[index].valueLabel,
+          },
+        ]}
+      />
+    </>
   )
 }
 

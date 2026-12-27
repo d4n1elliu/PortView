@@ -55,6 +55,23 @@ test('expanding valuations makes a wide table reachable without a mouse', async 
   await expect.poll(() => region.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0)
 })
 
+test('sector figures are available without a pointer or a chart download', async ({
+  page,
+  signIn,
+}) => {
+  await page.route('**/assets/ChartCanvas-*.js', (route) => route.abort())
+  await page.goto('/dashboard')
+  await signIn()
+  const name = 'Share of market value in each sector'
+  await expect(
+    page.getByText('Couldn’t load the chart for ' + name, { exact: false }),
+  ).toBeVisible()
+  await page.getByText('View chart data for ' + name).press('Enter')
+  const table = page.getByRole('table', { name })
+  await expect(table.getByRole('row', { name: /Materials/ })).toContainText('100.0% · $450.00')
+  await expectNoHorizontalOverflow(page.locator('html'))
+})
+
 test.describe('touch controls on a short screen', () => {
   test.use({ viewport: { width: 320, height: 400 }, isMobile: true, hasTouch: true })
 

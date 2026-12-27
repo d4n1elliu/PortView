@@ -22,7 +22,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Portfolio reports.** Preview and print completed weeks or months, schedule email summaries and review delivery history.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
 - **Portfolio health.** Set a personal drawdown limit, filter live checks by severity, review active and resolved alerts, and choose which new issues to receive by email.
-- **Notification centre.** Use the bell to review portfolio health alerts, watchlist targets, scheduled report outcomes and important account activity in one inbox.
+- **Notification centre.** Review health alerts, watchlist targets, report deliveries and account activity in one inbox. Pause or mute categories in the bell without losing their history.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
 - **Portfolio statements.** Reconcile opening and closing values for one currency, review the cash movements and gain or loss for each position, then print or save a PDF.
 - **Broker reconciliation.** Compare a broker’s closing quantities and cash with a statement, then filter the results to balances that need review.
@@ -233,13 +233,19 @@ The authenticated `GET` and `PATCH /portfolio/health/preferences` endpoints read
 
 ### Notification centre
 
-Open the bell in the signed-in header to preview your five latest notifications. Choose **View all notifications** to visit `/notifications`. Filter by category, select **Unread only**, or follow an item to its security, report, health check or account activity. Opening the preview or following a link leaves the read status unchanged.
+Open the bell in the signed-in header to preview the five latest notifications from the categories you’ve enabled. Choose **View all notifications** to visit `/notifications`. Filter by category, select **Unread only**, or follow an item to its security, report, health check or account activity. Opening the preview or following a link leaves the read status unchanged.
+
+Open **Bell → Preferences** or **Account → Notification preferences** to customise the bell across your devices. Personal accounts can pause **Portfolio health**, **Watchlist** and **Reports** individually for 1, 8 or 24 hours. To silence a category indefinitely, select **Mute until resumed**. Choose **Save preferences** to apply your changes. Account security stays on. Shared demo accounts and accounts with locked passwords use the default settings.
+
+The badge counts unread items in enabled categories. Paused and muted items stay in the full inbox and keep their read status. When a pause expires, any items still unread count towards the badge again on the next refresh. To resume early, choose **Show in bell** for one category or **Show all in bell** for all categories, then save. Expand **Email preferences** to manage the same alert settings and report schedules available in **Account**. Changing the bell leaves email delivery unchanged.
 
 Use **Mark as read** or **Mark as unread** on individual items. **Mark all as read** covers every page of the selected category, up to the time the inbox was loaded. Choose **All categories** to apply it across the inbox. The bell and open inbox refresh once a minute while the tab is visible and when you return to it. **Refresh** checks immediately.
 
 Watchlist and the inbox share the same price alert read status. Reading a health alert leaves its active or resolved status intact. Scheduled reports appear once delivery has finished or been skipped. For pending retries, open the report delivery history. Personal accounts also see failed sign-ins, new browsers, recovery code use and account changes from the last 90 days. Routine sign-ins and sign-outs stay in **Account → Security activity**. The inbox works independently of email preferences.
 
-The signed-in API provides `GET /notifications/unread` for the count and `GET /notifications` for the list. The list accepts `category` (`health`, `watchlist`, `reports` or `security`), `unread_only`, `limit` and `offset`. Use `PATCH /notifications/{notification_id}` with a boolean `is_read` for one item. For `POST /notifications/read-all`, send the page's `as_of` timestamp as `through` and include `category` to restrict the update.
+The signed-in API provides `GET /notifications/unread` for the full `unread` count, `bell_unread` and `muted_categories`. The full list at `GET /notifications` accepts `category` (`health`, `watchlist`, `reports` or `security`), `unread_only`, `limit` and `offset`. Add `bell_only=true` to exclude muted categories before pagination. Use `PATCH /notifications/{notification_id}` with a boolean `is_read` for one item. For `POST /notifications/read-all`, send the page's `as_of` timestamp as `through` and include `category` to restrict the update.
+
+`GET /notifications/preferences` returns `can_manage` and active mutes. A null `muted_until` means the category stays muted until resumed. Send only changed categories to `PATCH /notifications/preferences`, for example `{"changes":{"health":"pause_8h","reports":"mute"}}`. Supported actions are `resume`, `pause_1h`, `pause_8h`, `pause_24h` and `mute`. The server calculates expiry from the time of the update.
 
 ### Allocation and rebalancing
 
@@ -373,7 +379,7 @@ portview/
 │   │   │   ├── cash/     Transfers, balances and cash history
 │   │   │   ├── health_alerts/  Personal limits, alert history and email delivery
 │   │   │   ├── income/   Payments and income analytics
-│   │   │   ├── notifications/  Per-account inbox, counts and read status
+│   │   │   ├── notifications/  Per-account inbox, bell preferences and read status
 │   │   │   ├── passkeys/ WebAuthn verification and recovery codes
 │   │   │   ├── security_activity/  Private account history and browser recognition
 │   │   │   └── watchlist/  Watchlists, price alerts and email delivery
@@ -400,7 +406,7 @@ portview/
 │       │   ├── cash/     Cash activity, transfers and dashboard balances
 │       │   ├── health/   Live checks, alert history and personal settings
 │       │   ├── income/   Payment form, history and analytics
-│       │   ├── notifications/  Header bell, recent items and inbox
+│       │   ├── notifications/  Header bell, inbox and notification preferences
 │       │   └── watchlist/  Watchlist, alert history and email preferences
 │       ├── hooks/        Shared hooks
 │       ├── layouts/      PageLayout, AuthLayout and header navigation
@@ -553,7 +559,7 @@ Run `npm --prefix frontend run test:e2e -- security-activity.spec.ts` to check b
 
 Run `npm --prefix frontend run test:e2e -- health-alerts.spec.ts` to check saved preferences across sessions, active and resolved issues, email opt-out and mobile accessibility.
 
-Run `npm --prefix frontend run test:e2e -- notifications.spec.ts` to check keyboard access, mobile layout, category filters, Watchlist synchronisation across sessions and health alert status after bulk updates.
+Run `npm --prefix frontend run test:e2e -- notifications.spec.ts notification-preferences.spec.ts` to check keyboard access, mobile layout, category filters, bell preferences across sessions, email settings, Watchlist synchronisation and health alert status after bulk updates.
 
 Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
 
@@ -592,6 +598,8 @@ Revision `ba97151b80b3` adds an empty `security_events` table. History starts at
 Revision `08cdc19e5eb8` adds `health_alert_preferences` and `portfolio_alerts`. The first price refresh after deployment starts each personal account’s history. A downgrade stops if custom preferences or alerts would be lost.
 
 Revision `6ee75a31099c` adds read status to health alerts, report deliveries and security events. Existing events start as read. Existing watchlist alerts keep their read status and show their price date. New watchlist alerts also record when they were created. A schema downgrade discards the new read flags and creation timestamps but keeps the original events and watchlist read status. No additional settings or scheduled jobs are required.
+
+Revision `66e4386402b4` adds an empty `notification_mutes` table. All categories remain enabled by default. The API checks expiry when reading preferences, so no new job or environment variable is needed. The migration blocks a downgrade while any indefinite mute or unexpired pause remains.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 

@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from itertools import groupby
@@ -18,10 +19,24 @@ from app.modules.income.repository import payments_through
 from app.schemas.common import CENTS, round_decimal
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
-from app.services.positions import EMPTY_POSITION, apply_split, apply_trade
+from app.services.positions import EMPTY_POSITION, Position, apply_split, apply_trade
 from app.services.securities import lock_securities
 from app.services.splits import active_splits, timeline
 from app.services.trades import list_trades_oldest_first
+
+
+@dataclass(frozen=True)
+class Oversale:
+    trade: Trade
+    available: Decimal
+
+
+@dataclass(frozen=True)
+class LedgerActivity:
+    entries: list[CashEntry]
+    balances: list[CashBalance]
+    positions: dict[int, Position]
+    oversales: list[Oversale]
 
 
 def _entries(
@@ -29,7 +44,7 @@ def _entries(
     as_of: date,
     trades: list[Trade] | None = None,
     splits: list[StockSplit] | None = None,
-) -> tuple[list[CashEntry], set[str]]:
+) -> tuple[list[CashEntry], dict[int, Position], list[Oversale]]:
     entries, withdrawals = [], []
     for transfer in repository.transfers_through(db, as_of):
         deposit = transfer.kind == TransferKind.DEPOSIT
@@ -45,7 +60,7 @@ def _entries(
         (entries if deposit else withdrawals).append(entry)
 
     positions = {}
-    oversold = set()
+    oversales = []
     if trades is None:
         trades = list_trades_oldest_first(db, up_to=as_of)
     if splits is None:
@@ -60,8 +75,8 @@ def _entries(
             continue
         updated, invested = apply_trade(position, event)
         positions[event.security_id] = updated
-        if updated.oversold_quantity:
-            oversold.add(event.security.currency)
+        if updated.oversold_quantity > position.oversold_quantity:
+            oversales.append(Oversale(event, position.quantity))
         entries.append(
             CashEntry(
                 id=event.id,
@@ -88,17 +103,18 @@ def _entries(
     # A stable sort puts deposits first and withdrawals last on the same day.
     entries.extend(withdrawals)
     entries.sort(key=lambda e: e.effective_date)
-    return entries, oversold
+    return entries, positions, oversales
 
 
-def cash_history(
+def ledger_activity(
     db: Session,
     as_of: date,
     *,
     trades: list[Trade] | None = None,
     splits: list[StockSplit] | None = None,
-) -> tuple[list[CashEntry], list[CashBalance]]:
-    entries, oversold = _entries(db, as_of, trades, splits)
+) -> LedgerActivity:
+    entries, positions, oversales = _entries(db, as_of, trades, splits)
+    oversold = {sale.trade.security.currency for sale in oversales}
     balances = {}
     for day, activity in groupby(entries, key=lambda e: e.effective_date):
         changed = set()
@@ -122,7 +138,20 @@ def cash_history(
             summary = balances[currency]
             if summary.balance < 0 and summary.first_shortfall_on is None:
                 summary.first_shortfall_on = day
-    return entries, [balances[key] for key in sorted(balances)]
+    return LedgerActivity(
+        entries, [balances[key] for key in sorted(balances)], positions, oversales
+    )
+
+
+def cash_history(
+    db: Session,
+    as_of: date,
+    *,
+    trades: list[Trade] | None = None,
+    splits: list[StockSplit] | None = None,
+) -> tuple[list[CashEntry], list[CashBalance]]:
+    activity = ledger_activity(db, as_of, trades=trades, splits=splits)
+    return activity.entries, activity.balances
 
 
 def list_cash(
@@ -157,7 +186,7 @@ def list_cash(
 
 def _check_funds(db: Session, currency: str, effective_date: date, amount: Decimal):
     lock_securities(db, repository.security_ids(db, currency))
-    entries, _ = _entries(db, market_today())
+    entries, _, _ = _entries(db, market_today())
     changes = {effective_date: -amount}
     for entry in entries:
         if entry.currency == currency:

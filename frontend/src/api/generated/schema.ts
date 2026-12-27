@@ -672,6 +672,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portfolio/data-quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["read_data_quality_portfolio_data_quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/portfolio/health": {
         parameters: {
             query?: never;
@@ -1407,6 +1423,15 @@ export interface components {
             offset: number;
             total: number;
         };
+        CashShortfall: {
+            currency: string;
+            current_balance: string;
+            first_balance: string;
+            first_shortfall_on: string;
+            kind: "cash_shortfall";
+            lowest_balance: string;
+            lowest_on: string;
+        };
         CatalogueEntry: {
             archived_at: string | null;
             asset_class: string;
@@ -1518,6 +1543,13 @@ export interface components {
             id: string;
             name: string;
             page: "holdings" | "trades";
+        };
+        DataQualityReport: {
+            as_of: string;
+            currencies: string[];
+            issues: (components["schemas"]["CashShortfall"] | components["schemas"]["MissingDeposit"] | components["schemas"]["OversoldTrade"] | components["schemas"]["PriceIssue"])[];
+            open_positions: number;
+            trade_count: number;
         };
         DeliveryHistory: {
             items: components["schemas"]["DeliveryRead"][];
@@ -1761,6 +1793,11 @@ export interface components {
             category?: ("health" | "watchlist" | "reports" | "security") | null;
             through: string;
         };
+        MissingDeposit: {
+            currency: string;
+            first_trade_on: string;
+            kind: "missing_deposit";
+        };
         NewSecurity: {
             asset_class: string;
             currency?: "AUD";
@@ -1802,6 +1839,18 @@ export interface components {
             kind: "oversold";
             ticker: string;
             units: string;
+        };
+        OversoldTrade: {
+            affected_sales: number;
+            available: string;
+            currency: string;
+            day_trade_number: number;
+            excess: string;
+            kind: "oversold";
+            quantity: string;
+            ticker: string;
+            trade_date: string;
+            trade_id: number;
         };
         Page_EventRead_: {
             items: components["schemas"]["EventRead"][];
@@ -1952,6 +2001,14 @@ export interface components {
             is_read: boolean;
             price_date: string;
             target: components["schemas"]["PriceTarget-Output"];
+            ticker: string;
+        };
+        PriceIssue: {
+            currency: string;
+            kind: "missing_price" | "stale_price";
+            name: string;
+            price_date: string | null;
+            quantity: string;
             ticker: string;
         };
         PriceRead: {
@@ -3914,6 +3971,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContributionReport"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_data_quality_portfolio_data_quality_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataQualityReport"];
                 };
             };
             422: {

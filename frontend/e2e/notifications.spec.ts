@@ -42,6 +42,8 @@ test('the inbox shares read status with Watchlist and other sessions without res
   await expect(bell).toHaveAccessibleName('Notifications, 6 unread')
 
   await category.selectOption('watchlist')
+  await expect(history.getByRole('listitem')).toHaveCount(1)
+  await checkAccessibility(page)
   await history.getByRole('button', { name: /^Mark as read for BHP reached/ }).press('Enter')
   await expect(bell).toHaveAccessibleName('Notifications, 5 unread')
   await expect(history.getByRole('button', { name: /^Mark as unread/ })).toBeFocused()

@@ -20,6 +20,9 @@ describe('returnPage', () => {
     expect(returnPage({ from: ROUTES.account, hash: '#security-activity' })?.path).toBe(
       '/account#security-activity',
     )
+    expect(returnPage({ from: ROUTES.account, hash: '#price-alert-emails' })?.path).toBe(
+      '/account#price-alert-emails',
+    )
     expect(returnPage({ from: ROUTES.notifications, search: '?next=//example.com' })).toEqual({
       path: '/notifications',
       label: 'Notifications',
@@ -34,6 +37,12 @@ describe('returnPage', () => {
       path: '/notifications/preferences',
       label: 'Notification preferences',
     })
+  })
+
+  it('preserves only the unread filter when returning to price alerts', () => {
+    const from = ROUTES.priceAlerts
+    expect(returnPage({ from, search: '?unread=1' })?.path).toBe('/watchlist/alerts?unread=1')
+    expect(returnPage({ from, search: '?next=//example.com' })?.path).toBe(from)
   })
 
   it('accepts a page of this app', () => {

@@ -12,7 +12,7 @@ import Pagination from '../../components/ui/Pagination'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatCount, formatCurrency, formatDate, formatRange } from '../../lib/format'
 import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
-import { ROUTES } from '../../routes'
+import { PRICE_ALERT_SETTINGS, ROUTES } from '../../routes'
 import { useNotifications } from '../notifications/useNotifications'
 import { listPriceAlerts, markAlertsRead } from './api'
 import type { PriceAlert } from './api'
@@ -107,7 +107,7 @@ export default function PriceAlertsScreen() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Price alerts</h1>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <Link className={TEXT_LINK} to={ROUTES.account}>
+          <Link className={TEXT_LINK} to={PRICE_ALERT_SETTINGS}>
             Email preferences
           </Link>
           <Link className={TEXT_LINK} to={ROUTES.watchlist}>

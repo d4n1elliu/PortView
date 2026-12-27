@@ -16,12 +16,12 @@ function AccountPage() {
   const { state } = useAuth()
   const { hash, key } = useLocation()
   useEffect(() => {
-    if (hash !== '#security-activity') return
-    const activity = document.getElementById('security-activity')
-    const main = activity?.closest('main')
-    if (!activity || !main) return
-    activity.focus({ preventScroll: true })
-    const align = () => activity.scrollIntoView({ block: 'start' })
+    if (hash !== '#security-activity' && hash !== '#price-alert-emails') return
+    const section = document.getElementById(hash.slice(1))
+    const main = section?.closest('main')
+    if (!section || !main) return
+    section.focus({ preventScroll: true })
+    const align = () => section.scrollIntoView({ block: 'start' })
     align()
     // Earlier account cards expand independently. Follow the target until the user takes over.
     const observer = new ResizeObserver(align)
@@ -34,7 +34,7 @@ function AccountPage() {
     for (const event of ['keydown', 'pointerdown', 'wheel', 'touchstart']) {
       window.addEventListener(event, stop, { signal: controller.signal, passive: true })
     }
-    activity.addEventListener('blur', stop, { signal: controller.signal })
+    section.addEventListener('blur', stop, { signal: controller.signal })
     return stop
   }, [hash, key])
   if (state.status !== 'signedIn') return null

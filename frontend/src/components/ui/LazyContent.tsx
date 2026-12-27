@@ -1,5 +1,7 @@
-import { Component, Suspense } from 'react'
+import { Suspense } from 'react'
 import type { ReactNode } from 'react'
+
+import ErrorBoundary from './ErrorBoundary'
 
 interface Props {
   children: ReactNode
@@ -7,15 +9,10 @@ interface Props {
   error: ReactNode
 }
 
-export default class LazyContent extends Component<Props> {
-  state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  render() {
-    const { children, loading, error } = this.props
-    return this.state.failed ? error : <Suspense fallback={loading}>{children}</Suspense>
-  }
+export default function LazyContent({ children, loading, error }: Props) {
+  return (
+    <ErrorBoundary fallback={error}>
+      <Suspense fallback={loading}>{children}</Suspense>
+    </ErrorBoundary>
+  )
 }

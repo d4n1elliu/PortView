@@ -426,7 +426,7 @@ def test_month_start_on_monday_sends_one_of_each_to_the_same_account(
 
 
 @pytest.mark.parametrize("success", [True, False])
-def test_retries_have_a_stable_key_and_a_limit(db, subscription, success, account):
+def test_retries_have_a_stable_key_and_a_limit(db, subscription, success, account, app_events):
     client, _ = account
     settings = config.portfolio_report_mail()
     with patch("app.services.mail.send", side_effect=[False, False, success]) as send:
@@ -444,6 +444,11 @@ def test_retries_have_a_stable_key_and_a_limit(db, subscription, success, accoun
     (final,) = client.get(HISTORY).json()["items"]
     assert final["status"] == ("sent" if success else "failed")
     assert final["attempts"] == 3 and final["next_retry_at"] is None
+    deliveries = app_events("mail_delivery")
+    assert [entry["outcome"] for entry in deliveries] == ["retrying", "retrying", final["status"]]
+    assert [entry["attempts"] for entry in deliveries] == [1, 2, 3]
+    assert all(entry["job"] == "portfolio_report" for entry in deliveries)
+    assert deliveries[-1]["level"] == ("INFO" if success else "ERROR")
 
 
 @pytest.mark.parametrize("reason", ["expired", "inactive", "locked", "empty", "cancelled"])

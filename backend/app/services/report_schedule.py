@@ -7,12 +7,11 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.models import DeliveryStatus, ReportDelivery, ReportSubscription, User
+from app.observability import log_event
 from app.schemas.report import DeliveryHistory, DeliverySchedule, ReportPreference, ReportSettings
 from app.services import mail, users
 from app.services.ledger_errors import InvalidEntry
 from app.services.portfolio_report import build_report, period_start
-
-logger = logging.getLogger(__name__)
 
 
 def next_delivery(frequency: str, now: datetime) -> datetime:
@@ -110,7 +109,9 @@ def _deliver(
     try:
         report = build_report(db, start, end, row.frequency, settings.origin)
     except (InvalidEntry, ArithmeticError, ValueError) as error:
-        logger.error("Portfolio report skipped (%s)", type(error).__name__)
+        log_event(
+            "report_generation_failed", level=logging.WARNING, error=error, job="portfolio_report"
+        )
         return DeliveryStatus.INVALID
     if report is None:
         return DeliveryStatus.EMPTY
@@ -122,13 +123,13 @@ def _deliver(
         report.text,
         html=report.html,
         idempotency_key=f"portview/report/{user.id}/{row.frequency}/{end}",
+        job="portfolio_report",
     ):
         row.last_sent_at = now
         return DeliveryStatus.SENT
     if row.attempts <= len(mail.RETRY_DELAYS):
         row.next_attempt_at = now + mail.RETRY_DELAYS[row.attempts - 1]
         return DeliveryStatus.RETRYING
-    logger.error("Portfolio report email retry limit reached")
     return DeliveryStatus.FAILED
 
 
@@ -156,6 +157,7 @@ def deliver_next(db: Session, settings: config.MailSettings, now: datetime) -> f
         return min(hourly, max(5, (upcoming - now).total_seconds())) if upcoming else hourly
     row, user = due
     status = _deliver(db, settings, row, user, now)
+    attempts = row.attempts
     _record(db, row, status, now)
     if status == DeliveryStatus.CANCELLED:
         db.delete(row)
@@ -163,4 +165,5 @@ def deliver_next(db: Session, settings: config.MailSettings, now: datetime) -> f
         row.attempts = 0
         row.scheduled_for = row.next_attempt_at = next_delivery(row.frequency, now)
     db.commit()
+    mail.log_delivery("portfolio_report", status, attempts)
     return 1

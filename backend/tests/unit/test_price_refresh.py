@@ -5,6 +5,7 @@ from app.domain.pricing import DailyClose
 from app.models import Security
 from app.services.price_provider import ProviderError
 from app.services.price_refresh import RefreshResult, refresh_securities, refresh_window
+from jobs import refresh_prices as job
 
 TODAY = date(2026, 11, 13)
 
@@ -190,3 +191,43 @@ def test_no_securities_is_not_a_failure():
 
     assert result.attempted == 0
     assert not result.needs_attention
+
+
+def test_price_job_keeps_failure_exit_code_and_logs_only_operational_details(
+    monkeypatch, app_events
+):
+    def run():
+        return refresh(
+            [BHP, CBA, VAS], FakeProvider({"BHP": [close(13, "58.86")]}, failing=("CBA",))
+        )
+
+    monkeypatch.setattr(job, "_refresh", run)
+    assert job.main() == 1
+    failed, missing, summary = app_events()
+    assert failed["ticker"] == "CBA" and failed["error_type"] == "ProviderError"
+    assert missing["ticker"] == "VAS" and missing["outcome"] == "missing"
+    assert summary["event"] == "price_refresh_completed"
+    assert summary["level"] == "ERROR" and summary["outcome"] == "incomplete"
+    assert summary["attempted"] == 3 and summary["saved"] == 1
+    assert summary["failed"] == summary["missing"] == 1
+    assert "58.86" not in str(app_events())
+
+
+def test_price_job_database_failure_is_sanitised(monkeypatch, app_events):
+    def fail():
+        raise RuntimeError("private connection details")
+
+    monkeypatch.setattr(job, "_refresh", fail)
+    assert job.main() == 1
+    (event,) = app_events()
+    assert event["event"] == "price_refresh_failed"
+    assert event["error_type"] == "RuntimeError"
+    assert "private" not in str(event)
+
+
+def test_successful_price_job_still_exits_cleanly(monkeypatch, app_events):
+    monkeypatch.setattr(job, "_refresh", RefreshResult)
+    assert job.main() == 0
+    (event,) = app_events()
+    assert event["outcome"] == "success"
+    assert event["level"] == "INFO"

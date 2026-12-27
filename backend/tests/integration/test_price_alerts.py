@@ -202,7 +202,7 @@ def test_sends_one_email_per_crossing_independent_of_read_state(account, db, que
 
 
 @pytest.mark.parametrize("recovered", [True, False])
-def test_retries_are_bounded_and_keep_the_same_delivery_key(db, queued, recovered, caplog):
+def test_retries_are_bounded_and_keep_the_same_delivery_key(db, queued, recovered, app_events):
     settings = config.price_alert_mail()
     now = queued.created_at
     error = OSError("private recipient")
@@ -221,7 +221,12 @@ def test_retries_are_bounded_and_keep_the_same_delivery_key(db, queued, recovere
         }
     assert queued.status == ("sent" if recovered else "failed")
     assert (queued.sent_at is not None) == recovered
-    assert "private recipient" not in caplog.text
+    deliveries = app_events("mail_delivery")
+    assert [entry["outcome"] for entry in deliveries] == ["retrying", "retrying", queued.status]
+    assert [entry["attempts"] for entry in deliveries] == [1, 2, 3]
+    assert all(entry["job"] == "price_alert" for entry in deliveries)
+    assert deliveries[-1]["level"] == ("INFO" if recovered else "ERROR")
+    assert "private recipient" not in str(app_events())
 
 
 @pytest.mark.parametrize(

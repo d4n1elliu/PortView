@@ -388,7 +388,7 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env
 alembic upgrade head
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --no-access-log
 ```
 
 **3. Load the starting data.** Add a password of at least 12 characters for each demo account to `backend/.env` first, as `DEMO_PASSWORD_OPERATIONS`, `DEMO_PASSWORD_PORTFOLIO_MANAGER` and `DEMO_PASSWORD_ANALYST`.
@@ -512,6 +512,25 @@ The server's settings are listed in `.env.prod.example`. Closing prices are refr
 
 The refresh saves each security independently. If a fetch or save fails, or a security still has stale or missing prices, the workflow reports a failure and opens or updates an issue. Check the run log for affected tickers. A day without new quotes is fine when the stored close is still current.
 
+### Investigating errors
+
+The API returns a new `X-Request-ID` on each application response. To find a failed request, copy the reference shown by PortView or the header in the browser's Network tab. On the VPS, run the following from `~/portfolio-analytics` and paste the reference when prompted.
+
+```sh
+read -r reference
+docker compose -f docker-compose.prod.yml --env-file .env.prod logs --since 24h --no-log-prefix backend | grep -F -- "$reference"
+```
+
+PortView writes one JSON event per line. `request_failed` includes the route template, status, duration in milliseconds and request ID. Unexpected exceptions add the error type and, when available, the code location. A stream can fail after its HTTP status was sent. Successful `/health` probes stay quiet.
+
+- For scheduled mail, check `mail_queue_failed` and `mail_delivery`. A `retrying` outcome is temporary. Check the attempt count and the final outcome before intervening.
+- For market data, check the **Refresh prices** workflow. `price_issue` identifies the affected catalogue ticker and `price_refresh_completed` summarises the run. `price_refresh_failed` means the job could not finish.
+- Request bodies, raw URLs, headers, email addresses, portfolio amounts and exception messages are excluded from these events. LangSmith tracing has its own settings.
+
+**Optional Sentry reporting.** Leave `SENTRY_DSN` unset to use local logs only. To forward backend errors, set it in `~/portfolio-analytics/.env.prod` and redeploy. To enable reporting for the separate price job, add `SENTRY_DSN` as a GitHub Actions repository secret. Either can be enabled independently. Configure notifications in the Sentry project.
+
+Only error events are forwarded, with the event name, environment, request reference, route template, method, status, job, outcome, error type and code location when present. No browser SDK, session replay, stack traces or tickers are sent. If setup fails, look for `error_reporting_unavailable` in the local logs.
+
 ### Delivering portfolio reports
 
 Deployment applies the migrations for `report_subscriptions` and `report_deliveries`. The latter stores the account ID, period, frequency, status, attempt count and timestamps. Email bodies, recipient addresses and portfolio values stay out of the delivery log.
@@ -535,7 +554,7 @@ The backend checks the queue every five minutes on weekdays from 08:00 to 10:00 
 
 The latest link works once for 30 minutes. Wait at least two minutes before requesting another. Changing the password also cancels outstanding links. A successful reset ends all sessions for that user and triggers a confirmation email.
 
-PortView limits requests per address and IP in each backend process. It sends email in the background, so an accepted request does not guarantee delivery. If a message fails, check the backend logs for `Email delivery failed` and your provider's delivery records.
+PortView limits requests per address and IP in each backend process. It sends email in the background, so an accepted request does not guarantee delivery. If a message fails, check the backend logs for `email_delivery_failed` and your provider's delivery records.
 
 ## Known limitations
 

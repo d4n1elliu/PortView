@@ -1,6 +1,49 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from './fixtures.ts'
 
+test('a failed session check shows the API reference and retries the original page', async ({
+  page,
+  signIn,
+  stack,
+}) => {
+  await page.goto('/cash')
+  await signIn()
+  await expect(page.getByText('Initial funding')).toBeVisible()
+  await page.route(
+    '**/api/auth/me',
+    async (route) => {
+      const url = new URL('/api/e2e/failure', route.request().url())
+      await route.continue({ url: url.href })
+    },
+    { times: 1 },
+  )
+  const failed = page.waitForResponse((response) => response.status() === 500)
+  await page.reload()
+  const response = await failed
+  const reference = response.headers()['x-request-id']
+  expect(reference).toMatch(/^[a-f0-9]{32}$/)
+  expect((await response.json()).request_id).toBe(reference)
+  await expect(page.getByRole('alert')).toContainText(`Reference ${reference}`)
+  await expect(page.getByRole('alert')).not.toContainText('Private test details')
+  await expect(() => {
+    const logs = stack.backendLogs()
+    const entry = logs.split('\n').find((line) => line.includes(reference))
+    expect(logs.includes('Private test details')).toBe(false)
+    expect(entry).toBeDefined()
+    expect(JSON.parse(entry!)).toMatchObject({
+      event: 'request_failed',
+      request_id: reference,
+      status: 500,
+      error_type: 'RuntimeError',
+      route: '/e2e/failure',
+    })
+  }).toPass({ timeout: 5000 })
+  await expect(page).toHaveURL('/cash')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('Initial funding')).toBeVisible()
+  await expect(page).toHaveURL('/cash')
+})
+
 test('sign-in restores the saved report and sign-out ends the session', async ({
   page,
   signIn,

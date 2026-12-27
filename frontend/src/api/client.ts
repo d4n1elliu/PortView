@@ -4,21 +4,23 @@ import { API_URL } from '../config'
 export class ApiError extends Error {
   /** HTTP status code, or 0 if the request never reached the API. */
   readonly status: number
-  /** The JSON body of the error response, if it had one. */
   readonly body: unknown
   readonly retryAfterSeconds: number | null
+  readonly requestId: string | null
 
   constructor(
     message: string,
     status: number,
     body: unknown = null,
     retryAfterSeconds: number | null = null,
+    requestId: string | null = null,
   ) {
-    super(message)
+    super(status >= 500 && requestId ? `${message} Reference ${requestId}` : message)
     this.name = 'ApiError'
     this.status = status
-    this.body = body
+    this.body = status < 500 ? body : null
     this.retryAfterSeconds = retryAfterSeconds
+    this.requestId = requestId
   }
 }
 
@@ -40,7 +42,7 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
     response = await fetch(`${API_URL}${path}`, { credentials: 'include', ...init })
   } catch (error) {
     if (isAbortError(error)) throw error
-    throw new ApiError('Could not reach the API. Check that the backend is running.', 0)
+    throw new ApiError('Could not reach PortView. Check your connection and try again.', 0)
   }
 
   // A 401 from a data endpoint means the session ended while the page was open.
@@ -50,7 +52,9 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
     // An error response may have no JSON body.
     const body: unknown = await response.json().catch(() => null)
     const retryAfter = Number(response.headers.get('Retry-After')) || null
-    throw new ApiError(errorMessage(body, response.status), response.status, body, retryAfter)
+    const requestId = requestReference(response.headers, body)
+    const message = errorMessage(body, response.status, requestId)
+    throw new ApiError(message, response.status, body, retryAfter, requestId)
   }
   return response
 }
@@ -109,9 +113,17 @@ export function messageFrom(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback
 }
 
-/** Prefer the API's own "detail" text when it sent one. */
-function errorMessage(body: unknown, status: number): string {
-  if (typeof body === 'object' && body !== null && 'detail' in body) {
+function requestReference(headers: Headers, body: unknown): string | null {
+  const id =
+    headers.get('X-Request-ID') ??
+    (typeof body === 'object' && body !== null && 'request_id' in body ? body.request_id : null)
+  return typeof id === 'string' && /^[a-f0-9]{32}$/.test(id) ? id : null
+}
+
+function errorMessage(body: unknown, status: number, requestId: string | null): string {
+  if (status >= 500 && status !== 503) {
+    if (requestId) return 'PortView could not complete the request.'
+  } else if (typeof body === 'object' && body !== null && 'detail' in body) {
     if (typeof body.detail === 'string') return body.detail
   }
   return `The request failed (HTTP ${status}).`

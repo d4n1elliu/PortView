@@ -18,6 +18,11 @@ from scripts.seed_users import build_demo_users, seed_users
 INBOX = Path("/tmp/reset-email")
 
 
+@app.get("/e2e/failure", include_in_schema=False)
+def fail_request():
+    raise RuntimeError("Private test details")
+
+
 def seed() -> None:
     if (engine.url.host, engine.url.database) != ("db", "portview_e2e_test"):
         raise RuntimeError("Expected the disposable browser test database")

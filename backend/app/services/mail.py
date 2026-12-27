@@ -6,18 +6,18 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import MailSettings
 from app.database import SessionLocal
+from app.observability import log_event
 
-logger = logging.getLogger(__name__)
 RETRY_DELAYS = (timedelta(minutes=5), timedelta(minutes=20))
 MAX_AGE = timedelta(hours=24)
 
 
 async def run_sender(
+    job: str,
     deliver_next: Callable[[Session, MailSettings, datetime], float],
     settings: MailSettings,
     stop: asyncio.Event,
@@ -29,15 +29,22 @@ async def run_sender(
     while not stop.is_set():
         try:
             delay = await asyncio.to_thread(check_queue)
-        except (SQLAlchemyError, OSError, ArithmeticError, ValueError) as error:
-            logger.error(
-                "Email check failed for %s (%s)", deliver_next.__module__, type(error).__name__
-            )
+        except Exception as error:  # noqa: BLE001 - Keep the sender alive after a failed poll.
+            log_event("mail_queue_failed", level=logging.ERROR, error=error, job=job)
             delay = 300
         try:
             await asyncio.wait_for(stop.wait(), timeout=delay)
         except TimeoutError:
             pass
+
+
+def log_delivery(job: str, outcome: str, attempts: int) -> None:
+    level = logging.INFO
+    if outcome == "retrying":
+        level = logging.WARNING
+    elif outcome in {"failed", "invalid", "expired"}:
+        level = logging.ERROR
+    log_event("mail_delivery", level=level, job=job, outcome=outcome, attempts=attempts)
 
 
 def send(
@@ -48,6 +55,7 @@ def send(
     *,
     html: str | None = None,
     idempotency_key: str | None = None,
+    job: str = "password_reset",
 ) -> bool:
     accepted = False
     try:
@@ -74,7 +82,12 @@ def send(
     except (OSError, ValueError) as error:
         # QUIT can fail after acceptance. SMTP errors can contain private details.
         if not accepted:
-            logger.error("Email delivery failed (%s)", type(error).__name__)
+            log_event(
+                "email_delivery_failed",
+                level=logging.ERROR if job == "password_reset" else logging.WARNING,
+                error=error,
+                job=job,
+            )
     return accepted
 
 

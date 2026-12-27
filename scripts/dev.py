@@ -14,7 +14,10 @@ def main() -> int:
     servers = []
     try:
         for directory, command in (
-            ("backend", [sys.executable, "-m", "uvicorn", "app.main:app", "--reload"]),
+            (
+                "backend",
+                [sys.executable, "-m", "uvicorn", "app.main:app", "--reload", "--no-access-log"],
+            ),
             ("frontend", ["npm", "run", "dev", "--", "--strictPort"]),
         ):
             servers.append(subprocess.Popen(command, cwd=ROOT / directory, start_new_session=True))

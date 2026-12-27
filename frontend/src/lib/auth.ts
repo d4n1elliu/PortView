@@ -4,6 +4,7 @@ import type { User } from '../api/types'
 
 export type AuthState =
   | { status: 'loading' }
+  | { status: 'unavailable'; message: string; retry: () => void }
   // A visitor who was never signed in has no reason.
   | { status: 'signedOut'; reason?: 'expired' | 'choseTo' }
   | { status: 'signedIn'; user: User }

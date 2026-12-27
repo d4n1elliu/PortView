@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { getCurrentUser, login, logout, resetPassword as submitReset } from '../api/auth'
-import { isAbortError, setSessionExpiredHandler } from '../api/client'
+import { ApiError, isAbortError, setSessionExpiredHandler } from '../api/client'
 import { AuthContext } from '../lib/auth'
 import type { AuthState } from '../lib/auth'
 
@@ -10,19 +10,27 @@ const SIGNED_OUT: AuthState = { status: 'signedOut' }
 
 function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
+  const checking = state.status === 'loading'
 
   useEffect(() => {
+    if (!checking) return
     const controller = new AbortController()
 
     getCurrentUser(controller.signal)
-      .then((user) => setState(user ? { status: 'signedIn', user } : SIGNED_OUT))
+      .then((user) => {
+        if (!controller.signal.aborted) setState(user ? { status: 'signedIn', user } : SIGNED_OUT)
+      })
       .catch((error: unknown) => {
-        // If the API cannot be reached, the pages show their own errors.
-        if (!isAbortError(error)) setState(SIGNED_OUT)
+        if (controller.signal.aborted || isAbortError(error)) return
+        setState({
+          status: 'unavailable',
+          message: error instanceof ApiError ? error.message : 'Could not check your session.',
+          retry: () => setState({ status: 'loading' }),
+        })
       })
 
     return () => controller.abort()
-  }, [])
+  }, [checking])
 
   useEffect(() => {
     setSessionExpiredHandler(() => setState({ status: 'signedOut', reason: 'expired' }))

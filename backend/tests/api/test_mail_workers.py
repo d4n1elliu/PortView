@@ -10,14 +10,14 @@ from app.services import report_schedule
 
 
 @pytest.mark.parametrize(
-    "sender, flag",
+    "sender, flag, job",
     [
-        (price_alert_mail, "PRICE_ALERT_EMAILS_ENABLED"),
-        (report_schedule, "PORTFOLIO_REPORTS_ENABLED"),
+        (price_alert_mail, "PRICE_ALERT_EMAILS_ENABLED", "price_alert"),
+        (report_schedule, "PORTFOLIO_REPORTS_ENABLED", "portfolio_report"),
     ],
 )
 def test_sender_only_runs_when_enabled_and_handles_database_failure(
-    configured_mail, monkeypatch, caplog, sender, flag
+    configured_mail, monkeypatch, app_events, sender, flag, job
 ):
     checked = Event()
 
@@ -33,4 +33,8 @@ def test_sender_only_runs_when_enabled_and_handles_database_failure(
     with TestClient(app) as client:
         assert checked.wait(timeout=3)
         assert client.get("/health").status_code == 200
-    assert "SQLAlchemyError" in caplog.text and "private" not in caplog.text
+    (event,) = app_events("mail_queue_failed")
+    assert event["error_type"] == "SQLAlchemyError"
+    assert event["level"] == "ERROR"
+    assert event["job"] == job
+    assert "request_id" not in event and "private" not in str(event)

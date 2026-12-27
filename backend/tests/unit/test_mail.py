@@ -36,12 +36,15 @@ def test_delivery_uses_tls_before_login(configured_mail, monkeypatch, port):
     assert "Resend-Idempotency-Key" not in client.send_message.call_args.args[0]
 
 
-def test_delivery_error_does_not_log_private_details(configured_mail, caplog):
+def test_delivery_error_does_not_log_private_details(configured_mail, app_events):
     with patch("smtplib.SMTP", side_effect=OSError("sensitive message")):
         assert not mail.send(config.mail_settings(), "user@example.com", "Reset", "link text")
-    assert "delivery failed" in caplog.text
-    assert "sensitive message" not in caplog.text
-    assert "user@example.com" not in caplog.text
+    (event,) = app_events("email_delivery_failed")
+    assert event["error_type"] == "OSError"
+    assert event["level"] == "ERROR"
+    assert all(
+        value not in str(event) for value in ("sensitive message", "user@example.com", "link text")
+    )
 
 
 def test_smtp_disconnect_after_acceptance_does_not_trigger_retry(configured_mail):

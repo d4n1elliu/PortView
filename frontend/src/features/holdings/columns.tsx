@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { Holding } from '../../api/types'
 import type { HoldingSort } from '../savedViews/api'
-import { LOCALE } from '../../config'
-import { profitColour } from '../../lib/profit'
+import DayChange from '../../components/DayChange'
 import {
   NO_VALUE,
   UNIT_PRICE_DECIMALS,
@@ -60,7 +59,7 @@ export const HOLDING_COLUMNS: HoldingColumn[] = [
     sortValue: (holding) => (holding.last_price === null ? null : Number(holding.last_price)),
     render: renderLastPrice,
   },
-  numberColumn('Day change', 'day_change', renderDayChange),
+  numberColumn('Day change', 'day_change', (_, holding) => <DayChange price={holding} />),
   moneyColumn('Market value', 'market_value'),
   numberColumn('Unrealised P&L', 'unrealised_pnl', (pnl, holding) => (
     <Profit amount={pnl} currency={holding.currency} returnOnCost={holding.unrealised_return} />
@@ -113,35 +112,6 @@ function moneyColumn(
   format: (amount: string, currency: string) => string = formatCurrency,
 ): HoldingColumn {
   return numberColumn(header, sortKey, (amount, holding) => format(amount, holding.currency))
-}
-
-const changeFormat = new Intl.NumberFormat(LOCALE, {
-  style: 'percent',
-  signDisplay: 'exceptZero',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
-
-function renderDayChange(value: string, holding: Holding) {
-  const { previous_price_date, price_date } = holding
-  if (!previous_price_date || !price_date || holding.price_status !== 'current') return NO_VALUE
-  const period = formatDate(previous_price_date) + ' to ' + formatDate(price_date)
-  const amount = Number(value)
-  const tone = amount > 0 ? 'bg-emerald-50' : amount < 0 ? 'bg-red-50' : 'bg-slate-100'
-  return (
-    <span
-      title={period}
-      className={
-        'inline-block rounded-md px-2 py-1 text-xs font-semibold ' +
-        tone +
-        ' ' +
-        profitColour(amount)
-      }
-    >
-      {changeFormat.format(amount)}
-      <span className="sr-only"> from {period}</span>
-    </span>
-  )
 }
 
 function renderWeight(weight: string) {

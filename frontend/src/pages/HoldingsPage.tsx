@@ -14,13 +14,13 @@ import OversoldWarning from '../components/OversoldWarning'
 import ColumnPicker from '../features/holdings/ColumnPicker'
 import { HOLDING_COLUMNS } from '../features/holdings/columns'
 import PositionCards from '../features/holdings/PositionCards'
-import { LAYOUTS, usePositionLayout } from '../features/holdings/usePositionLayout'
 import SetupLink from '../features/onboarding/SetupLink'
 import type { HoldingSort, SavedView } from '../features/savedViews/api'
 import SavedViewPage from '../features/savedViews/SavedViewPage'
 import SavedViews from '../features/savedViews/SavedViews'
 import { holdingsView } from '../features/savedViews/settings'
 import { useApiQuery } from '../hooks/useApiQuery'
+import { LAYOUTS, useTableLayout } from '../hooks/useTableLayout'
 import { useToday } from '../hooks/useToday'
 import PageLayout from '../layouts/PageLayout'
 import { formatDate } from '../lib/format'
@@ -54,7 +54,7 @@ function Positions({ view }: { view?: SavedView }) {
   const showClosed = view ? settings.show_closed : searchParams.get('closed') === '1'
   const asOf = settings.as_of ?? ''
   const sort = settings.sort ? { key: settings.sort, direction: settings.direction } : null
-  const [layout, setLayout] = usePositionLayout()
+  const [layout, setLayout] = useTableLayout()
   const columns = HOLDING_COLUMNS.filter(
     ({ sortKey }) => !settings.hidden_columns.includes(sortKey),
   )

@@ -323,7 +323,10 @@ portview/
 │   ├── jobs/             Price jobs that run outside the API
 │   ├── sample_data/      Example trades, prices, research notes and eval questions
 │   ├── scripts/          Seed scripts and the eval script
-│   └── tests/            pytest tests, with real PostgreSQL tests in integration/
+│   └── tests/
+│       ├── unit/         Domain rules, services, schemas and scripts
+│       ├── api/          FastAPI routes, middleware, startup and OpenAPI
+│       └── integration/  PostgreSQL queries, pgvector and Alembic migrations
 ├── frontend/
 │   └── src/
 │       ├── api/          Shared HTTP client, API calls and generated TypeScript types
@@ -418,19 +421,28 @@ Commit `contracts/openapi.json` and `frontend/src/api/generated/schema.ts` with 
 
 ## Tests and linting
 
-```bash
-# backend, from backend/
-pytest
-ruff check .
-ruff format .
+From `backend/`, activate the virtual environment with `requirements-dev.txt` installed. Run `pytest` for all suites or choose a command below. All suites use fake AI models.
 
-# frontend, from frontend/
+| Command | What it checks |
+| --- | --- |
+| `pytest tests/unit` | Business rules, calculations, schemas and scripts |
+| `pytest tests/api` | HTTP behaviour and the API contract using in-memory fakes |
+| `pytest --ignore=tests/integration` | Both suites that run without PostgreSQL |
+| `pytest tests/integration` | Real queries, database constraints and migrations |
+| `ruff check .` and `ruff format --check .` | Lint and formatting |
+
+**Use a disposable database for integration tests.** Migration tests drop and recreate tables. The [local setup](#local-setup) provides `portfolio_test`. Set `TEST_DATABASE_URL` in `backend/.env` or your shell to a database whose name ends in `_test`. The shell takes precedence, including an empty value. Pytest ignores the application's `DATABASE_URL`.
+
+Without a test URL, local runs skip the integration suite. CI runs the unit and API tests first. Its integration step requires a test URL and uses a temporary database.
+
+From `frontend/`, run the frontend checks with npm.
+
+```bash
 npm test
 npm run lint
-npm run format
+npm run format:check
+npm run typecheck
 ```
-
-No test calls a real AI model: the tests use fake ones. The tests in `tests/integration/` run against the local PostgreSQL and are skipped when `TEST_DATABASE_URL` is not set.
 
 ## Deployment
 

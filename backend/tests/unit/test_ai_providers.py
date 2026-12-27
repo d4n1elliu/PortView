@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai_fakes import TOKENS_PER_ANSWER
+from ai_fakes import TOKENS_PER_ANSWER, FakeEmbeddings, scripted_chat_model
 from app.ai import providers
 from app.config import AI_CHAT_MODEL, AI_EMBEDDING_MODEL
 from app.models.research import EMBEDDING_DIMENSIONS
@@ -39,8 +39,8 @@ def test_the_settings_name_a_provider_and_a_model():
     assert AI_EMBEDDING_MODEL == "fastembed:BAAI/bge-small-en-v1.5"
 
 
-def test_the_fake_chat_model_gives_its_answers_in_order_with_token_counts(fake_chat_model):
-    model = fake_chat_model("first", "second")
+def test_the_fake_chat_model_gives_its_answers_in_order_with_token_counts():
+    model = scripted_chat_model("first", "second")
 
     first, second = model.invoke("a question"), model.invoke("another")
 
@@ -48,7 +48,8 @@ def test_the_fake_chat_model_gives_its_answers_in_order_with_token_counts(fake_c
     assert first.usage_metadata == TOKENS_PER_ANSWER
 
 
-def test_the_fake_embeddings_are_the_same_for_the_same_text(fake_embeddings):
+def test_the_fake_embeddings_are_the_same_for_the_same_text():
+    fake_embeddings = FakeEmbeddings()
     same, again, other = fake_embeddings.embed_documents(["BHP", "BHP", "CBA"])
 
     assert same == again != other

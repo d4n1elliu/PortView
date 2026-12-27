@@ -1,8 +1,5 @@
 """Uploading research and reading it back, with PostgreSQL behind it and fake embeddings."""
 
-from datetime import date
-from pathlib import Path
-
 import pytest
 from sqlalchemy import select
 
@@ -12,9 +9,7 @@ from app.main import app
 from app.models import ResearchChunk, Role
 from app.models.research import EMBEDDING_DIMENSIONS
 from factories import make_pdf, make_security, make_user, sign_in
-from scripts.seed_research import read_note
 
-SAMPLE_NOTES = Path(__file__).resolve().parents[2] / "sample_data" / "research"
 NOTE = b"# BHP\n\nIron ore shipments rose and unit costs stayed flat."
 DETAILS = {"title": "BHP outlook", "ticker": "bhp", "document_date": "2026-10-12"}
 
@@ -127,10 +122,3 @@ def test_a_document_that_does_not_exist_is_not_found(signed_in):
 
     assert response.status_code == 404
     assert response.json() == {"detail": "No research document has this id."}
-
-
-def test_every_sample_note_names_its_title_ticker_and_date():
-    notes = [read_note(path) for path in sorted(SAMPLE_NOTES.glob("*.md"))]
-
-    assert [ticker for _, ticker in notes] == ["BHP", "CBA", "CSL", "VAS", "WOW"]
-    assert all(upload.title and upload.document_date <= date.today() for upload, _ in notes)

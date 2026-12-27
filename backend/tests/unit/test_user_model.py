@@ -5,7 +5,7 @@ from sqlalchemy.schema import CreateTable
 
 from app.models import Role, User
 
-MIGRATIONS = Path(__file__).resolve().parent.parent / "alembic" / "versions"
+MIGRATIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
 
 
 def _users_table_sql() -> str:

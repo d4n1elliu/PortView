@@ -129,7 +129,7 @@ function ViewsDialog({ active, current, onClose }: Props & { onClose: () => void
         <CurrentView current={current} />
         <p className={MUTED_TEXT}>
           {original
-            ? 'Saving replaces the name, filters and sort order on all your devices.'
+            ? 'Saving replaces the name and view settings on all your devices.'
             : 'Only you can open this view. It will use the latest available data for the selected dates.'}
         </p>
       </ReviewDialog>
@@ -147,7 +147,8 @@ function ViewsDialog({ active, current, onClose }: Props & { onClose: () => void
       {state.status === 'error' && <LoadError message={state.message} onRetry={reload} />}
       {listing && !listing.can_manage && (
         <p>
-          Saved views are available on personal accounts. You can still filter and sort this table.
+          Saved views are available on personal accounts. You can still filter and sort positions or
+          trades.
         </p>
       )}
       {listing?.can_manage && (

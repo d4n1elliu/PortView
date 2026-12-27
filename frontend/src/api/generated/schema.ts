@@ -1922,11 +1922,12 @@ export interface components {
             as_of?: string | null;
             asset_class?: string;
             direction?: "ascending" | "descending";
+            hidden_columns?: ("ticker" | "sector" | "quantity" | "average_cost" | "last_price" | "day_change" | "cost_basis" | "market_value" | "unrealised_pnl" | "weight" | "realised_pnl")[];
             page: "holdings";
             search?: string;
             sector?: string;
             show_closed?: boolean;
-            sort?: ("ticker" | "sector" | "quantity" | "average_cost" | "last_price" | "cost_basis" | "market_value" | "unrealised_pnl" | "weight" | "realised_pnl") | null;
+            sort?: ("ticker" | "sector" | "quantity" | "average_cost" | "last_price" | "day_change" | "cost_basis" | "market_value" | "unrealised_pnl" | "weight" | "realised_pnl") | null;
         };
         ImportBatchRead: {
             created_at: string;

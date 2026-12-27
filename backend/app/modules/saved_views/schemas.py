@@ -31,6 +31,7 @@ HoldingSort = Literal[
     "quantity",
     "average_cost",
     "last_price",
+    "day_change",
     "cost_basis",
     "market_value",
     "unrealised_pnl",
@@ -49,6 +50,16 @@ class HoldingsView(BaseModel):
     as_of: ViewDate | None = None
     sort: HoldingSort | None = None
     direction: Direction = "ascending"
+    hidden_columns: list[HoldingSort] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def visible_columns(self) -> Self:
+        hidden = set(self.hidden_columns)
+        if len(hidden) != len(self.hidden_columns):
+            raise ValueError("Choose each column only once.")
+        if "ticker" in hidden or self.sort in hidden:
+            raise ValueError("Keep the security and sort columns visible.")
+        return self
 
     @field_validator("search", "sector", "asset_class")
     @classmethod

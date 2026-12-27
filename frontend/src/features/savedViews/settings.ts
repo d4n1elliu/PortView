@@ -1,5 +1,5 @@
 import type { TradeQuery } from '../../api/trades'
-import { formatDate } from '../../lib/format'
+import { formatCount, formatDate } from '../../lib/format'
 import { NEWEST_FIRST } from '../../lib/trades'
 import type { HoldingSort, HoldingsView, TradesView, ViewSettings } from './api'
 
@@ -11,6 +11,7 @@ const columns: Record<HoldingSort | TradesView['sort'], string> = {
   quantity: 'Quantity',
   average_cost: 'Avg cost',
   last_price: 'Last price',
+  day_change: 'Day change',
   cost_basis: 'Cost basis',
   market_value: 'Market value',
   unrealised_pnl: 'Unrealised P&L',
@@ -32,6 +33,7 @@ export function holdingsView(settings?: ViewSettings): HoldingsView {
     as_of: null,
     sort: null,
     direction: 'ascending',
+    hidden_columns: [],
     ...(settings?.page === 'holdings' ? settings : {}),
   }
 }
@@ -70,7 +72,13 @@ function withDefaults(settings: ViewSettings) {
 
 export function isModified(current: ViewSettings, original: ViewSettings) {
   const saved: Record<string, unknown> = withDefaults(original)
-  return Object.entries(withDefaults(current)).some(([field, value]) => value !== saved[field])
+  return Object.entries(withDefaults(current)).some(([field, value]) => {
+    const previous = saved[field]
+    if (Array.isArray(value) && Array.isArray(previous)) {
+      return value.length !== previous.length || value.some((column) => !previous.includes(column))
+    }
+    return value !== previous
+  })
 }
 
 export function filterProblem(settings: ViewSettings) {
@@ -100,5 +108,8 @@ export function describeView(view: ViewSettings): string {
           settings.date_to && 'To ' + formatDate(settings.date_to),
         ]
   if (settings.sort) details.push(columns[settings.sort] + ' ' + settings.direction)
+  if (settings.page === 'holdings' && settings.hidden_columns.length) {
+    details.push(formatCount(settings.hidden_columns.length, 'hidden column', 'hidden columns'))
+  }
   return details.filter(Boolean).join(' · ')
 }

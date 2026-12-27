@@ -1,5 +1,31 @@
 import { expect, test } from './fixtures.ts'
 
+test('keyboard users can skip navigation and return from a cash dialog', async ({
+  page,
+  signIn,
+}) => {
+  await page.goto('/cash')
+  await expect(page.getByRole('heading', { name: 'Sign in', level: 1 })).toBeVisible()
+  await signIn()
+  await expect(page.getByText('Initial funding')).toBeVisible()
+  await page.reload()
+  const record = page.getByRole('button', { name: 'Record transfer' })
+  await expect(record).toBeEnabled()
+  await page.keyboard.press('Tab')
+  const skip = page.getByRole('link', { name: 'Skip to main content' })
+  await expect(skip).toBeFocused()
+  await expect(skip).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(record).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Transfer type')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(record).toBeFocused()
+})
+
 test('the dashboard values the holding and shows its sector on hover', async ({ page, signIn }) => {
   await page.goto('/dashboard')
   await signIn()
@@ -79,6 +105,7 @@ test.describe('mobile navigation', () => {
     await menu.tap()
     await page.getByRole('link', { name: 'Cash', exact: true }).tap()
     await expect(page.getByText('Initial funding')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Cash', level: 1 })).toBeFocused()
     await expect(menu).toHaveAttribute('aria-expanded', 'false')
     await menu.tap()
     await page.getByRole('link', { name: 'Trades', exact: true }).focus()

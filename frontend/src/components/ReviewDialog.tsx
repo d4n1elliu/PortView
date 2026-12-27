@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ApiError, messageFrom } from '../api/client'
 import { TEXT_INPUT } from '../lib/styles'
@@ -28,9 +28,10 @@ function ReviewDialog({
   const [busy, setBusy] = useState(false)
   const [matchingTrade, setMatchingTrade] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
+    // Close before unmount so the browser can restore focus to the trigger.
     return () => dialog.close()
   }, [])
   return (

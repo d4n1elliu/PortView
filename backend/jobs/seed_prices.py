@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 
 from app.config import BACKEND_DIR
 from app.database import SessionLocal
-from app.services.csv_parsing import ImportRowsError, decode_csv, read_rows
+from app.domain.imports import ImportRowsError
+from app.services.csv_parsing import decode_csv, read_rows
 from app.services.market_time import market_today
 from app.services.price_csv import REQUIRED_COLUMNS, closes_by_ticker, validate_rows
 from app.services.prices import insert_new_closes

@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
+from app.domain.pricing import DailyClose
 from app.services.csv_parsing import decode_csv, read_rows
 from app.services.price_csv import (
     REQUIRED_COLUMNS,
@@ -8,7 +9,6 @@ from app.services.price_csv import (
     validate_row,
     validate_rows,
 )
-from app.services.price_provider import DailyClose
 from jobs.seed_prices import MAX_ROWS, PRICE_HISTORY_FILE
 from scripts.seed import SECURITIES
 

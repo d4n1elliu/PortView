@@ -1,6 +1,7 @@
 import pytest
 
-from app.services.csv_parsing import ImportFileError, decode_csv, read_rows
+from app.domain.imports import ImportFileError
+from app.services.csv_parsing import decode_csv, read_rows
 
 COLUMNS = ("trade_date", "ticker", "side", "quantity", "price")
 HEADER = ",".join(COLUMNS) + "\n"

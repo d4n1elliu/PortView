@@ -7,7 +7,7 @@ from app.ai.documents import (
     extract_text,
     split_into_chunks,
 )
-from app.services.csv_parsing import ImportFileError
+from app.domain.imports import ImportFileError
 from factories import make_pdf
 
 

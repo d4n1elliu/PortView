@@ -5,21 +5,13 @@ Uses no database and no network.
 
 import math
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol, runtime_checkable
 
-ASX_SUFFIX = ".AX"
+from app.domain.pricing import ASX_SUFFIX, DailyClose
+
 CLOSE_PLACES = Decimal("0.0001")
-
-
-@dataclass(frozen=True)
-class DailyClose:
-    price_date: date
-    close: Decimal
-    adjusted_through: date | None = None
-    adjusted_close: Decimal | None = None
 
 
 class ProviderError(Exception):

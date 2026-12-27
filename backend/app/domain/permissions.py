@@ -1,6 +1,10 @@
 from enum import StrEnum
 
-from app.models import Role
+
+class Role(StrEnum):
+    OPERATIONS = "operations"
+    PORTFOLIO_MANAGER = "portfolio_manager"
+    ANALYST = "analyst"
 
 
 class Permission(StrEnum):

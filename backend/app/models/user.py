@@ -1,17 +1,11 @@
 from datetime import datetime
-from enum import StrEnum
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, String, false, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
+from app.domain.permissions import Role
 from app.models.common import CreatedAtMixin, one_of
-
-
-class Role(StrEnum):
-    OPERATIONS = "operations"
-    PORTFOLIO_MANAGER = "portfolio_manager"
-    ANALYST = "analyst"
 
 
 class User(CreatedAtMixin, Base):

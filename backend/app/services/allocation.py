@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.orm import Session
 
+from app.domain.pricing import price_status
 from app.models import AllocationPlan, LedgerEvent, Price, Security, StockSplit, User
 from app.schemas.allocation import AllocationReport, AllocationRow, PlanInput, Target
 from app.schemas.cash import CashBalance
@@ -15,7 +16,6 @@ from app.services.holdings import Holding, build_holdings
 from app.services.ledger_errors import InvalidEntry, LedgerConflict
 from app.services.market_time import market_today
 from app.services.positions import ZERO
-from app.services.price_quality import price_status
 from app.services.prices import latest_prices
 from app.services.rebalancing import HUNDRED, percent, simulate
 from app.services.securities import lock_securities

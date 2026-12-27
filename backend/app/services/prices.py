@@ -5,10 +5,10 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, joinedload
 
+from app.domain.pricing import DailyClose
 from app.models import Price, Trade
 from app.services.inserts import insert_missing
 from app.services.market_time import market_today
-from app.services.price_provider import DailyClose
 from app.services.splits import active_splits, price_in_units
 from app.services.trades import active_trade
 

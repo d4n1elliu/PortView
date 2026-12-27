@@ -3,8 +3,9 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
+from app.domain.pricing import DailyClose
 from app.models import BenchmarkPrice, Price
-from app.services.price_provider import DailyClose, closes_from_rows
+from app.services.price_provider import closes_from_rows
 from app.services.price_refresh import refresh_prices
 from factories import closes, make_security
 

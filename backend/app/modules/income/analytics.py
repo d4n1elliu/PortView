@@ -2,20 +2,19 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session, contains_eager
+from sqlalchemy.orm import Session
 
 from app.models import IncomeKind, IncomePayment, Security
-from app.schemas.common import FRACTION_PLACES, round_decimal
-from app.schemas.income import (
+from app.modules.income.repository import payment_years, payments_through
+from app.modules.income.schemas import (
     HoldingIncome,
     IncomeAnalytics,
     IncomeComparison,
     IncomeMonth,
     SectorIncome,
 )
+from app.schemas.common import FRACTION_PLACES, round_decimal
 from app.services.holdings import build_holdings
-from app.services.income import payment_years
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
 from app.services.portfolio_performance import months_before
@@ -30,21 +29,10 @@ def compare_income(db: Session, ticker: str | None, year: int | None) -> IncomeA
         raise InvalidEntry("Choose the current calendar year or an earlier year.")
     end = today if year is None or year == today.year else date(year, 12, 31)
     previous = months_before(end, 12)
-    query = (
-        select(IncomePayment)
-        .join(IncomePayment.security)
-        .options(contains_eager(IncomePayment.security))
-        .where(
-            IncomePayment.voided_at.is_(None),
-            IncomePayment.paid_on.between(date(previous.year, 1, 1), end),
-        )
-    )
-    if ticker:
-        query = query.where(Security.ticker == ticker.strip().upper())
 
     payments = defaultdict(list)
     ids = set()
-    for payment in db.scalars(query):
+    for payment in payments_through(db, end, start=date(previous.year, 1, 1), ticker=ticker):
         payments[payment.security.currency].append(payment)
         if payment.paid_on.year == end.year:
             ids.add(payment.security_id)

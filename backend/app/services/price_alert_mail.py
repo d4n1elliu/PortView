@@ -7,10 +7,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import MailSettings
+from app.domain.pricing import price_status
 from app.models import Price, PriceAlert, PriceAlertEmail, Security, User, WatchlistEntry
 from app.services import mail, users
 from app.services.market_time import market_today
-from app.services.price_quality import price_status
 from app.services.splits import active_splits, price_in_units
 
 logger = logging.getLogger(__name__)

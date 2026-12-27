@@ -16,11 +16,11 @@ from app.config import (
     RESEARCH_MAX_FILE_BYTES,
 )
 from app.database import get_db
+from app.domain.permissions import Permission, permissions_of
 from app.models import Security, User, UserSession
 from app.schemas.common import Page
 from app.services import securities as securities_service
 from app.services import user_sessions as user_sessions_service
-from app.services.permissions import Permission, permissions_of
 from app.services.tokens import InvalidTokenError, read_token
 
 CSV_EXTENSION = ".csv"

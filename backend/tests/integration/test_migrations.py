@@ -1,19 +1,25 @@
 from sqlalchemy import inspect
 
 APP_TABLES = {
+    "ai_usage",
     "allocation_plans",
     "benchmark_prices",
     "cash_transfers",
-    "prices",
-    "price_alerts",
+    "conversations",
+    "import_batches",
+    "income_payments",
+    "ledger_events",
     "price_alert_emails",
-    "report_subscriptions",
+    "price_alerts",
+    "prices",
     "report_deliveries",
+    "report_subscriptions",
     "research_chunks",
     "research_documents",
     "securities",
     "stock_splits",
     "trades",
+    "user_sessions",
     "users",
     "watchlist_entries",
 }

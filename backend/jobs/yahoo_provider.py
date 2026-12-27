@@ -5,9 +5,9 @@ from datetime import date, timedelta
 import yfinance
 
 from app.config import BENCHMARK_TICKER
+from app.domain.pricing import DailyClose
 from app.services.market_time import market_today
 from app.services.price_provider import (
-    DailyClose,
     ProviderError,
     closes_from_rows,
     to_provider_symbol,

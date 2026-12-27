@@ -5,7 +5,8 @@ from enum import StrEnum
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
-from app.models import ImportBatch, Security, Trade, TradeSide
+from app.domain.trades import TradeSide
+from app.models import ImportBatch, Security, Trade
 
 
 def active_trade():
@@ -13,6 +14,20 @@ def active_trade():
     return Trade.voided_at.is_(None) & (
         Trade.import_batch_id.is_(None) | Trade.import_batch_id.not_in(archived)
     )
+
+
+def has_purchase_by(db: Session, security_id: int, as_of: date) -> bool:
+    purchase = (
+        select(Trade.id)
+        .where(
+            Trade.security_id == security_id,
+            active_trade(),
+            Trade.side == TradeSide.BUY,
+            Trade.trade_date <= as_of,
+        )
+        .limit(1)
+    )
+    return db.scalar(purchase) is not None
 
 
 class TradeSort(StrEnum):

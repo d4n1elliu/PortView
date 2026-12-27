@@ -6,22 +6,18 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.config import IMPORT_MAX_ROWS, MARKET_TIMEZONE
-from app.models import ImportBatch, LedgerEvent, StockSplit, Trade, TradeSide, User
+from app.domain.imports import ImportDuplicateError, ImportRowsError, RowError
+from app.domain.trades import TradeSide, ValidatedTrade
+from app.models import ImportBatch, LedgerEvent, StockSplit, Trade, User
 from app.models.import_batch import FILE_NAME_LENGTH
 from app.schemas.trade_preview import PreviewRow, TradePreview
-from app.services.csv_parsing import (
-    ImportDuplicateError,
-    ImportRowsError,
-    RowError,
-    decode_csv,
-    read_rows,
-)
+from app.services.csv_parsing import decode_csv, read_rows
 from app.services.import_batches import find_by_hash
 from app.services.market_time import market_today
 from app.services.positions import ZERO
 from app.services.securities import list_securities, lock_securities
 from app.services.splits import active_splits, by_ticker, split_units, timeline
-from app.services.trade_csv import REQUIRED_COLUMNS, ValidatedTrade, validate_rows
+from app.services.trade_csv import REQUIRED_COLUMNS, validate_rows
 from app.services.trades import list_trades_oldest_first
 
 

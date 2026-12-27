@@ -20,7 +20,8 @@ from collections.abc import Mapping
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
-from app.models import Role, User
+from app.domain.permissions import Role
+from app.models import User
 from app.services.inserts import insert_missing
 from app.services.passwords import MIN_PASSWORD_LENGTH, hash_password
 

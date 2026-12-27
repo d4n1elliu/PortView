@@ -5,7 +5,7 @@ from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
 from app.ai.research import PDF_TYPE
-from app.services.csv_parsing import ImportFileError
+from app.domain.imports import ImportFileError
 
 CHUNK_CHARACTERS = 1000
 CHUNK_OVERLAP = 150

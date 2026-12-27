@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from app.domain.pricing import DailyClose
 from app.models import Role
-from app.services.price_provider import DailyClose
 from app.services.prices import insert_new_closes
 from app.services.securities import find_by_ticker, security_ids_by_ticker
 from factories import buy, make_user, sell, sign_in

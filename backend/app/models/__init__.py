@@ -1,4 +1,6 @@
 # Import every model here so Alembic sees all tables in Base.metadata.
+from app.domain.permissions import Role
+from app.domain.trades import TradeSide
 from app.models.ai_usage import AiUsage
 from app.models.allocation import AllocationPlan
 from app.models.cash import CashTransfer, TransferKind
@@ -11,8 +13,8 @@ from app.models.report import DeliveryStatus, ReportDelivery, ReportSubscription
 from app.models.research import ResearchChunk, ResearchDocument
 from app.models.security import Security
 from app.models.stock_split import StockSplit
-from app.models.trade import Trade, TradeSide
-from app.models.user import Role, User
+from app.models.trade import Trade
+from app.models.user import User
 from app.models.user_session import UserSession
 from app.models.watchlist import PriceAlert, PriceAlertEmail, WatchlistEntry
 

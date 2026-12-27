@@ -8,12 +8,13 @@ import csv
 import io
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from typing import TypeVar
 
 from sqlalchemy import Numeric
+
+from app.domain.imports import ImportFileError, RowError
 
 DATE_FORMAT = "%Y-%m-%d"
 DATE_FORMAT_LABEL = "YYYY-MM-DD"
@@ -24,31 +25,6 @@ _PLAIN_NUMBER = re.compile(r"-?\d+(\.\d+)?")
 # One row of a CSV file: its row number and its values by column name.
 Row = tuple[int, dict[str, str]]
 T = TypeVar("T")
-
-
-@dataclass(frozen=True)
-class RowError:
-    """One problem found in a row. The header is row 1."""
-
-    row: int
-    column: str
-    message: str
-
-
-class ImportFileError(Exception):
-    """The file as a whole cannot be imported."""
-
-
-class ImportDuplicateError(Exception):
-    """The same file was imported before."""
-
-
-class ImportRowsError(Exception):
-    """The file was readable but one or more rows broke a rule."""
-
-    def __init__(self, errors: list[RowError]) -> None:
-        super().__init__(f"{len(errors)} row errors")
-        self.errors = errors
 
 
 class RowErrors:

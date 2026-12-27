@@ -1,8 +1,8 @@
 from datetime import date
 from decimal import Decimal
 
+from app.domain.pricing import DailyClose
 from app.services.price_provider import (
-    DailyClose,
     PriceProvider,
     closes_from_rows,
     to_provider_symbol,

@@ -3,8 +3,8 @@ from decimal import Decimal
 
 import pytest
 
+from app.domain.pricing import DailyClose
 from app.models import Role
-from app.services.price_provider import DailyClose
 from app.services.prices import save_closes
 from factories import buy, closes, make_security, make_user, sell, sign_in
 

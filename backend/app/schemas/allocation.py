@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
 
-from app.services.price_quality import PriceStatus
+from app.domain.pricing import PriceStatus
 
 UnitValue = Annotated[
     Decimal, PlainSerializer(lambda v: f"{v:.6f}", return_type=str, when_used="json")

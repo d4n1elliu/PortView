@@ -4,29 +4,18 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.domain.trades import TradeSide
 from app.models.common import CASH_AMOUNT, QUANTITY, UNIT_PRICE, CreatedAtMixin, one_of
 
 if TYPE_CHECKING:
     from app.models.import_batch import ImportBatch
     from app.models.security import Security
-
-
-class TradeSide(StrEnum):
-    """The two directions a trade can have.
-
-    Use these instead of typing "BUY" or "SELL" by hand, for example
-    Trade(side=TradeSide.BUY). Each member is also a plain string.
-    """
-
-    BUY = "BUY"
-    SELL = "SELL"
 
 
 class Trade(CreatedAtMixin, Base):

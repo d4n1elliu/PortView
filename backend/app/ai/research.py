@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app.domain.imports import ImportDuplicateError
 from app.models import ResearchChunk, ResearchDocument, Security, User
 from app.models.research import FILE_NAME_LENGTH
-from app.services.csv_parsing import ImportDuplicateError
 from app.services.securities import lock_securities
 
 if TYPE_CHECKING:

@@ -5,11 +5,12 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import BENCHMARK_TICKER
-from app.models import BenchmarkPrice, IncomePayment, Price, Security
+from app.models import BenchmarkPrice, Price, Security
+from app.modules.income.repository import daily_income_by_security
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
 from app.services.portfolio_history import HistoryPoint, build_portfolio_history
@@ -65,20 +66,7 @@ def match_income(
         first_close[price.security_id] = min(
             first_close.get(price.security_id, date.max), price.price_date
         )
-    query = (
-        select(
-            IncomePayment.security_id,
-            Security.ticker,
-            IncomePayment.paid_on,
-            func.sum(IncomePayment.amount),
-        )
-        .join(Security)
-        .where(IncomePayment.voided_at.is_(None), IncomePayment.paid_on <= today)
-        .group_by(IncomePayment.security_id, Security.ticker, IncomePayment.paid_on)
-    )
-    if currency is not None:
-        query = query.where(Security.currency == currency)
-    payments = db.execute(query).all()
+    payments = daily_income_by_security(db, today, currency)
     days = [point.as_of for point in points]
     income = defaultdict(lambda: defaultdict(Decimal))
     excluded = pending = ZERO

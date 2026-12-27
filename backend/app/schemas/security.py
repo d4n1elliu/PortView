@@ -4,9 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.domain.pricing import ASX_SUFFIX, DailyClose, PriceStatus
 from app.schemas.ledger import Change
-from app.services.price_provider import ASX_SUFFIX, DailyClose
-from app.services.price_quality import PriceStatus
 
 
 class SecurityDetails(BaseModel):

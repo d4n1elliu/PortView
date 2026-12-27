@@ -14,8 +14,8 @@ from pathlib import Path
 from app.ai import research
 from app.ai.providers import get_embeddings
 from app.database import SessionLocal
+from app.domain.imports import ImportDuplicateError
 from app.services import securities, users
-from app.services.csv_parsing import ImportDuplicateError
 
 NOTES_DIR = Path(__file__).resolve().parent.parent / "sample_data" / "research"
 UPLOADER_EMAIL = "operations@example.com"

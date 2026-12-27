@@ -4,6 +4,7 @@ from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import BENCHMARK_TICKER
+from app.domain.pricing import price_status
 from app.models import (
     AllocationPlan,
     IncomePayment,
@@ -21,7 +22,6 @@ from app.schemas.security import CatalogueEntry, EditSecurity, NewSecurity, Secu
 from app.services.inserts import insert_missing
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
-from app.services.price_quality import price_status
 from app.services.prices import latest_price_dates
 
 

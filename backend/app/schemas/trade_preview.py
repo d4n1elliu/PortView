@@ -2,8 +2,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
-from app.services.csv_parsing import RowError
-from app.services.trade_csv import ValidatedTrade
+from app.domain.imports import RowError
+from app.domain.trades import ValidatedTrade
 
 
 class PreviewRow(BaseModel):

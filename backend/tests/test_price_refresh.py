@@ -1,8 +1,9 @@
 from datetime import date
 from decimal import Decimal
 
+from app.domain.pricing import DailyClose
 from app.models import Security
-from app.services.price_provider import DailyClose, ProviderError
+from app.services.price_provider import ProviderError
 from app.services.price_refresh import RefreshResult, refresh_securities, refresh_window
 
 TODAY = date(2026, 11, 13)

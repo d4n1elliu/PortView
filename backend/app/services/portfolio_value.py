@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.domain.pricing import price_status
 from app.schemas.common import CENTS, round_decimal
 from app.schemas.portfolio_risk import RiskPeriod
 from app.schemas.portfolio_value import PortfolioValueHistory, PortfolioValuePoint
@@ -13,7 +14,6 @@ from app.services.market_time import market_today
 from app.services.money_weighted import compare_returns
 from app.services.portfolio_history import daily_valuations
 from app.services.portfolio_performance import period_start
-from app.services.price_quality import price_status
 from app.services.prices import list_prices_of_traded_securities
 from app.services.splits import active_splits
 from app.services.trades import list_trades_oldest_first

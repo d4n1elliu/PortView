@@ -1,7 +1,7 @@
 import pytest
 
 from app.main import app
-from app.schemas.income import IncomeMonth
+from app.modules.income.schemas import IncomeMonth
 
 
 @pytest.mark.parametrize(

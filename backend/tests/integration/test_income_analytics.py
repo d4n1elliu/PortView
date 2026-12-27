@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from app.models import ImportBatch, IncomePayment, Role, StockSplit
-from factories import buy, make_security, make_user, sell, sign_in
+from factories import buy, closes, make_security, make_user, sell, sign_in
 
 PATH = "/income/analytics"
 OPENED = date(2022, 1, 1)
@@ -13,7 +13,7 @@ TODAY = date(2024, 2, 29)
 
 @pytest.fixture(autouse=True)
 def market_date(monkeypatch):
-    monkeypatch.setattr("app.services.income_analytics.market_today", lambda: TODAY)
+    monkeypatch.setattr("app.modules.income.analytics.market_today", lambda: TODAY)
 
 
 @pytest.fixture
@@ -107,6 +107,49 @@ def test_elapsed_months_and_trailing_income_have_different_cutoffs(client, save)
             "yield_status": "available",
         }
     ]
+
+
+def test_income_views_share_the_payment_cutoff_and_ignore_voids(client, save, monkeypatch):
+    monkeypatch.setattr("app.services.total_return.market_today", lambda: TODAY)
+    stock = make_security("AAA")
+    void = receipt(stock, "2024-02-28", "100")
+    void.voided_at = datetime.now(UTC)
+    save(
+        stock,
+        buy(stock, "10", "20", on=OPENED),
+        *closes(stock, {OPENED: "20", TODAY: "20"}),
+        void,
+        receipt(stock, "2024-02-28", "2.50"),
+        receipt(stock, "2024-02-29", "3.50", "distribution"),
+        receipt(stock, "2024-03-01", "50"),
+    )
+
+    (holding,) = client.get(f"/holdings?as_of={TODAY}").json()
+    (cash,) = client.get(f"/cash?as_of={TODAY}").json()["balances"]
+    (income,) = report(client)["currencies"]
+    performance = client.get("/portfolio/performance?basis=total").json()
+    assert holding["cash_income"] == cash["income"] == income["total"] == "6.00"
+    assert performance["attribution"]["inception"]["cash_income"] == "6.00"
+    assert performance["pending_income"] == "0.00"
+
+
+def test_filtered_payment_pages_keep_totals_and_stable_same_day_order(client, save):
+    a, b = make_security("AAA"), make_security("BBB")
+    first = receipt(a, "2023-12-31", "4")
+    second = receipt(a, "2023-12-31", "6", "distribution")
+    void = receipt(a, "2022-01-01", "20")
+    void.voided_at = datetime.now(UTC)
+    save(a, b, first, second, void, receipt(b, "2023-06-01", "9"), receipt(a, "2024-01-01", "1"))
+
+    for offset, payment in enumerate((second, first)):
+        params = {"ticker": " aAa ", "year": 2023, "limit": 1, "offset": offset}
+        page = client.get("/income", params=params).json()
+        assert [item["id"] for item in page["items"]] == [payment.id]
+        assert page["total"] == 2
+        assert page["years"] == [2024, 2023]
+        assert page["totals"] == [
+            {"currency": "AUD", "dividends": "4.00", "distributions": "6.00", "total": "10.00"}
+        ]
 
 
 def test_full_year_matches_ledger_across_pages_and_currencies(client, save):

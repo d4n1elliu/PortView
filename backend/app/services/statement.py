@@ -5,9 +5,10 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.modules.cash.repository import currencies
+from app.modules.cash.service import cash_history
 from app.schemas.common import CENTS, FRACTION_PLACES, round_decimal
 from app.schemas.statement import PositionMark, Statement, StatementBalance, StatementPosition
-from app.services.cash import cash_history, currencies
 from app.services.holdings import Holding, build_holdings
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today

@@ -4,8 +4,9 @@ import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router'
 import { afterEach, it, expect, vi } from 'vitest'
 import { AuthContext } from '../lib/auth'
+import type { components } from '../api/generated/schema'
 import type { User } from '../api/types'
-import type { CashEntry, CashPage as CashPageData, TransferPreview } from '../features/cash/api'
+import type { CashEntry, CashPage as CashPageData } from '../features/cash/api'
 import CashPage from './CashPage'
 
 afterEach(() => {
@@ -210,7 +211,7 @@ it('opens a cash alert in its currency and clears the filter', async () => {
   expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveProperty('value', '')
 })
 
-const preview: TransferPreview = {
+const preview: components['schemas']['TransferPreview'] = {
   review: 'reviewed-statement',
   rows: [
     { row_number: 2, transfer, saved_id: transfer.id, repeats_row: null },

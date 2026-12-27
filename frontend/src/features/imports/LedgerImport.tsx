@@ -9,45 +9,65 @@ import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
 import { formatCount, formatCurrency } from '../../lib/format'
 import { FILE_INPUT, MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
-import { importTransfers, previewTransfers, type TransferPreview } from './api'
-import TransferRows from './TransferRows'
+import { confirmFile, previewFile, type Preview } from './api'
+import ImportRows from './ImportRows'
+import { ledgerLabels } from './labels'
 
-interface Props {
-  currencies: string[]
+type Props = (
+  { ledger: 'cash'; currencies: string[] } | { ledger: 'income'; currencies?: never }
+) & {
   onClose: () => void
   onImported: (message: string) => void
 }
 
-function BalanceChanges({ balances }: Pick<TransferPreview, 'balances'>) {
-  return balances.map(({ currency, before, deposits, withdrawals, after }) => (
-    <section key={currency} className="rounded-lg bg-slate-50 p-4">
-      <h3 className="mb-2 font-semibold">{currency} cash</h3>
-      <dl className="grid grid-cols-2 gap-3 wrap-anywhere tabular-nums sm:grid-cols-4">
-        {Object.entries({
-          Before: before,
-          Deposits: deposits,
-          Withdrawals: withdrawals,
-          After: after,
-        }).map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs text-slate-600">{label}</dt>
-            <dd className={label === 'After' ? 'font-semibold' : ''}>
-              {formatCurrency(value, currency)}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  ))
+function Impact({ preview }: { preview: Preview }) {
+  const cash = 'balances' in preview
+  const totals = cash ? preview.balances : preview.totals
+  return totals.map((row) => {
+    const values =
+      'before' in row
+        ? {
+            Before: row.before,
+            Deposits: row.deposits,
+            Withdrawals: row.withdrawals,
+            After: row.after,
+          }
+        : { Dividends: row.dividends, Distributions: row.distributions, 'Net income': row.total }
+    return (
+      <section key={row.currency} className="rounded-lg bg-slate-50 p-4">
+        <h3 className="mb-2 font-semibold">
+          {row.currency} {cash ? 'cash' : 'income to add'}
+        </h3>
+        <dl
+          className={
+            'grid grid-cols-2 gap-3 wrap-anywhere tabular-nums ' +
+            (cash ? 'sm:grid-cols-4' : 'sm:grid-cols-3')
+          }
+        >
+          {Object.entries(values).map(([label, value]) => (
+            <div key={label} className={label === 'Net income' ? 'max-sm:col-span-2' : undefined}>
+              <dt className="text-xs text-slate-600">{label}</dt>
+              <dd className={label === 'After' || label === 'Net income' ? 'font-semibold' : ''}>
+                {formatCurrency(value, row.currency)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    )
+  })
 }
 
-export default function TransferImport({ currencies, onClose, onImported }: Props) {
+export default function LedgerImport({ ledger, currencies, onClose, onImported }: Props) {
+  const { name, unit, list, template, help, columns, matches: matchRule } = ledgerLabels[ledger]
+  const plural = unit + 's'
   const [file, setFile] = useState<File>()
-  const [preview, setPreview] = useState<TransferPreview>()
+  const [preview, setPreview] = useState<Preview>()
   const [checking, setChecking] = useState(false)
   const [failure, setFailure] = useState<{ message: string; errors: ImportRowError[] }>()
   const [matchesOnly, setMatchesOnly] = useState(false)
   const matches = preview?.rows.filter((row) => row.saved_id || row.repeats_row) ?? []
+  const errors = preview && 'errors' in preview ? preview.errors : []
   const count = (preview?.rows.length ?? 0) - matches.length
 
   function reset(next?: File) {
@@ -62,7 +82,7 @@ export default function TransferImport({ currencies, onClose, onImported }: Prop
     setChecking(true)
     setFailure(undefined)
     try {
-      setPreview(await previewTransfers(file))
+      setPreview(await previewFile(ledger, file))
     } catch (error) {
       setFailure({
         message: messageFrom(error, 'Could not check the CSV file.'),
@@ -75,19 +95,19 @@ export default function TransferImport({ currencies, onClose, onImported }: Prop
 
   return (
     <ReviewDialog
-      title={preview ? 'Review cash transfers' : 'Import cash transfers'}
+      title={(preview ? 'Review ' : 'Import ') + ledger + ' ' + plural}
       fixedActions
       reason={false}
       action={count ? 'Confirm import (' + count + ')' : undefined}
-      saveDisabled={!!preview?.errors.length}
+      saveDisabled={errors.length > 0}
       onClose={onClose}
       onSave={async () => {
         if (!file || !preview) return
         try {
-          const { imported } = await importTransfers(file, preview.review)
+          const { imported } = await confirmFile(ledger, file, preview.review)
           onImported(
             'Imported ' +
-              formatCount(imported, 'transfer', 'transfers') +
+              formatCount(imported, unit, plural) +
               ' from ' +
               file.name +
               '.' +
@@ -110,20 +130,19 @@ export default function TransferImport({ currencies, onClose, onImported }: Prop
             </button>
           </div>
           <p role="status">
-            {formatCount(count, 'new transfer', 'new transfers')} · {matches.length} skipped.
-            Nothing saved yet.
+            {formatCount(count, 'new ' + unit, 'new ' + plural)} · {matches.length} skipped. Nothing
+            saved yet.
           </p>
-          <BalanceChanges balances={preview.balances} />
-          {preview.errors.length > 0 && (
+          <Impact preview={preview} />
+          {errors.length > 0 && (
             <Alert variant="error">
-              <ImportErrors errors={preview.errors} />
+              <ImportErrors errors={errors} />
             </Alert>
           )}
           {matches.length > 0 && (
             <Alert variant="warning">
-              {count === 0 && <p>Every transfer matches an existing entry.</p>}
-              PortView skips matches on date, type, currency, amount and reference. Use a different
-              reference for a separate transfer.
+              {count === 0 && <p>Every {unit} matches an existing entry.</p>}
+              {matchRule}
               {count > 0 && (
                 <label className="mt-2 flex min-h-8 items-center gap-2">
                   <input
@@ -134,30 +153,30 @@ export default function TransferImport({ currencies, onClose, onImported }: Prop
                   Show duplicates only
                 </label>
               )}
-              {matchesOnly && <p>Confirming still imports all new transfers.</p>}
+              {matchesOnly && <p>Confirming still imports all new {plural}.</p>}
             </Alert>
           )}
-          <TransferRows key={String(matchesOnly)} rows={matchesOnly ? matches : preview.rows} />
+          <ImportRows
+            label={list}
+            key={String(matchesOnly)}
+            rows={matchesOnly ? matches : preview.rows}
+          />
         </>
       ) : (
         <>
-          <p className={MUTED_TEXT}>
-            Include only deposits and withdrawals. Trades, dividends and distributions already
-            appear in cash activity. No money will move.
-          </p>
+          <p className={MUTED_TEXT}>{help}</p>
           <div className="space-y-2 rounded-lg bg-slate-50 p-4">
-            <a href="/cash-transfers-template.csv" download className={TEXT_LINK}>
+            <a href={template} download className={TEXT_LINK}>
               Download CSV template
             </a>
-            <p>
-              Use YYYY-MM-DD, deposit or withdrawal, and a positive amount with up to two decimal
-              places. The reference is optional.
-            </p>
-            <p className="wrap-anywhere">Available currencies · {currencies.join(', ')}</p>
+            <p>{columns}</p>
+            {currencies && (
+              <p className="wrap-anywhere">Available currencies · {currencies.join(', ')}</p>
+            )}
           </div>
           <input
             type="file"
-            aria-label="Cash CSV file"
+            aria-label={name + ' CSV file'}
             className={FILE_INPUT}
             accept=".csv,text/csv"
             disabled={checking}
@@ -170,7 +189,7 @@ export default function TransferImport({ currencies, onClose, onImported }: Prop
             </Alert>
           )}
           <Button onClick={check} disabled={!file || checking}>
-            {checking ? 'Checking…' : 'Preview transfers'}
+            {checking ? 'Checking…' : 'Preview ' + plural}
           </Button>
         </>
       )}

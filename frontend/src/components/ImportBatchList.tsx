@@ -10,13 +10,13 @@ import LoadState from './ui/LoadState'
 import Pagination from './ui/Pagination'
 
 interface Props {
-  kind: 'Trade' | 'Cash'
+  kind: 'Trade' | 'Cash' | 'Income'
   loadBatches: (limit: number, offset: number, signal: AbortSignal) => Promise<Page<ImportBatch>>
   children: (batch: ImportBatch, close: () => void) => ReactNode
 }
 
 export default function ImportBatchList({ kind, loadBatches, children }: Props) {
-  const unit = kind === 'Trade' ? 'trade' : 'transfer'
+  const unit = { Trade: 'trade', Cash: 'transfer', Income: 'payment' }[kind]
   const [batch, setBatch] = useState<ImportBatch>()
   const [offset, setOffset] = useState(0)
   const load = useCallback(

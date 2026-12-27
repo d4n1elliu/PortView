@@ -5,8 +5,8 @@ import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatCount } from '../../lib/format'
 import { TEXT_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
-import { getDataQuality } from '../dataQuality/api'
-import { categoryOf } from '../dataQuality/review'
+import { getDataQuality } from './api'
+import { categoryOf } from './review'
 
 export default function CashRecheck() {
   const { state, reload } = useApiQuery(getDataQuality)

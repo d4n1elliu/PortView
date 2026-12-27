@@ -16,14 +16,15 @@ import { formatCount, formatCurrency, formatDate } from '../../lib/format'
 import { can } from '../../lib/roles'
 import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
+import CashRecheck from '../dataQuality/CashRecheck'
 import { reviewTarget } from '../dataQuality/review'
+import LedgerActions, { type LedgerPanel } from '../imports/LedgerActions'
+import LedgerHistory from '../imports/LedgerHistory'
+import LedgerImport from '../imports/LedgerImport'
 import { listCash, recordTransfer, voidTransfer } from './api'
 import type { CashEntry, CashFilters } from './api'
 import CashActivity from './CashActivity'
 import CashBreakdown from './CashBreakdown'
-import CashImportHistory from './CashImportHistory'
-import CashRecheck from './CashRecheck'
-import TransferImport from './TransferImport'
 
 const allCash = { currency: '', asOf: '', transfersOnly: false }
 
@@ -35,7 +36,7 @@ export default function CashScreen() {
   const [transfersOnly, setTransfersOnly] = useState(false)
   const [offset, setOffset] = useState(0)
   const [notice, setNotice] = useState<{ message: string; recheck: boolean }>()
-  const [panel, setPanel] = useState<'record' | 'import' | 'history'>()
+  const [panel, setPanel] = useState<LedgerPanel>()
   const [voiding, setVoiding] = useState<CashEntry>()
   const { state: auth } = useAuth()
   const operations = can(auth.status === 'signedIn' ? auth.user : null, 'import_trades')
@@ -84,38 +85,16 @@ export default function CashScreen() {
             : 'Check deposits and withdrawals against your statement.'}
         </p>
         {!asOf && !unknownCurrency && (
-          <div className={editable ? 'grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto' : ''}>
-            <Button
-              variant="secondary"
-              className="max-sm:px-2"
-              aria-expanded={panel === 'history'}
-              onClick={() => setPanel(panel === 'history' ? undefined : 'history')}
-            >
-              Import history
-            </Button>
-            {editable && (
-              <>
-                <Button
-                  variant="secondary"
-                  className="max-sm:px-2"
-                  disabled={!data}
-                  onClick={() => {
-                    setNotice(undefined)
-                    setPanel('import')
-                  }}
-                >
-                  Import CSV
-                </Button>
-                <Button
-                  className="max-sm:col-span-2"
-                  disabled={!data}
-                  onClick={() => setPanel('record')}
-                >
-                  Record transfer
-                </Button>
-              </>
-            )}
-          </div>
+          <LedgerActions
+            editable={editable}
+            disabled={!data}
+            panel={panel}
+            recordLabel="Record transfer"
+            onChange={(next) => {
+              if (next === 'import') setNotice(undefined)
+              setPanel(next)
+            }}
+          />
         )}
       </div>
       {notice && (
@@ -125,7 +104,7 @@ export default function CashScreen() {
         </div>
       )}
       {panel === 'history' && !asOf && (
-        <CashImportHistory editable={editable && !!data} onRolledBack={batchChanged} />
+        <LedgerHistory ledger="cash" editable={editable && !!data} onRolledBack={batchChanged} />
       )}
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label>
@@ -225,7 +204,8 @@ export default function CashScreen() {
         .
       </p>
       {panel === 'import' && editable && (
-        <TransferImport
+        <LedgerImport
+          ledger="cash"
           currencies={currencies}
           onClose={() => setPanel(undefined)}
           onImported={batchChanged}

@@ -330,6 +330,7 @@ portview/
 │       ├── api/          FastAPI routes, middleware, startup and OpenAPI
 │       └── integration/  PostgreSQL queries, pgvector and Alembic migrations
 ├── frontend/
+│   ├── e2e/              Playwright browser tests and Docker fixtures
 │   └── src/
 │       ├── api/          Shared HTTP client, API calls and generated TypeScript types
 │       ├── components/   App-specific components such as TickerLink and ReviewDialog
@@ -423,6 +424,7 @@ After the first-time setup, run `make` from the repository root to list the comm
 | `make test-fast` | Run unit, API and frontend tests without PostgreSQL. |
 | `make test` | Run pytest and Vitest, including integration tests when a [disposable test database](#tests-and-linting) is configured. |
 | `make test-backend` or `make test-frontend` | Run one side of the test suite. |
+| `make test-e2e` | Run the [browser tests](#browser-tests) against a disposable copy of PortView. |
 | `make lint` | Check Python and frontend lint, formatting and TypeScript without reformatting files. |
 | `make build` | Build `frontend/dist/` with the production `/api` path. |
 | `make sync-api` or `make check-api` | Regenerate the API contract and types or check them for drift. |
@@ -467,6 +469,22 @@ npm run lint
 npm run format:check
 npm run typecheck
 ```
+
+### Browser tests
+
+Start Docker and run these commands from the project root. Repeat the install steps when the Playwright version changes.
+
+```bash
+npm ci --prefix frontend
+(cd frontend && npx playwright install --only-shell chromium)
+make test-e2e
+```
+
+Playwright starts the production web and API images with a separate PostgreSQL database using `docker-compose.e2e.yml`. Keep `127.0.0.1:4173` free. The test API runs migrations, seeds a small portfolio and captures reset emails inside its container. It uses temporary credentials and needs no local environment files, running development servers or SMTP account. The stack is removed after the run.
+
+The suite covers sign-in and recovery, permissions, trade imports and rollback, cash transfers, charts, failed page downloads and mobile navigation. To run one file, use `npm --prefix frontend run test:e2e -- ledger.spec.ts`. For a failed test, open its trace from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
+
+CI runs the same suite on pull requests and pushes to `main`. Download the `playwright-failures` artifact for traces and screenshots within seven days of a failure.
 
 ## Deployment
 

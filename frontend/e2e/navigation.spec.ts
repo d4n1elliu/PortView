@@ -1,0 +1,89 @@
+import { expect, test } from './fixtures.ts'
+
+test('the dashboard values the holding and shows its sector on hover', async ({ page, signIn }) => {
+  await page.goto('/dashboard')
+  await signIn()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  const sector = page.getByRole('img', { name: 'Share of market value in each sector' })
+  await expect(sector.locator('canvas')).toBeVisible()
+  await expect(async () => {
+    await sector.hover()
+    await expect(sector).toContainText('Materials', { timeout: 500 })
+  }).toPass({ timeout: 5000 })
+  await expect(sector).toContainText('100.0% · $450.00')
+})
+
+test('Income loads the chart only when switching from payments to analytics', async ({
+  page,
+  signIn,
+}) => {
+  const chartFiles = new Set<string>()
+  page.on('request', (request) => {
+    const file = request.url().match(/\/assets\/(ChartCanvas|zrender)-.*\.js$/)
+    if (file) chartFiles.add(file[1])
+  })
+  await page.goto('/income')
+  await signIn()
+  await expect(page.getByRole('row', { name: /BHP.*15\.00/ })).toBeVisible()
+  expect(chartFiles.size).toBe(0)
+
+  await page.getByLabel('Calendar year').selectOption('2025')
+  await page.getByRole('button', { name: 'Analytics' }).click()
+  const chart = page.getByRole('img', { name: 'Monthly net income in AUD for 2025 and 2024' })
+  await expect(chart.locator('canvas')).toBeVisible()
+  expect(chartFiles).toEqual(new Set(['ChartCanvas', 'zrender']))
+})
+
+test('monthly figures stay available when the chart download fails', async ({ page, signIn }) => {
+  await page.route('**/assets/ChartCanvas-*.js', (route) => route.abort())
+  await page.goto('/income')
+  await signIn()
+  await page.getByLabel('Calendar year').selectOption('2025')
+  await page.getByRole('button', { name: 'Analytics' }).click()
+  await expect(page.getByText(/Couldn’t load the chart for Monthly net income/)).toBeVisible()
+  await page.getByText('Monthly figures').click()
+  await expect(page.getByRole('row', { name: /^Feb / })).toContainText('$15.00')
+  await page.getByRole('button', { name: 'Payments', exact: true }).click()
+  await expect(page.getByRole('row', { name: /BHP.*15\.00/ })).toBeVisible()
+})
+
+test('a failed Watchlist download leaves navigation available and Retry reloads the page', async ({
+  page,
+  signIn,
+}) => {
+  await page.goto('/cash')
+  await signIn()
+  await expect(page.getByText('Initial funding')).toBeVisible()
+  await page.route('**/assets/WatchlistPage-*.js', (route) => route.abort(), { times: 1 })
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await nav.getByRole('link', { name: 'Watchlist' }).click()
+  await expect(page.getByRole('alert')).toContainText('This page couldn’t load')
+  await expect(nav.getByRole('link', { name: 'Cash' })).toBeVisible()
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page).toHaveURL('/watchlist')
+  await expect(page.getByRole('button', { name: 'Add security' })).toBeEnabled()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test.describe('mobile navigation', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('the menu closes after changing pages and returns focus on Escape', async ({
+    page,
+    signIn,
+  }) => {
+    await page.goto('/income')
+    await signIn('analyst')
+    const menu = page.getByRole('button', { name: 'Menu' })
+    await expect(page.getByRole('heading', { name: 'Payment history' })).toBeVisible()
+    await menu.tap()
+    await page.getByRole('link', { name: 'Cash', exact: true }).tap()
+    await expect(page.getByText('Initial funding')).toBeVisible()
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await menu.tap()
+    await page.getByRole('link', { name: 'Trades', exact: true }).focus()
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeFocused()
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
+  })
+})

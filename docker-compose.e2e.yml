@@ -1,0 +1,45 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg17
+    environment:
+      POSTGRES_DB: portview_e2e_test
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: portfolio
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "portfolio", "-d", "portview_e2e_test"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://portfolio:portfolio@db:5432/portview_e2e_test
+      CORS_ORIGINS: http://127.0.0.1:${E2E_PORT:?Start the stack with make test-e2e}
+      JWT_SECRET: ${E2E_JWT_SECRET:?Start the stack with make test-e2e}
+      DEMO_PASSWORD_OPERATIONS: ${E2E_PASSWORD:?Start the stack with make test-e2e}
+      DEMO_PASSWORD_PORTFOLIO_MANAGER: ${E2E_PASSWORD}
+      DEMO_PASSWORD_ANALYST: ${E2E_PASSWORD}
+      SMTP_HOST: localhost
+      SMTP_USERNAME: test
+      SMTP_PASSWORD: test
+      SMTP_FROM: portview@example.com
+    volumes:
+      - ./backend/tests/e2e_server.py:/app/e2e_server.py:ro
+    command: ["sh", "-ec", "alembic upgrade head && exec python -m e2e_server"]
+
+  web:
+    build: ./frontend
+    depends_on: [backend]
+    ports:
+      - "127.0.0.1:${E2E_PORT}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health/db"]
+      interval: 1s
+      timeout: 3s
+      retries: 60

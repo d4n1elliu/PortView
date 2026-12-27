@@ -3,9 +3,9 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
+from app.domain.pricing import PriceStatus
 from app.schemas.common import CENTS, FRACTION_PLACES, round_decimal, round_optional
 from app.services.holdings import Holding
-from app.services.price_quality import PriceStatus
 from app.services.valuation import Valuation
 
 UNIT_COST_PLACES = Decimal("0.000001")

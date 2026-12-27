@@ -4,8 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
+from app.domain.pricing import PriceStatus
 from app.schemas.common import Page
-from app.services.price_quality import PriceStatus
 
 
 class PriceTarget(BaseModel):

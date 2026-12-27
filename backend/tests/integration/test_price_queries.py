@@ -3,8 +3,8 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
+from app.domain.pricing import DailyClose
 from app.models import Price
-from app.services.price_provider import DailyClose
 from app.services.prices import (
     insert_new_closes,
     latest_price_dates,

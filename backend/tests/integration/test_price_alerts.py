@@ -7,9 +7,9 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import config
+from app.domain.pricing import DailyClose
 from app.models import Price, PriceAlertEmail, Role, StockSplit, WatchlistEntry
 from app.services import price_alert_mail
-from app.services.price_provider import DailyClose
 from app.services.price_refresh import refresh_prices
 from factories import closes, make_security, make_user, sign_in
 

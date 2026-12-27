@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from app.domain.pricing import DailyClose
 from app.models.common import UNIT_PRICE
 from app.services.csv_parsing import (
     Row,
@@ -13,7 +14,6 @@ from app.services.csv_parsing import (
     parse_ticker,
     validate_all,
 )
-from app.services.price_provider import DailyClose
 
 REQUIRED_COLUMNS = ("price_date", "ticker", "close")
 

@@ -7,11 +7,11 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.domain.pricing import PriceStatus, price_status
 from app.models import Price, Security, StockSplit, Trade
 from app.services.income import income_by_security
 from app.services.market_time import market_today
 from app.services.positions import Position, calculate_position
-from app.services.price_quality import PriceStatus, price_status
 from app.services.prices import latest_prices
 from app.services.splits import active_splits, by_ticker, price_in_units
 from app.services.trades import list_trades_oldest_first

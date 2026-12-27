@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.config import BENCHMARK_TICKER, MARKET_TIMEZONE
+from app.domain.pricing import price_status
 from app.models import AllocationPlan
 from app.schemas.cash import CashBalance
 from app.schemas.report import ReportFrequency, ReportPreview, ReportSection
@@ -24,7 +25,6 @@ from app.services.money_weighted import FUNDING, money_weighted_return
 from app.services.portfolio_history import daily_valuations
 from app.services.portfolio_performance import build_growth, return_since
 from app.services.portfolio_risk import measure_risk, sparse_history
-from app.services.price_quality import price_status
 from app.services.prices import list_prices_of_traded_securities
 from app.services.splits import active_splits
 from app.services.statement import statement_with_transfers

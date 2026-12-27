@@ -4,9 +4,9 @@ from unittest.mock import Mock
 
 import pytest
 
+from app.domain.pricing import DailyClose
 from app.models import Role
 from app.services.market_time import market_today
-from app.services.price_provider import DailyClose
 from app.services.price_refresh import refresh_prices
 from factories import buy, closes, make_security, make_user, sign_in
 

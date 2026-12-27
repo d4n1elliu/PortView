@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
-from app.services.price_quality import PriceStatus
+from app.domain.pricing import PriceStatus
 
 
 class PositionMark(BaseModel):

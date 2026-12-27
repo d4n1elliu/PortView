@@ -5,10 +5,10 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, contains_eager
 
 from app import config
+from app.domain.pricing import price_status
 from app.models import Price, PriceAlert, PriceAlertEmail, Security, User, WatchlistEntry
 from app.schemas.watchlist import AlertEmailSettings, AlertPage, PriceAlertRead, PriceTarget
 from app.services import users
-from app.services.price_quality import price_status
 from app.services.splits import active_splits, by_ticker, price_in_units
 
 

@@ -5,11 +5,9 @@ interface PaginationProps {
   offset: number
   pageSize: number
   total: number
-  /** Called with the offset of the page to show. */
   onChange: (offset: number) => void
 }
 
-/** Previous and Next buttons. Renders nothing when everything fits on one page. */
 function Pagination({ offset, pageSize, total, onChange }: PaginationProps) {
   if (total <= pageSize) return null
 

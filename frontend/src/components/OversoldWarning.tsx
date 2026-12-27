@@ -1,7 +1,7 @@
 import type { Holding } from '../api/types'
 import { formatQuantity } from '../lib/format'
 import { findOversold } from '../lib/holdings'
-import Alert from './Alert'
+import Alert from './ui/Alert'
 import TickerLink from './TickerLink'
 
 function OversoldWarning({ holdings }: { holdings: Holding[] }) {

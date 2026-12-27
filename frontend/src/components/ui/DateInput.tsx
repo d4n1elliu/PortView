@@ -1,4 +1,4 @@
-import { FOCUS_OUTLINE, TEXT_INPUT } from '../lib/styles'
+import { FOCUS_OUTLINE, TEXT_INPUT } from '../../lib/styles'
 
 interface DateInputProps {
   label: string

@@ -1,10 +1,10 @@
 import AiUsageCard from '../components/AiUsageCard'
-import Card from '../components/Card'
+import Card from '../components/ui/Card'
 import ChangePasswordForm from '../components/ChangePasswordForm'
-import DetailsList from '../components/DetailsList'
-import PageLayout from '../components/PageLayout'
+import DetailsList from '../components/ui/DetailsList'
 import PortfolioReportCard from '../components/PortfolioReportCard'
 import PriceAlertEmailCard from '../components/PriceAlertEmailCard'
+import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
 import { ROLE_LABELS, allowedActions } from '../lib/roles'
 

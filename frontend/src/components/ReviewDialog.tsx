@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ApiError, messageFrom } from '../api/client'
 import { TEXT_INPUT } from '../lib/styles'
-import Alert from './Alert'
-import Button from './Button'
+import Alert from './ui/Alert'
+import Button from './ui/Button'
 
 interface Props {
   title: string

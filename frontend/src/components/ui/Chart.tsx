@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-import { initChart } from '../lib/echarts'
-import type { ChartInstance, ChartOption } from '../lib/echarts'
+import { initChart } from '../../lib/echarts'
+import type { ChartInstance, ChartOption } from '../../lib/echarts'
 
 const REPLACE_PREVIOUS_OPTION = { notMerge: true }
 

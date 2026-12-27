@@ -1,8 +1,8 @@
 import type { HoldingFilters as Filters } from '../lib/holdings'
-import Checkbox from './Checkbox'
-import DateInput from './DateInput'
-import SearchInput from './SearchInput'
-import Select from './Select'
+import Checkbox from './ui/Checkbox'
+import DateInput from './ui/DateInput'
+import SearchInput from './ui/SearchInput'
+import Select from './ui/Select'
 
 interface HoldingsFiltersProps {
   filters: Filters

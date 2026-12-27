@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { COLOUR_TRANSITION, FOCUS_OUTLINE } from '../lib/styles'
+import { COLOUR_TRANSITION, FOCUS_OUTLINE } from '../../lib/styles'
 import EyeIcon from './EyeIcon'
 import TextField from './TextField'
 import type { TextFieldProps } from './TextField'

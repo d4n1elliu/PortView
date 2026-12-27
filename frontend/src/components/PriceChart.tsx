@@ -4,7 +4,7 @@ import type { SecurityPrice, Trade } from '../api/types'
 import { CHART_COLOURS } from '../lib/chartStyle'
 import { formatCurrency } from '../lib/format'
 import { tradeMarkers } from '../lib/tradeMarkers'
-import TimeSeriesChart from './TimeSeriesChart'
+import TimeSeriesChart from './ui/TimeSeriesChart'
 
 interface PriceChartProps {
   ticker: string

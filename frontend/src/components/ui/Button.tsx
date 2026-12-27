@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react'
 
-import { COLOUR_TRANSITION } from '../lib/styles'
+import { COLOUR_TRANSITION } from '../../lib/styles'
 
 const BASE = `rounded-md px-4 py-2 text-sm font-medium disabled:cursor-not-allowed ${COLOUR_TRANSITION}`
 

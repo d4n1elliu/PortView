@@ -9,7 +9,7 @@ import { AuthContext } from '../lib/auth'
 import IncomePage from './IncomePage'
 
 const chart = vi.hoisted(() => vi.fn())
-vi.mock('../components/Chart', () => ({
+vi.mock('../components/ui/Chart', () => ({
   default: ({ label, option }: { label: string; option: unknown }) => {
     chart(option)
     return <div role="img" aria-label={label} />

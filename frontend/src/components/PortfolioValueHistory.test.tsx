@@ -12,7 +12,7 @@ import type {
 import PortfolioValueHistory from './PortfolioValueHistory'
 
 const chart = vi.hoisted(() => vi.fn())
-vi.mock('./Chart', () => ({
+vi.mock('./ui/Chart', () => ({
   default: ({ label, option }: { label: string; option: unknown }) => {
     chart(option)
     return <div role="img" aria-label={label} />

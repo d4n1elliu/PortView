@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
-import type { QueryState } from '../hooks/useApiQuery'
-import { MUTED_TEXT } from '../lib/styles'
+import type { QueryState } from '../../hooks/useApiQuery'
+import { MUTED_TEXT } from '../../lib/styles'
 import LoadError from './LoadError'
 
 interface LoadStateProps<T> {

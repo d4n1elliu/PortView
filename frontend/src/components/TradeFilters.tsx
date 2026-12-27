@@ -1,9 +1,9 @@
 import type { TradeSide } from '../api/types'
 import { NO_TRADE_FILTERS, TRADE_SIDES, hasTradeFilters } from '../lib/trades'
 import type { TradeFilters as Filters } from '../lib/trades'
-import Button from './Button'
-import DateRangeInputs from './DateRangeInputs'
-import Select from './Select'
+import Button from './ui/Button'
+import DateRangeInputs from './ui/DateRangeInputs'
+import Select from './ui/Select'
 
 interface TradeFiltersProps {
   filters: Filters

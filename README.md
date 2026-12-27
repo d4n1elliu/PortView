@@ -323,10 +323,12 @@ portview/
 ├── frontend/
 │   └── src/
 │       ├── api/          Shared HTTP client, API calls and generated TypeScript types
-│       ├── components/   Shared components
+│       ├── components/   App-specific components such as TickerLink and ReviewDialog
+│       │   └── ui/       Reusable controls, cards, tables and charts
 │       ├── features/
 │       │   └── income/   Income screen, payment form, history, analytics and requests
 │       ├── hooks/        Shared hooks
+│       ├── layouts/      PageLayout, AuthLayout and header navigation
 │       ├── lib/          Helpers such as formatting
 │       └── pages/        Route entries and page-level tests
 ├── contracts/            OpenAPI schema and TypeScript generator
@@ -334,7 +336,11 @@ portview/
 └── .github/workflows/    CI, deploy and the daily price refresh
 ```
 
-Group each new screen with its feature-specific components and requests in `features/<name>/`. Use `pages/` to render the screen inside the shared layout. For example, `pages/IncomePage.tsx` renders `features/income/IncomeScreen.tsx`. Income requests in `features/income/api.ts` use the shared HTTP client and generated types in `api/`.
+Route entries in `pages/` choose a layout from `layouts/`. For example, `pages/IncomePage.tsx` renders `features/income/IncomeScreen.tsx` inside `PageLayout`. Sign-in and password recovery share `AuthLayout`.
+
+Group each new screen with its feature-specific components and requests in `features/<name>/`. Income requests in `features/income/api.ts` use the shared HTTP client and generated types in `api/`.
+
+Use `components/ui/` for components that work independently of portfolio data and account permissions. For example, `DataTable` handles sorting and rendering, while `components/TradeTable.tsx` defines the trade columns.
 
 ## Local setup
 

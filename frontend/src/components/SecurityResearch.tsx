@@ -6,8 +6,8 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCount, formatDate } from '../lib/format'
 import { NAME_LINK } from '../lib/styles'
 import { researchDocumentPath } from '../routes'
-import Card from './Card'
-import LoadState from './LoadState'
+import Card from './ui/Card'
+import LoadState from './ui/LoadState'
 
 function SecurityResearch({ ticker }: { ticker: string }) {
   const loadNotes = useCallback(

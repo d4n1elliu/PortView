@@ -1,8 +1,8 @@
 import { NO_RESEARCH_FILTERS, hasResearchFilters } from '../lib/research'
 import type { ResearchFilters as Filters } from '../lib/research'
-import Button from './Button'
-import DateRangeInputs from './DateRangeInputs'
-import Select from './Select'
+import Button from './ui/Button'
+import DateRangeInputs from './ui/DateRangeInputs'
+import Select from './ui/Select'
 
 interface ResearchFiltersProps {
   filters: Filters

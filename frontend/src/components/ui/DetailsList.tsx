@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export interface Detail {
+interface Detail {
   label: string
   value: ReactNode
 }

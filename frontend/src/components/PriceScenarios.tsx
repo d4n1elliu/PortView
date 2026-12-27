@@ -10,9 +10,9 @@ import { comparePrices, scenarioBase, validMove } from '../lib/priceScenarios'
 import type { PriceMove, Scenario } from '../lib/priceScenarios'
 import { profitColour } from '../lib/profit'
 import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
-import Alert from './Alert'
-import Button from './Button'
-import Card from './Card'
+import Alert from './ui/Alert'
+import Button from './ui/Button'
+import Card from './ui/Card'
 import TickerLink from './TickerLink'
 
 interface Props {

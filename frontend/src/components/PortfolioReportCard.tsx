@@ -7,10 +7,10 @@ import type { ReportFrequency, ReportSettings } from '../api/reports'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
-import Alert from './Alert'
-import Card from './Card'
-import EmailSwitch from './EmailSwitch'
-import LoadError from './LoadError'
+import Alert from './ui/Alert'
+import Card from './ui/Card'
+import EmailSwitch from './ui/EmailSwitch'
+import LoadError from './ui/LoadError'
 
 const options = [
   {

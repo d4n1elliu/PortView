@@ -2,13 +2,12 @@ import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 
-import Alert from '../components/Alert'
-import Button from '../components/Button'
-import Card from '../components/Card'
-import PageLayout from '../components/PageLayout'
-import PasswordField from '../components/PasswordField'
-import TextField from '../components/TextField'
+import Alert from '../components/ui/Alert'
+import Button from '../components/ui/Button'
+import PasswordField from '../components/ui/PasswordField'
+import TextField from '../components/ui/TextField'
 import { useSignInAttempt } from '../hooks/useSignInAttempt'
+import AuthLayout from '../layouts/AuthLayout'
 import { useAuth } from '../lib/auth'
 import { formatTimer } from '../lib/format'
 import { TEXT_LINK } from '../lib/styles'
@@ -35,45 +34,41 @@ function LoginPage() {
   }
 
   return (
-    <PageLayout>
-      <div className="mx-auto mt-12 max-w-md">
-        <Card title="Sign in">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <SignInMessage
-              // A new key makes screen readers announce the same error again.
-              key={signIn.failures}
-              error={signIn.error}
-              lockEnded={signIn.lockEnded}
-              sessionExpired={state.status === 'signedOut' && state.reason === 'expired'}
-              redirectedFrom={cameFrom?.label}
-            />
-            <TextField
-              label="Email"
-              type="email"
-              value={email}
-              autoComplete="username"
-              onChange={setEmail}
-              autoFocus
-            />
-            <PasswordField
-              label="Password"
-              value={password}
-              autoComplete="current-password"
-              onChange={setPassword}
-              inputRef={passwordBox}
-            />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button type="submit" disabled={signIn.submitting || locked}>
-                {submitLabel(signIn.submitting, signIn.lockSecondsLeft)}
-              </Button>
-              <Link to={ROUTES.forgotPassword} state={{ email }} className={`text-sm ${TEXT_LINK}`}>
-                Forgot password?
-              </Link>
-            </div>
-          </form>
-        </Card>
-      </div>
-    </PageLayout>
+    <AuthLayout title="Sign in">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <SignInMessage
+          // A new key makes screen readers announce the same error again.
+          key={signIn.failures}
+          error={signIn.error}
+          lockEnded={signIn.lockEnded}
+          sessionExpired={state.status === 'signedOut' && state.reason === 'expired'}
+          redirectedFrom={cameFrom?.label}
+        />
+        <TextField
+          label="Email"
+          type="email"
+          value={email}
+          autoComplete="username"
+          onChange={setEmail}
+          autoFocus
+        />
+        <PasswordField
+          label="Password"
+          value={password}
+          autoComplete="current-password"
+          onChange={setPassword}
+          inputRef={passwordBox}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button type="submit" disabled={signIn.submitting || locked}>
+            {submitLabel(signIn.submitting, signIn.lockSecondsLeft)}
+          </Button>
+          <Link to={ROUTES.forgotPassword} state={{ email }} className={`text-sm ${TEXT_LINK}`}>
+            Forgot password?
+          </Link>
+        </div>
+      </form>
+    </AuthLayout>
   )
 }
 

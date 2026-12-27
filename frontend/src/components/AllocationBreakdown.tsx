@@ -1,6 +1,6 @@
 import type { AllocationReport, AllocationRow } from '../api/allocation'
 import { formatCurrency, formatDate, formatPoints, formatQuantity, NO_VALUE } from '../lib/format'
-import Card from './Card'
+import Card from './ui/Card'
 import TickerLink from './TickerLink'
 
 function percent(value: string | null) {

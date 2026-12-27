@@ -1,4 +1,4 @@
-import { FOCUS_OUTLINE } from '../lib/styles'
+import { FOCUS_OUTLINE } from '../../lib/styles'
 
 interface Props<T extends string> {
   label: string

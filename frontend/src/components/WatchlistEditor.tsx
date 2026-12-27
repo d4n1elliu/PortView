@@ -5,7 +5,7 @@ import { saveWatch } from '../api/watchlist'
 import type { Direction, WatchlistItem } from '../api/watchlist'
 import { formatCurrency } from '../lib/format'
 import { MUTED_TEXT, TEXT_INPUT } from '../lib/styles'
-import Alert from './Alert'
+import Alert from './ui/Alert'
 import ReviewDialog from './ReviewDialog'
 
 interface Props {

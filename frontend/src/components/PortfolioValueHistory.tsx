@@ -13,14 +13,14 @@ import { formatCompactCurrency, formatCurrency, formatDate, NO_VALUE } from '../
 import { PERIOD_LABELS } from '../lib/performance'
 import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
-import Alert from './Alert'
-import Card from './Card'
-import LoadState from './LoadState'
-import Pagination from './Pagination'
+import Alert from './ui/Alert'
+import Card from './ui/Card'
+import LoadState from './ui/LoadState'
+import Pagination from './ui/Pagination'
 import Profit from './Profit'
 import ReturnComparison from './ReturnComparison'
-import TimeSeriesChart from './TimeSeriesChart'
-import type { TimeSeriesLine } from './TimeSeriesChart'
+import TimeSeriesChart from './ui/TimeSeriesChart'
+import type { TimeSeriesLine } from './ui/TimeSeriesChart'
 
 const PAGE_SIZE = 10
 const views = ['Value vs deposits', 'Holdings and cash'] as const

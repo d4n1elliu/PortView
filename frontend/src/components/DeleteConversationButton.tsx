@@ -1,7 +1,7 @@
 import type { Ref } from 'react'
 
 import { COLOUR_TRANSITION } from '../lib/styles'
-import TrashIcon from './TrashIcon'
+import TrashIcon from './ui/TrashIcon'
 
 const LABEL = 'Delete conversation'
 

@@ -7,9 +7,9 @@ import { CHART_COLOURS } from '../lib/chartStyle'
 import { formatCount, formatDate, formatPercent, NO_VALUE } from '../lib/format'
 import { PERIOD_LABELS } from '../lib/performance'
 import { MUTED_TEXT } from '../lib/styles'
-import LoadState from './LoadState'
-import TimeSeriesChart from './TimeSeriesChart'
-import type { TimeSeriesLine } from './TimeSeriesChart'
+import LoadState from './ui/LoadState'
+import TimeSeriesChart from './ui/TimeSeriesChart'
+import type { TimeSeriesLine } from './ui/TimeSeriesChart'
 
 function days(value: number) {
   return formatCount(value, 'day', 'days')

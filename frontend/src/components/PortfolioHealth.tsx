@@ -6,9 +6,9 @@ import { formatCount, formatDate, formatQuantity } from '../lib/format'
 import { healthIssues, severities } from '../lib/health'
 import type { Severity } from '../lib/health'
 import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
-import Badge from './Badge'
-import Button from './Button'
-import LoadError from './LoadError'
+import Badge from './ui/Badge'
+import Button from './ui/Button'
+import LoadError from './ui/LoadError'
 
 const tones = { Critical: 'negative', Warning: 'warning', Review: 'neutral' } as const
 const dots = { Critical: 'bg-red-600', Warning: 'bg-amber-500', Review: 'bg-slate-500' }

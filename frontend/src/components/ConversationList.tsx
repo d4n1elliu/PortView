@@ -1,8 +1,8 @@
 import type { Conversation } from '../api/types'
 import type { QueryState } from '../hooks/useApiQuery'
-import Button from './Button'
+import Button from './ui/Button'
 import ConversationRow from './ConversationRow'
-import LoadState from './LoadState'
+import LoadState from './ui/LoadState'
 
 interface ConversationListProps {
   state: QueryState<Conversation[]>

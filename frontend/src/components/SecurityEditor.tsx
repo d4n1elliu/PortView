@@ -3,7 +3,7 @@ import { saveSecurity } from '../api/securities'
 import type { CatalogueAction, CatalogueEntry } from '../api/securities'
 import type { Security } from '../api/types'
 import { MUTED_TEXT, TEXT_INPUT } from '../lib/styles'
-import Alert from './Alert'
+import Alert from './ui/Alert'
 import ReviewDialog from './ReviewDialog'
 
 interface Props {

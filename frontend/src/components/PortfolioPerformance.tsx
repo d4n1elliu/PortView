@@ -14,15 +14,15 @@ import { formatCurrency, formatDate, formatSignedPercent, formatPoints } from '.
 import { PERIOD_LABELS, excessReturn, returnSeries } from '../lib/performance'
 import { profitColour } from '../lib/profit'
 import { FOCUS_OUTLINE, MUTED_TEXT } from '../lib/styles'
-import Alert from './Alert'
-import Card from './Card'
-import LoadState from './LoadState'
+import Alert from './ui/Alert'
+import Card from './ui/Card'
+import LoadState from './ui/LoadState'
 import PeriodPicker from './PeriodPicker'
 import PortfolioRisk from './PortfolioRisk'
 import ReturnContributions from './ReturnContributions'
 import type { Grouping } from './ReturnContributions'
-import TimeSeriesChart from './TimeSeriesChart'
-import type { TimeSeriesLine } from './TimeSeriesChart'
+import TimeSeriesChart from './ui/TimeSeriesChart'
+import type { TimeSeriesLine } from './ui/TimeSeriesChart'
 
 const views = ['Returns', 'Risk & drawdown', 'Contributions'] as const
 const labels = { price: 'Price return', total: 'Total return' }

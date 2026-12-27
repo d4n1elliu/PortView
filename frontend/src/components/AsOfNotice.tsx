@@ -1,6 +1,6 @@
 import { formatDate } from '../lib/format'
-import Alert from './Alert'
-import Button from './Button'
+import Alert from './ui/Alert'
+import Button from './ui/Button'
 
 interface AsOfNoticeProps {
   asOf: string

@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
 
 import type { User } from '../api/types'
+import Button from '../components/ui/Button'
 import { useAuth } from '../lib/auth'
 import { ROLE_LABELS } from '../lib/roles'
 import { NAME_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
-import Button from './Button'
 
 function AccountStatus({ user }: { user: User }) {
   const { signOut } = useAuth()

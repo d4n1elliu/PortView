@@ -3,10 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { ROUTES, pagesFor, researchDocumentPath, returnPage, securityPath } from './routes'
 
 describe('returnPage', () => {
+  it('keeps the health settings link through sign-in and drops unknown fragments', () => {
+    expect(returnPage({ from: ROUTES.account, hash: '#health-alerts' })?.path).toBe(
+      '/account#health-alerts',
+    )
+    expect(returnPage({ from: ROUTES.account, hash: '#other' })?.path).toBe('/account')
+  })
+
   it('accepts a page of this app', () => {
     expect(returnPage({ from: ROUTES.account })?.label).toBe('Account')
     expect(returnPage({ from: ROUTES.catalogue })?.label).toBe('Security catalogue')
     expect(returnPage({ from: ROUTES.statement })?.label).toBe('Portfolio statement')
+    expect(returnPage({ from: ROUTES.healthAlerts })?.label).toBe('Portfolio health alerts')
     expect(returnPage({ from: ROUTES.priceAlerts })?.label).toBe('Price alerts')
     expect(returnPage({ from: ROUTES.holdings })?.label).toBe('Holdings')
   })

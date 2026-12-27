@@ -576,6 +576,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portfolio/health/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["read_health_alerts_portfolio_health_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolio/health/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["read_health_preferences_portfolio_health_preferences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["change_health_preferences_portfolio_health_preferences_patch"];
+        trace?: never;
+    };
     "/portfolio/history": {
         parameters: {
             query?: never;
@@ -1340,6 +1372,13 @@ export interface components {
             next_attempt_at: string;
         };
         DeliveryStatus: "sent" | "retrying" | "failed" | "cancelled" | "expired" | "empty" | "invalid";
+        DrawdownAlert: {
+            as_of: string;
+            decline_pct: string;
+            kind: "drawdown";
+            limit_pct: string;
+            peak_date: string;
+        };
         DrawdownPoint: {
             as_of: string;
             benchmark: string | null;
@@ -1391,6 +1430,42 @@ export interface components {
         };
         HTTPValidationError: {
             detail?: components["schemas"]["ValidationError"][];
+        };
+        HealthAlertPage: {
+            active: number;
+            available: boolean;
+            checked_on: string | null;
+            items: components["schemas"]["HealthAlertRead"][];
+            limit: number;
+            offset: number;
+            total: number;
+        };
+        HealthAlertRead: {
+            awaiting_data: boolean;
+            details: components["schemas"]["PriceAlert"] | components["schemas"]["ShortfallAlert"] | components["schemas"]["OversoldAlert"] | components["schemas"]["DriftAlert"] | components["schemas"]["ConcentrationAlert"] | components["schemas"]["DrawdownAlert"];
+            email_status: "off" | "pending" | "sent" | "failed" | "cancelled";
+            id: number;
+            last_seen_on: string;
+            opened_on: string;
+            resolved_on: string | null;
+        };
+        HealthOverview: {
+            alerts: (components["schemas"]["PriceAlert"] | components["schemas"]["ShortfallAlert"] | components["schemas"]["OversoldAlert"] | components["schemas"]["DriftAlert"] | components["schemas"]["ConcentrationAlert"])[];
+            as_of: string;
+            drawdown: components["schemas"]["CurrentDrawdown"] | null;
+            has_activity: boolean;
+            preferences: components["schemas"]["HealthPreferences"];
+            unavailable: string[];
+        };
+        HealthPreferenceChange: {
+            drawdown_limit_pct?: number | string | null;
+            email_kinds?: ("missing_price" | "stale_price" | "cash_shortfall" | "oversold" | "drift" | "concentration" | "drawdown")[] | null;
+        };
+        HealthPreferences: {
+            can_manage: boolean;
+            drawdown_limit_pct: string;
+            email_available: boolean;
+            email_kinds: ("missing_price" | "stale_price" | "cash_shortfall" | "oversold" | "drift" | "concentration" | "drawdown")[];
         };
         HoldingContribution: {
             cash_income: string | null;
@@ -1603,13 +1678,6 @@ export interface components {
             drift_limit_pp: string;
             revision: number;
             targets: components["schemas"]["Target-Output"][];
-        };
-        PortfolioHealth: {
-            alerts?: (components["schemas"]["PriceAlert"] | components["schemas"]["ShortfallAlert"] | components["schemas"]["OversoldAlert"] | components["schemas"]["DriftAlert"] | components["schemas"]["ConcentrationAlert"])[];
-            as_of: string;
-            drawdown?: components["schemas"]["CurrentDrawdown"] | null;
-            has_activity: boolean;
-            unavailable?: string[];
         };
         PortfolioHistoryPoint: {
             cost_basis: string;
@@ -3323,7 +3391,102 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PortfolioHealth"];
+                    "application/json": components["schemas"]["HealthOverview"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_health_alerts_portfolio_health_alerts_get: {
+        parameters: {
+            query?: {
+                status?: ("active" | "resolved") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthAlertPage"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_health_preferences_portfolio_health_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthPreferences"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_health_preferences_portfolio_health_preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthPreferenceChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthPreferences"];
                 };
             };
             422: {

@@ -8,6 +8,7 @@ export const ROUTES = {
   cash: '/cash',
   dashboard: '/dashboard',
   forgotPassword: '/forgot-password',
+  healthAlerts: '/portfolio/alerts',
   holdings: '/holdings',
   income: '/income',
   login: '/login',
@@ -46,6 +47,7 @@ export function pagesFor(user: { ai_enabled: boolean }): Page[] {
 }
 
 export const HOME = ROUTES.dashboard
+export const HEALTH_SETTINGS = ROUTES.account + '#health-alerts'
 
 export function reportPath(frequency: ReportFrequency, on?: string) {
   const params = new URLSearchParams({ frequency })
@@ -65,11 +67,12 @@ export function researchDocumentPath(id: number, chunkPosition?: number): string
 export interface LoginState {
   from: string
   search?: string
+  hash?: string
 }
 
 /** Restrict sign-in redirects to known pages. */
 export function returnPage(state: unknown): Page | undefined {
-  const { from, search } = (state as Partial<LoginState> | null) ?? {}
+  const { from, search, hash } = (state as Partial<LoginState> | null) ?? {}
   if (from === ROUTES.reports) {
     const params = new URLSearchParams(typeof search === 'string' ? search : '')
     const on = params.get('on') ?? ''
@@ -80,9 +83,12 @@ export function returnPage(state: unknown): Page | undefined {
         : reportPath(frequency, /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : undefined)
     return { path, label: 'Portfolio reports' }
   }
-  if (from === ROUTES.account) return { path: ROUTES.account, label: 'Account' }
+  if (from === ROUTES.account)
+    return { path: hash === '#health-alerts' ? HEALTH_SETTINGS : ROUTES.account, label: 'Account' }
   if (from === ROUTES.catalogue) return { path: ROUTES.catalogue, label: 'Security catalogue' }
   if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
+  if (from === ROUTES.healthAlerts)
+    return { path: ROUTES.healthAlerts, label: 'Portfolio health alerts' }
   if (from === ROUTES.priceAlerts) return { path: ROUTES.priceAlerts, label: 'Price alerts' }
   return PAGES.find((page) => page.path === from)
 }

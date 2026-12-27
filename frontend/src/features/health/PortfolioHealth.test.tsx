@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import type { HealthReport } from '../api/health'
 import PortfolioHealth from './PortfolioHealth'
+import type { HealthReport } from './api'
 
 afterEach(() => {
   cleanup()
@@ -16,6 +16,12 @@ afterEach(() => {
 const base: HealthReport = {
   as_of: '2026-03-03',
   has_activity: true,
+  preferences: {
+    can_manage: true,
+    email_available: true,
+    email_kinds: ['stale_price'],
+    drawdown_limit_pct: '10.00',
+  },
   alerts: [],
   unavailable: [],
   drawdown: { as_of: '2026-03-02', peak_date: '2026-02-26', decline_pct: '0' },
@@ -119,39 +125,76 @@ it('keeps an empty portfolio distinct from a successful health check', async () 
   expect(screen.queryByText('No alerts')).toBeNull()
 })
 
-it('validates the local limit and triggers at equality without sending preferences', async () => {
+it('uses the account limit at equality and persists only the changed limit', async () => {
+  localStorage.setItem('portview.drawdownLimitPct', '23')
   const report = { ...base, drawdown: { ...base.drawdown!, decline_pct: '10.000000' } }
   const { fetch, unmount } = setup(report)
   await click('View alerts')
+  expect(href('Health alert history')).toBe('/portfolio/alerts')
   expect(href('View drawdown')).toBe('/dashboard#drawdown')
+  expect(href('Manage health alert emails')).toBe('/account#health-alerts')
   const limit = screen.getByLabelText('Drawdown limit (%)')
   for (const value of ['', '0', '-1', '100.01', '10.001']) {
     fireEvent.change(limit, { target: { value } })
     expect(screen.getByRole('button', { name: 'Apply' })).toHaveProperty('disabled', true)
   }
   fireEvent.change(limit, { target: { value: '10.01' } })
+  const preferences = { ...base.preferences, drawdown_limit_pct: '10.01' }
+  fetch.mockResolvedValueOnce(Response.json(preferences))
   await click('Apply')
-  expect(screen.getByText('No alerts')).toBeTruthy()
-  expect(fetch).toHaveBeenCalledOnce()
-  expect(localStorage.length).toBe(1)
+  expect(await screen.findByText('No alerts')).toBeTruthy()
+  expect(fetch).toHaveBeenLastCalledWith(
+    expect.stringMatching(/\/portfolio\/health\/preferences$/),
+    expect.objectContaining({
+      method: 'PATCH',
+      body: JSON.stringify({ drawdown_limit_pct: '10.01' }),
+    }),
+  )
+  expect(localStorage.getItem('portview.drawdownLimitPct')).toBe('23')
   unmount()
-  setup(report)
+  setup({ ...report, preferences })
   await click('View checks')
   expect(screen.getByLabelText('Drawdown limit (%)')).toHaveProperty('value', '10.01')
   expect(screen.queryByText('View drawdown')).toBeNull()
 })
 
-it('keeps the threshold usable when the browser blocks storage', async () => {
-  const blocked = () => {
-    throw new Error('Storage disabled')
-  }
-  vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked })
-  setup({ ...base, drawdown: { ...base.drawdown!, decline_pct: '6.000000' } })
+it('keeps the previous limit on a failed save and reloads changes made elsewhere', async () => {
+  const report = { ...base, drawdown: { ...base.drawdown!, decline_pct: '6.000000' } }
+  const { fetch } = setup(report)
+  await click('View checks')
+  fireEvent.change(screen.getByLabelText('Drawdown limit (%)'), { target: { value: '6' } })
+  fetch.mockRejectedValueOnce(new Error())
+  await click('Apply')
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Could not reach/)
+  expect(screen.getByText('No alerts')).toBeTruthy()
+  fetch.mockResolvedValueOnce(Response.json({ ...base.preferences, drawdown_limit_pct: '6.00' }))
+  await click('Apply')
+  await screen.findByText('1 alert')
+  fetch.mockResolvedValueOnce(Response.json(report))
+  await click('Refresh dashboard')
+  await screen.findByText('No alerts')
+  expect(screen.getByLabelText('Drawdown limit (%)')).toHaveProperty('value', '10')
+})
+
+it('keeps shared account changes temporary and hides personal controls', async () => {
+  const { fetch } = setup({
+    ...base,
+    preferences: {
+      ...base.preferences,
+      can_manage: false,
+      email_available: false,
+      email_kinds: [],
+    },
+    drawdown: { ...base.drawdown!, decline_pct: '6.000000' },
+  })
   await click('View checks')
   fireEvent.change(screen.getByLabelText('Drawdown limit (%)'), { target: { value: '6' } })
   await click('Apply')
-  expect(screen.getByText('1 alert')).toBeTruthy()
-  expect(screen.getByText(/Storage unavailable/)).toBeTruthy()
+  expect(await screen.findByText('1 alert')).toBeTruthy()
+  expect(screen.getByText(/until you leave/)).toBeTruthy()
+  expect(screen.queryByText('Health alert history')).toBeNull()
+  expect(screen.queryByText('Manage health alert emails')).toBeNull()
+  expect(fetch).toHaveBeenCalledOnce()
 })
 
 it('offers a retry instead of claiming there are no alerts after a network error', async () => {

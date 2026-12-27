@@ -36,6 +36,7 @@ jobs:
       - name: Fetch and store the latest closing prices
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PASSWORD_LOCKED_EMAILS: ${{ secrets.PASSWORD_LOCKED_EMAILS }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: python -m jobs.refresh_prices
 

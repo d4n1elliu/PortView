@@ -95,14 +95,14 @@ def adjusted_closes(db: Session, currency: str | None, today: date) -> dict[date
     )
 
 
-def list_total_return(db: Session) -> TotalReturn:
-    today = market_today()
+def list_total_return(db: Session, *, as_of: date | None = None) -> TotalReturn:
+    today = as_of or market_today()
     trades = list_trades_oldest_first(db, up_to=today)
     currencies = {trade.security.currency for trade in trades}
     if len(currencies) > 1:
         raise InvalidEntry("Total return requires a single portfolio currency.")
     currency = next(iter(currencies), None)
-    prices = list_prices_of_traded_securities(db)
+    prices = list_prices_of_traded_securities(db, up_to=today)
     points = build_portfolio_history(trades, prices, active_splits(db))
     income = match_income(db, today, prices, points)
     adjusted = adjusted_closes(db, currency, today)

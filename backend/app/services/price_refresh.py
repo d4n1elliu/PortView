@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.config import BENCHMARK_TICKER, PRICE_LOOKBACK_DAYS, PRICE_REFRESH_OVERLAP_DAYS
 from app.domain.pricing import DailyClose, price_status
 from app.models import BenchmarkPrice, Price, Security
+from app.modules.health_alerts.service import record_health_alerts
 from app.modules.watchlist.alerts import record_price_alerts
 from app.observability import log_event
 from app.services.price_provider import PriceProvider, ProviderError
@@ -62,6 +63,13 @@ def refresh_prices(db: Session, provider: PriceProvider, today: date) -> Refresh
         db.rollback()
         result.alerts_failed = True
         log_event("price_alerts_failed", level=logging.ERROR, error=error, job="price_refresh")
+    try:
+        record_health_alerts(db, today)
+        db.commit()
+    except (SQLAlchemyError, ArithmeticError, ValueError) as error:
+        db.rollback()
+        result.alerts_failed = True
+        log_event("health_alerts_failed", level=logging.ERROR, error=error, job="price_refresh")
     return result
 
 

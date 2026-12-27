@@ -75,20 +75,16 @@ def _eligible(db: Session, alert: PriceAlert, user: User) -> bool:
     return close == alert.close
 
 
-def _idle_seconds(now: datetime) -> int:
-    # The weekday refresh starts at 08:23 UTC. Let Neon sleep between runs.
-    minutes = 5 if now.weekday() < 5 and 8 <= now.hour < 10 else 60
-    return (minutes - now.minute % minutes) * 60 - now.second
-
-
 def deliver_next(db: Session, settings: MailSettings, now: datetime) -> float:
     """Process one delivery and return the delay until the next check."""
     row = repository.lock_next_delivery(db)
     if row is None:
-        return _idle_seconds(now)
+        return mail.seconds_until_alert_check(now)
     delivery, alert, user, ticker = row
     if delivery.next_attempt_at > now:
-        return min(_idle_seconds(now), (delivery.next_attempt_at - now).total_seconds())
+        return min(
+            mail.seconds_until_alert_check(now), (delivery.next_attempt_at - now).total_seconds()
+        )
 
     if now - delivery.created_at >= mail.MAX_AGE or not _eligible(db, alert, user):
         delivery.status = "cancelled"

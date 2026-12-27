@@ -15,6 +15,8 @@ from app.config import AI_ENABLED, AI_TRACING, CORS_ORIGINS
 from app.database import get_db
 from app.error_reporting import error_reporting
 from app.modules.cash.router import router as cash_router
+from app.modules.health_alerts import delivery as health_alert_mail
+from app.modules.health_alerts.router import router as health_alerts_router
 from app.modules.income.router import router as income_router
 from app.modules.passkeys.router import router as passkeys_router
 from app.modules.security_activity.router import router as activity_router
@@ -58,6 +60,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             asyncio.create_task(mail.run_sender(job, deliver, settings, stop))
             for job, deliver, settings in (
                 ("price_alert", price_alert_mail.deliver_next, config.price_alert_mail()),
+                ("health_alert", health_alert_mail.deliver_next, config.health_alert_mail()),
                 ("portfolio_report", report_schedule.deliver_next, config.portfolio_report_mail()),
             )
             if settings is not None
@@ -106,6 +109,7 @@ for router in (
     ai.router,
     allocation.router,
     cash_router,
+    health_alerts_router,
     corporate_actions.router,
     holdings.router,
     income_router,

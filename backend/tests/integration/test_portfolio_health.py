@@ -50,6 +50,12 @@ def test_private_read_access_and_no_activity(db, save, client_with_session):
         "alerts": [],
         "unavailable": [],
         "drawdown": None,
+        "preferences": {
+            "can_manage": False,
+            "email_available": False,
+            "drawdown_limit_pct": "10.00",
+            "email_kinds": [],
+        },
     }
     save(deposit())
     report = health(client)

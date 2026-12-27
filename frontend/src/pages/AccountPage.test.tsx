@@ -22,6 +22,9 @@ function show(
     Response.json(defaults),
 ) {
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+    if (url.endsWith('/portfolio/health/preferences')) {
+      return Promise.resolve(Response.json({ can_manage: false }))
+    }
     if (url.includes('/auth/security-activity?')) {
       return Promise.resolve(Response.json({ available: true, items: [], total: 0 }))
     }

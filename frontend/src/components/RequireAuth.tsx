@@ -10,7 +10,7 @@ import LoadError from './ui/LoadError'
 
 function RequireAuth() {
   const { state } = useAuth()
-  const { pathname, search } = useLocation()
+  const { pathname, search, hash } = useLocation()
 
   if (state.status === 'signedIn') {
     return (
@@ -43,6 +43,7 @@ function RequireAuth() {
     ? undefined
     : {
         from: pathname,
+        hash: pathname === ROUTES.account && hash === '#health-alerts' ? hash : undefined,
         search: pathname === ROUTES.reports ? search : undefined,
       }
   return <Navigate to={ROUTES.login} replace state={returnTo} />

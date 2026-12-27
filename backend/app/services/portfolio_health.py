@@ -1,3 +1,6 @@
+from dataclasses import dataclass, field
+from datetime import date
+
 from sqlalchemy.orm import Session
 
 from app.schemas.portfolio_health import (
@@ -16,8 +19,15 @@ from app.services.allocation import (
     saved_allocation_rows,
 )
 from app.services.ledger_errors import InvalidEntry
-from app.services.portfolio_risk import list_risk
+from app.services.portfolio_risk import total_return_risk
 from app.services.rebalancing import HUNDRED
+
+
+@dataclass
+class HealthAssessment:
+    report: PortfolioHealth
+    unavailable_allocations: set[str] = field(default_factory=set)
+    awaiting_drawdown: bool = False
 
 
 def _check_drawdown(db: Session, data: AllocationData, report: PortfolioHealth):
@@ -34,7 +44,7 @@ def _check_drawdown(db: Session, data: AllocationData, report: PortfolioHealth):
         report.unavailable.append("Drawdown checks start with an open position.")
         return
     try:
-        risk = list_risk(db, "total", "inception")
+        risk = total_return_risk(db, "inception", as_of=data.today)
     except InvalidEntry as error:
         report.unavailable.append(str(error))
         return
@@ -51,11 +61,12 @@ def _check_drawdown(db: Session, data: AllocationData, report: PortfolioHealth):
     )
 
 
-def portfolio_health(db: Session) -> PortfolioHealth:
-    data = allocation_data(db)
+def portfolio_health(db: Session, *, as_of: date | None = None) -> HealthAssessment:
+    data = allocation_data(db, as_of=as_of)
     report = PortfolioHealth(as_of=data.today, has_activity=bool(data.balances))
+    assessment = HealthAssessment(report)
     if not report.has_activity:
-        return report
+        return assessment
 
     for h in data.holdings:
         if h.position.oversold_quantity:
@@ -88,11 +99,13 @@ def portfolio_health(db: Session) -> PortfolioHealth:
             )
 
         if bad_prices or total is None:
+            assessment.unavailable_allocations.add(currency)
             report.unavailable.append(
                 f"{currency} allocation needs current prices and complete cash and trade history."
             )
             continue
         if not total:
+            assessment.unavailable_allocations.add(currency)
             report.unavailable.append(f"{currency} allocation needs a positive portfolio value.")
             continue
         for row in rows:
@@ -117,4 +130,7 @@ def portfolio_health(db: Session) -> PortfolioHealth:
                 )
 
     _check_drawdown(db, data, report)
-    return report
+    assessment.awaiting_drawdown = report.drawdown is None and any(
+        h.position.is_open for h in data.holdings
+    )
+    return assessment

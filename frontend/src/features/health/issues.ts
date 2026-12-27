@@ -1,7 +1,8 @@
-import type { HealthAlert, HealthReport } from '../api/health'
-import { ROUTES, securityPath } from '../routes'
-import { formatDate, formatQuantity } from './format'
+import { formatDate, formatQuantity } from '../../lib/format'
+import { ROUTES, securityPath } from '../../routes'
+import type { HistoryAlert, HealthReport } from './api'
 
+export const healthTones = { Critical: 'negative', Warning: 'warning', Review: 'neutral' } as const
 export const severities = ['Critical', 'Warning', 'Review'] as const
 export type Severity = (typeof severities)[number]
 
@@ -13,7 +14,23 @@ interface Issue {
   path: string
 }
 
-function describe(alert: HealthAlert): Issue {
+export function describeHealthAlert(alert: HistoryAlert['details']): Issue {
+  if (alert.kind === 'drawdown') {
+    return {
+      severity: 'Warning',
+      title: 'Drawdown reached the ' + formatQuantity(alert.limit_pct) + '% limit',
+      detail:
+        'On ' +
+        formatDate(alert.as_of) +
+        ', total return was ' +
+        formatQuantity(Number(alert.decline_pct).toFixed(2)) +
+        '% below its ' +
+        formatDate(alert.peak_date) +
+        ' peak.',
+      action: 'View drawdown',
+      path: ROUTES.dashboard + '#drawdown',
+    }
+  }
   const { currency } = alert
   const allocation = ROUTES.allocation + '?currency=' + currency
   switch (alert.kind) {
@@ -21,7 +38,7 @@ function describe(alert: HealthAlert): Issue {
       return {
         severity: 'Critical',
         title: alert.ticker + ' · Missing price',
-        detail: 'The open position has no closing price for its ' + currency + ' valuation.',
+        detail: 'No closing price was available for the ' + currency + ' valuation.',
         action: 'Check prices',
         path: securityPath(alert.ticker),
       }
@@ -32,7 +49,7 @@ function describe(alert: HealthAlert): Issue {
         detail:
           'The last close' +
           (alert.price_date ? ' on ' + formatDate(alert.price_date) : '') +
-          ' is more than three weekdays old.',
+          ' was more than three weekdays old at this check.',
         action: 'Check prices',
         path: securityPath(alert.ticker),
       }
@@ -92,22 +109,9 @@ function describe(alert: HealthAlert): Issue {
 }
 
 export function healthIssues({ alerts, drawdown }: HealthReport, limit: number) {
-  const issues = alerts.map(describe)
+  const issues = alerts.map(describeHealthAlert)
   if (drawdown && Number(drawdown.decline_pct) >= limit) {
-    issues.push({
-      severity: 'Warning',
-      title: 'Drawdown reached the ' + formatQuantity(limit) + '% limit',
-      detail:
-        'On ' +
-        formatDate(drawdown.as_of) +
-        ', total return was ' +
-        formatQuantity(Number(drawdown.decline_pct).toFixed(2)) +
-        '% below its ' +
-        formatDate(drawdown.peak_date) +
-        ' peak.',
-      action: 'View drawdown',
-      path: ROUTES.dashboard + '#drawdown',
-    })
+    issues.push(describeHealthAlert({ ...drawdown, kind: 'drawdown', limit_pct: String(limit) }))
   }
   return issues.sort((a, b) => severities.indexOf(a.severity) - severities.indexOf(b.severity))
 }

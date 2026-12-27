@@ -65,7 +65,9 @@ def login(
         # Keep unknown and incorrect credentials indistinguishable.
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password.")
 
-    session = user_sessions_service.start_session(db, user, now)
+    session = user_sessions_service.start_session(
+        db, user, now, user_agent=request.headers.get("user-agent", "")
+    )
     response.set_cookie(
         SESSION_COOKIE,
         create_token(session.id, now),

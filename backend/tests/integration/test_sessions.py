@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 
 from app.models import Role, UserSession
 from app.routes.dependencies import SESSION_COOKIE
-from app.services.tokens import create_token
+from app.services.tokens import create_token, read_token
 from app.services.user_sessions import start_session
 from factories import USER_PASSWORD, make_user, sign_in
 
@@ -33,6 +33,22 @@ def is_signed_in(client) -> bool:
 
 def log_in(client, password: str):
     return client.post("/auth/login", json={"email": "analyst@example.com", "password": password})
+
+
+def test_sign_ins_keep_separate_references_and_coarse_browser_labels(db, user, client_with_session):
+    client = client_with_session(db)
+    client.headers["user-agent"] = "(Macintosh; private detail) Version/18.0 Safari/605"
+    references = set()
+    for _ in range(2):
+        assert log_in(client, USER_PASSWORD).status_code == 200
+        session_id = read_token(client.cookies[SESSION_COOKIE])
+        session = db.get(UserSession, session_id)
+        assert session.client_label == "Safari on macOS"
+        assert session.reference is not None
+        assert str(session.reference) != session_id
+        assert session_id not in repr(session)
+        references.add(session.reference)
+    assert len(references) == 2
 
 
 def test_a_copied_cookie_stops_working_after_sign_out(signed_in):

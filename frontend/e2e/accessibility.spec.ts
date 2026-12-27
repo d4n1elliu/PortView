@@ -1,4 +1,5 @@
-import type { Locator } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 
 test.use({ viewport: { width: 320, height: 740 }, reducedMotion: 'reduce' })
@@ -7,7 +8,15 @@ async function expectNoHorizontalOverflow(container: Locator) {
   await expect.poll(() => container.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)
 }
 
-test('wide positions scroll by keyboard and drop the extra tab stop when they fit', async ({
+async function checkAccessibility(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  const issues = violations.flatMap(({ id, nodes }) =>
+    nodes.map(({ target, failureSummary }) => ({ id, target, failureSummary })),
+  )
+  expect(issues).toEqual([])
+}
+
+test('wide positions scroll and sort by keyboard without moving the page sideways', async ({
   page,
   signIn,
 }) => {
@@ -31,10 +40,22 @@ test('wide positions scroll by keyboard and drop the extra tab stop when they fi
     'aria-sort',
     'ascending',
   )
+  await expectNoHorizontalOverflow(page.locator('html'))
+  await checkAccessibility(page)
+})
+
+test('the catalogue drops its extra tab stop when all columns fit', async ({ page, signIn }) => {
+  await page.goto('/securities')
+  await signIn()
+  const name = 'Securities in the catalogue'
+  const table = page.getByRole('table', { name })
+  const region = page.getByRole('region', { name })
+  await expect(region).toHaveAttribute('tabindex', '0')
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(region).toHaveCount(0)
   await expect(table).toBeVisible()
   await expect(table.locator('..')).not.toHaveAttribute('tabindex')
+  await checkAccessibility(page)
 })
 
 test('expanding valuations makes a wide table reachable without a mouse', async ({
@@ -53,6 +74,7 @@ test('expanding valuations makes a wide table reachable without a mouse', async 
   await expect(region).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await expect.poll(() => region.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0)
+  await checkAccessibility(page)
 })
 
 test('sector figures are available without a pointer or a chart download', async ({
@@ -84,6 +106,7 @@ test.describe('touch controls on a short screen', () => {
     await expect(show).toHaveCSS('height', '44px')
     await expect(page.getByLabel('Email')).toHaveCSS('font-size', '16px')
     await expectNoHorizontalOverflow(page.locator('html'))
+    await checkAccessibility(page)
     await signIn()
     const record = page.getByRole('button', { name: 'Record transfer' })
     await record.tap()
@@ -93,9 +116,32 @@ test.describe('touch controls on a short screen', () => {
     await reference.tap()
     await expect(reference).toBeFocused()
     await expect(reference).toBeInViewport({ ratio: 1 })
+    await checkAccessibility(page)
     await dialog.getByRole('button', { name: 'Cancel' }).tap()
     await expect(dialog).toHaveCount(0)
     await expect(record).toBeFocused()
     await expectNoHorizontalOverflow(page.locator('html'))
   })
+})
+
+test('the open menu and trade filters fit mobile, tablet and desktop layouts', async ({
+  page,
+  signIn,
+}) => {
+  await page.goto('/trades')
+  await signIn()
+  await expect(page.getByRole('table', { name: 'Trade records' })).toBeVisible()
+  const menu = page.getByRole('button', { name: 'Menu' })
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  for (const width of [320, 768, 1280]) {
+    await page.setViewportSize({ width, height: 740 })
+    if (width < 1280) await menu.click()
+    await expect(nav.getByRole('link', { name: 'Trades' })).toBeVisible()
+    await expectNoHorizontalOverflow(page.locator('html'))
+    await checkAccessibility(page)
+    if (width < 1280) {
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeFocused()
+    }
+  }
 })

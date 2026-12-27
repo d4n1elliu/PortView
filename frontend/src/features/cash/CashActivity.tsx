@@ -27,7 +27,10 @@ export default function CashActivity({ entries, onVoid }: Props) {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <div>
                     {entry.reference && <p>{entry.reference}</p>}
-                    <p className="text-xs text-slate-500">{entry.recorded_by}</p>
+                    <p className="text-xs text-slate-500">
+                      {entry.recorded_by}
+                      {entry.import_batch_id && ' · Import #' + entry.import_batch_id}
+                    </p>
                   </div>
                   {onVoid && (
                     <button

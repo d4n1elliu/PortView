@@ -15,7 +15,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Personal dashboard.** Choose which charts to see, change their order and pin up to four saved views for quick access on any device.
 - **Security catalogue.** Search securities, check price coverage and review archived tickers. Operations can add ASX securities, edit their details and archive or restore unused entries.
 - **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
-- **Cash.** Track deposits, withdrawals and the effect of trades and income. Review running balances by currency and date, including after the last sale.
+- **Cash.** Record transfers or import a CSV. Review duplicates and projected cash balances by currency before confirming. Trace individual entries and roll back a file from import history.
 - **Money-weighted returns.** See how the timing and size of transfers affect your return and compare it with the time-weighted return including cash.
 - **Income.** Record dividends and distributions, compare monthly income with the previous year and see each holding's yield on cost. Explore income by holding, sector and currency.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
@@ -104,6 +104,20 @@ flowchart LR
 **Yield on cost.** For each holding that paid income in the selected period, PortView divides net receipts over the 12 months ending on the report date by the remaining purchase cost, including buy fees. For example, $45 received on a holding that cost $1,000 gives 4.50%. Splits preserve cost. Whole-position payments can arrive after a sale, so PortView keeps them in income but withholds the yield for closed positions, incomplete trade histories and holdings bought or sold during those 12 months. Only recorded, active payments count. Missing receipts can understate the result.
 
 **Cash balances.** On **Cash**, Operations can select **Record transfer** to enter a deposit or withdrawal from a statement. Start with the actual opening deposit on or before the first purchase and enter subsequent transfers in date order. PortView starts from zero in each currency and never infers funding from imported trades. Choose AUD or a currency used by the portfolio. Provide distinct references for separate transfers with identical dates, amounts and directions. All signed-in users can read references, so omit sensitive details.
+
+**Cash imports.** In **Cash → Import CSV**, Operations can download the [CSV template](frontend/public/cash-transfers-template.csv). Include only external deposits and withdrawals. Trades, fees and income already appear in cash activity.
+
+```csv
+effective_date,kind,currency,amount,reference
+2026-01-02,deposit,AUD,1250.00,Opening deposit
+2026-01-20,withdrawal,AUD,75.35,Transfer 42
+```
+
+Use UTF-8, dates through today, a currency listed in the dialog and positive amounts with up to two decimal places. The optional `reference` accepts up to 100 characters. The default limits are 1 MiB and 5,000 data rows.
+
+Select **Preview transfers** to see each currency's starting and projected balance. PortView skips rows that match an active transfer or an earlier row on date, type, currency, amount and trimmed, case-sensitive reference. **Show duplicates only** filters the review list. **Confirm import** saves all new rows together. Fix any errors first. A change to the file or relevant cash history requires a fresh preview.
+
+In **Cash → Import history**, select a filename to review its saved rows. Operations can enter a reason and choose **Confirm rollback** to void all remaining active transfers together. PortView checks for later shortfalls, keeps the audit history and releases the file for reimport only after rollback. Renaming the file alone does not bypass the duplicate check.
 
 **Running balances.** Each day starts with deposits, followed by trades in execution order, net income on the payment date and withdrawals. Purchases include fees and sale proceeds are net of fees. Each trade’s cash movement rounds to cents once. Splits do not move cash. Choose **As of** for a read-only view through a past date. **Transfers only** hides trades and income from the list while keeping them in the balances. The assistant can read totals by currency and date without transfer references or operator names.
 
@@ -203,7 +217,7 @@ Charts appear when the underlying data is available. A drawdown link temporarily
 
 Choose **Open setup guide** on the dashboard. The guide opens the first unfinished step. It reads the shared portfolio and never adds, edits or imports records for you.
 
-1. **Opening cash** checks for deposits in each traded currency and flags earlier cash shortfalls. In **Cash**, compare transfers with your broker statement. Operations can use **Record transfer → Deposit** for a missing deposit.
+1. **Opening cash** checks for deposits in each traded currency and flags earlier cash shortfalls. In **Cash**, compare transfers with your broker statement. Operations can use **Record transfer → Deposit** for a missing deposit or **Import CSV** for several transfers.
 2. **Trade history** includes closed positions and flags sales that exceed the units held. Operations can use **Record trade** or **Preview trades** to check a CSV for duplicates before confirming the import.
 3. **Market prices** checks open positions for stale or missing closes. See **Holdings → Market data** for affected tickers and dates. The guide reads stored prices. **Refresh checks** does not request new prices from the provider.
 
@@ -222,7 +236,7 @@ Open **Dashboard → Portfolio health → Data quality**, choose **Review data q
 | Oversold | Review the highlighted sale and the units available at execution, including earlier purchases and splits. If several sales are affected, start with the first and recheck. |
 | Missing or stale price | Open the security's price history. A missing close prevents valuation. A close more than three weekdays old remains visible with its date. Operations can verify the ticker in the catalogue. |
 
-Historical cash is read-only. Choose **Show current cash** to return to the selected currency. Operations can use the existing transfer and trade forms for confirmed corrections. Use the actual dates and amounts on your statement. A shortfall alone cannot tell you which transaction is missing.
+Historical cash is read-only. Choose **Show current cash** to return to the selected currency. Use the actual dates and amounts on your statement. A shortfall alone cannot tell you which transaction is missing. After a cash import or rollback, PortView rechecks cash issues automatically. **Retry check** repeats only the check if it fails.
 
 Choose **Back to data quality** after reviewing a record, or **Recheck** on the page. Both read the latest saved data. The signed-in `GET /portfolio/data-quality` endpoint checks active records through the current market date and prices for open positions. It leaves the ledger and alert history unchanged and does not fetch new market prices. A clear report cannot rule out an omitted transaction or a gap in historical prices.
 
@@ -624,7 +638,7 @@ make test-e2e
 
 Playwright starts the production web and API images with a separate PostgreSQL database using `docker-compose.e2e.yml`. Keep `127.0.0.1:4173` free. The test API runs migrations, seeds a small portfolio and captures reset emails inside its container. It uses temporary credentials and needs no local environment files, running development servers or SMTP account. The stack is removed after the run.
 
-The suite covers sign-in and recovery, permissions, trade imports and rollback, cash transfers, charts, failed page downloads and mobile navigation. To run one file, use `npm --prefix frontend run test:e2e -- ledger.spec.ts`. For a failed test, open its trace from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
+The suite covers sign-in and recovery, permissions, trade and cash imports, duplicate detection, rollback, charts, failed page downloads and mobile navigation. To run one file, use `npm --prefix frontend run test:e2e -- cash-import.spec.ts`. When a failed test has a trace, open it from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
 
 Run `npm --prefix frontend run test:e2e -- passkeys.spec.ts` to test enrolment, sign-in, device changes and single-use recovery with Chromium's virtual authenticator on `localhost`. These tests disable traces and screenshots to keep recovery codes out of recordings.
 

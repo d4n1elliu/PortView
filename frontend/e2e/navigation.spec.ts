@@ -42,7 +42,7 @@ test('header controls follow the same visual and keyboard order on desktop and m
   await expect(signOut).toBeFocused()
 })
 
-test('keyboard users can skip navigation and return from a cash dialog', async ({
+test('keyboard users can skip navigation and return from cash dialogs', async ({
   page,
   signIn,
 }) => {
@@ -59,6 +59,17 @@ test('keyboard users can skip navigation and return from a cash dialog', async (
   await expect(skip).toBeInViewport()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Import history' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  const upload = page.getByRole('button', { name: 'Import CSV' })
+  await expect(upload).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('link', { name: 'Download CSV template' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Cash CSV file')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(upload).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(record).toBeFocused()
   await page.keyboard.press('Enter')

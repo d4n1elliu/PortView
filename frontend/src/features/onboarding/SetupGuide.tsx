@@ -78,7 +78,8 @@ function Checklist({
           <>
             Match deposits to your statement, starting on or before the first purchase. For a
             missing deposit, choose <strong>Record transfer</strong> and select{' '}
-            <strong>Deposit</strong>. Use the original date, currency and amount.
+            <strong>Deposit</strong>. For multiple transfers, choose <strong>Import CSV</strong>.
+            Use the original date, currency and amount.
           </>
         ) : (
           <>

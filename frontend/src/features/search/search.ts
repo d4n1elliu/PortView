@@ -79,6 +79,7 @@ const keywords: Record<string, string> = {
   [ROUTES.catalogue]: 'asx shares stocks etf',
   [ROUTES.allocation]: 'rebalance scenarios',
   [ROUTES.trades]: 'transactions splits csv',
+  [ROUTES.cash]: 'import csv transfers funding history',
   [ROUTES.notificationPreferences]: 'mute pause snooze alerts',
 }
 

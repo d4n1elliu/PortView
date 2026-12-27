@@ -15,6 +15,8 @@ const LABELS: Record<string, string> = {
   deposit: 'Recorded deposit',
   withdrawal: 'Recorded withdrawal',
   void_cash: 'Voided transfer',
+  import_cash: 'Imported cash transfers',
+  rollback_cash: 'Rolled back cash import',
   split: 'Recorded split',
   reverse_split: 'Reversed split',
   income: 'Recorded payment',

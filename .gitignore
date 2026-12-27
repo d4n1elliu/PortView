@@ -22,9 +22,10 @@ frontend/playwright-report/
 !.env.example
 !.env.prod.example
 
-# CSV files can be large or contain private data, so ignore them, except the sample data
+# Keep personal statements out of Git.
 *.csv
 !backend/sample_data/*.csv
+!frontend/public/cash-transfers-template.csv
 
 # Editors
 .vscode/

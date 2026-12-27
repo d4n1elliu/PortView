@@ -1,0 +1,125 @@
+import { useState } from 'react'
+
+import TickerLink from '../../components/TickerLink'
+import ViewSwitch from '../../components/ui/ViewSwitch'
+import { formatCurrency, formatPercent } from '../../lib/format'
+import { sumMoney } from '../../lib/holdings'
+import type { ValuedHolding } from '../../lib/valuation'
+
+const views = ['Assets', 'Positions'] as const
+const colours = ['text-blue-600', 'text-indigo-500', 'text-amber-500', 'text-slate-400']
+
+interface Slice {
+  name: string
+  amount: number
+  colour: string
+  ticker?: string
+}
+
+function positions(holdings: ValuedHolding[]): Slice[] {
+  const ranked = holdings.toSorted((a, b) => Number(b.market_value) - Number(a.market_value))
+  const limit = ranked.length > colours.length ? colours.length - 1 : ranked.length
+  const rows: Slice[] = ranked.slice(0, limit).map((holding, index) => ({
+    name: holding.ticker,
+    amount: Number(holding.market_value),
+    colour: colours[index],
+    ticker: holding.ticker,
+  }))
+  const other = ranked.slice(limit)
+  if (other.length) {
+    rows.push({
+      name: 'Other (' + other.length + ')',
+      amount: sumMoney(other.map((item) => item.market_value)),
+      colour: colours[limit],
+    })
+  }
+  return rows
+}
+
+interface Props {
+  holdings: ValuedHolding[]
+  currency: string
+  cash: number
+  total: number
+}
+
+export default function PortfolioMix({ holdings, currency, cash, total }: Props) {
+  const [view, setView] = useState<(typeof views)[number]>('Assets')
+  const invested = sumMoney(holdings.map((item) => item.market_value))
+  const rows: Slice[] =
+    view === 'Positions'
+      ? positions(holdings)
+      : [{ name: 'Holdings', amount: invested, colour: colours[0] }]
+  rows.push({ name: 'Cash', amount: cash, colour: 'text-teal-600' })
+
+  return (
+    <div className="flex min-w-0 flex-col justify-center gap-4 px-4 py-4 sm:px-7 sm:py-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold min-[23rem]:text-base">Portfolio mix</h2>
+        <ViewSwitch
+          label={currency + ' portfolio mix'}
+          options={views}
+          value={view}
+          onChange={setView}
+        />
+      </div>
+      <div className="flex items-center gap-4 sm:gap-8">
+        <div className="relative grid size-24 shrink-0 place-items-center sm:size-36">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 120"
+            className="absolute inset-0 size-full -rotate-90"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="13"
+          >
+            {rows.map((row, index) => {
+              const before = rows.slice(0, index).reduce((sum, item) => sum + item.amount, 0)
+              return (
+                <circle
+                  key={row.colour}
+                  className={row.colour}
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  pathLength="100"
+                  strokeDasharray={(100 * row.amount) / total + ' 100'}
+                  strokeDashoffset={(-100 * before) / total}
+                />
+              )
+            })}
+          </svg>
+          <div className="text-center">
+            <div className="text-base font-semibold tracking-tight sm:text-2xl">
+              {formatPercent(invested / total)}
+            </div>
+            <div className="text-xs text-slate-600">Invested</div>
+          </div>
+        </div>
+        <ul
+          className="min-w-0 flex-1 divide-y divide-slate-100 text-sm tabular-nums"
+          aria-label={currency + ' share of portfolio value'}
+        >
+          {rows.map((row) => (
+            <li
+              key={row.colour}
+              className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 py-2 wrap-anywhere sm:grid-cols-[auto_1fr_auto_4rem]"
+            >
+              <span
+                aria-hidden="true"
+                className={'size-2.5 rounded-full bg-current ' + row.colour}
+              />
+              <span className="font-medium [&_a]:underline [&_a]:underline-offset-2">
+                {row.ticker ? <TickerLink ticker={row.ticker} /> : row.name}
+              </span>{' '}
+              <span className="text-right font-semibold max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:text-left">
+                {formatCurrency(row.amount, currency)}
+              </span>{' '}
+              <span className="text-right text-slate-600">{formatPercent(row.amount / total)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}

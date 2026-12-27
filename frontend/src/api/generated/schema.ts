@@ -560,6 +560,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["read_preferences_notifications_preferences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["change_preferences_notifications_preferences_patch"];
+        trace?: never;
+    };
     "/notifications/read-all": {
         parameters: {
             query?: never;
@@ -1279,6 +1295,10 @@ export interface components {
             current_password: string;
             reference?: string | null;
         };
+        BellMute: {
+            category: "health" | "watchlist" | "reports";
+            muted_until: string | null;
+        };
         Body_import_trades_trades_import_post: {
             file: string;
             keep?: string;
@@ -1667,6 +1687,15 @@ export interface components {
             offset: number;
             total: number;
             unread: number;
+        };
+        NotificationPreferenceChange: {
+            changes: {
+                [key: string]: "resume" | "pause_1h" | "pause_8h" | "pause_24h" | "mute";
+            };
+        };
+        NotificationPreferences: {
+            can_manage: boolean;
+            muted: components["schemas"]["BellMute"][];
         };
         OtherSession: {
             client_label: string;
@@ -2181,6 +2210,8 @@ export interface components {
             reference: string;
         };
         UnreadCount: {
+            bell_unread: number;
+            muted_categories: ("health" | "watchlist" | "reports")[];
             unread: number;
         };
         UserRead: {
@@ -3466,6 +3497,7 @@ export interface operations {
             query?: {
                 category?: ("health" | "watchlist" | "reports" | "security") | null;
                 unread_only?: boolean;
+                bell_only?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -3483,6 +3515,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_preferences_notifications_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferences"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_preferences_notifications_preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferenceChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferences"];
                 };
             };
             422: {

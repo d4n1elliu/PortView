@@ -9,7 +9,24 @@ from app.modules.health_alerts.schemas import HealthDetails
 from app.schemas.common import Page
 from app.schemas.report import ReportFrequency
 
-Category = Literal["health", "watchlist", "reports", "security"]
+BellCategory = Literal["health", "watchlist", "reports"]
+Category = Literal[BellCategory, "security"]
+BellAction = Literal["resume", "pause_1h", "pause_8h", "pause_24h", "mute"]
+
+
+class BellMute(BaseModel):
+    category: BellCategory
+    muted_until: AwareDatetime | None
+
+
+class NotificationPreferences(BaseModel):
+    can_manage: bool
+    muted: list[BellMute]
+
+
+class NotificationPreferenceChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    changes: dict[BellCategory, BellAction] = Field(min_length=1)
 
 
 class HealthNotification(BaseModel):
@@ -63,6 +80,8 @@ class NotificationPage(Page[Notification]):
 
 class UnreadCount(BaseModel):
     unread: int
+    bell_unread: int
+    muted_categories: list[BellCategory]
 
 
 class ReadChange(BaseModel):

@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy import select, update
@@ -9,6 +10,7 @@ from app.models import (
     AuthMethod,
     DeliveryStatus,
     HealthAlertPreference,
+    NotificationMute,
     PortfolioAlert,
     PriceAlert,
     ReportDelivery,
@@ -19,6 +21,7 @@ from app.services import users
 from factories import make_security, make_user
 
 URL = "/notifications"
+PREFERENCES = URL + "/preferences"
 NOW = datetime.now(UTC) - timedelta(seconds=30)
 DAY = NOW.date()
 
@@ -66,7 +69,7 @@ def report(owner, frequency="weekly", **values):
         frequency=frequency,
         status=values.pop("status", DeliveryStatus.SENT),
         attempts=1,
-        updated_at=NOW - timedelta(minutes=1),
+        updated_at=values.pop("updated_at", NOW - timedelta(minutes=1)),
         **values,
     )
 
@@ -125,6 +128,8 @@ def test_notifications_require_a_session(db, client_with_session):
     client = client_with_session(db)
     assert client.get(URL).status_code == 401
     assert client.get(URL + "/unread").status_code == 401
+    assert client.get(PREFERENCES).status_code == 401
+    assert client.patch(PREFERENCES, json={"changes": {"watchlist": "mute"}}).status_code == 401
     assert client.patch(URL + "/health:1", json={"is_read": True}).status_code == 401
     assert client.post(URL + "/read-all", json={"through": NOW.isoformat()}).status_code == 401
 
@@ -248,6 +253,7 @@ def test_retention_and_security_filters_apply_to_reads_and_bulk_changes(db, save
 def test_private_health_and_security_data_stays_hidden_for_shared_accounts(
     db, client, owner, events, monkeypatch, demo
 ):
+    assert client.patch(PREFERENCES, json={"changes": {"reports": "mute"}}).status_code == 200
     if demo:
         owner.email = make_user().email
         db.commit()
@@ -255,6 +261,14 @@ def test_private_health_and_security_data_stays_hidden_for_shared_accounts(
         monkeypatch.setattr(users, "PASSWORD_LOCKED_EMAILS", [owner.email])
     result = inbox(client)
     assert result["total"] == count(client) == 2
+    assert client.get(PREFERENCES).json() == {"can_manage": False, "muted": []}
+    assert client.get(URL + "/unread").json() == {
+        "unread": 2,
+        "bell_unread": 2,
+        "muted_categories": [],
+    }
+    assert inbox(client, bell_only=True)["items"] == result["items"]
+    assert client.patch(PREFERENCES, json={"changes": {"reports": "resume"}}).status_code == 403
     assert {item["event"]["category"] for item in result["items"]} == {"reports", "watchlist"}
     for category, event in (("security", events[0]), ("health", events[3])):
         assert inbox(client, category=category)["items"] == []
@@ -305,3 +319,142 @@ def test_bad_input_cannot_modify_existing_items(client, events):
     ):
         assert client.post(URL + "/read-all", json=data).status_code == 422
     assert count(client) == 4
+
+
+def change_bell(client, **changes):
+    result = client.patch(PREFERENCES, json={"changes": changes})
+    assert result.status_code == 200
+    assert result.headers["cache-control"] == "no-store"
+    return result.json()
+
+
+def test_bell_mutes_filter_before_pagination_and_leave_inbox_and_delivery_untouched(
+    db, owner, client, events
+):
+    original = inbox(client)
+    preferences = client.get(PREFERENCES)
+    assert preferences.headers["cache-control"] == "no-store"
+    assert preferences.json() == {"can_manage": True, "muted": []}
+    assert db.scalar(select(NotificationMute.user_id)) is None
+    assert client.get(URL + "/unread").json() == {
+        "unread": 4,
+        "bell_unread": 4,
+        "muted_categories": [],
+    }
+    settings = change_bell(client, reports="mute", watchlist="mute")
+    assert settings == {
+        "can_manage": True,
+        "muted": [
+            {"category": "reports", "muted_until": None},
+            {"category": "watchlist", "muted_until": None},
+        ],
+    }
+    assert client.get(PREFERENCES).json() == settings
+    assert inbox(client, bell_only=True, limit=1, offset=1)["items"] == original["items"][3:]
+    assert inbox(client, bell_only=True, category="reports")["total"] == 0
+    change_bell(client, health="mute")
+    assert client.get(URL + "/unread").json() == {
+        "unread": 4,
+        "bell_unread": 1,
+        "muted_categories": ["health", "reports", "watchlist"],
+    }
+    preview = inbox(client, bell_only=True, unread_only=True)
+    assert preview["total"] == preview["unread"] == 1
+    assert preview["items"] == original["items"][:1]
+    assert inbox(client)["items"] == original["items"]
+    assert client.get("/watchlist/alerts").json()["unread"] == 1
+    db.expire_all()
+    assert db.get(HealthAlertPreference, owner.id).email_kinds == ["drawdown"]
+    assert events[1].status == "sent"
+    assert events[3].resolved_on is None
+    change(client, original["items"][0])
+    assert client.get(URL + "/unread").json()["bell_unread"] == 0
+    assert inbox(client, bell_only=True, unread_only=True)["items"] == []
+    assert inbox(client, unread_only=True)["total"] == 3
+    assert change_bell(client, health="resume", reports="resume", watchlist="resume")["muted"] == []
+    assert client.get(URL + "/unread").json()["bell_unread"] == 3
+
+
+@pytest.mark.parametrize("hours", [1, 8, 24])
+def test_pauses_expire_on_the_server_and_never_mark_new_items_read(hours, db, client, owner, save):
+    with patch("app.modules.notifications.service.datetime") as clock:
+        clock.now.return_value = NOW
+        expires = NOW + timedelta(hours=hours)
+        settings = change_bell(client, reports=f"pause_{hours}h")
+        (mute,) = settings["muted"]
+        assert datetime.fromisoformat(mute["muted_until"]) == expires
+        assert client.get(URL + "/unread").json()["muted_categories"] == ["reports"]
+        delivery = save(report(owner, updated_at=NOW + timedelta(minutes=1)))
+        clock.now.return_value = expires - timedelta(microseconds=1)
+        assert inbox(client, bell_only=True)["items"] == []
+        assert count(client) == 1
+        assert client.get(URL + "/unread").json()["bell_unread"] == 0
+        clock.now.return_value = expires
+        assert client.get(PREFERENCES).json()["muted"] == []
+        assert client.get(URL + "/unread").json() == {
+            "bell_unread": 1,
+            "unread": 1,
+            "muted_categories": [],
+        }
+        assert inbox(client, bell_only=True)["unread"] == 1
+        db.refresh(delivery)
+        assert not delivery.is_read
+
+
+def test_changes_are_scoped_to_the_signed_in_user_and_only_edit_requested_categories(
+    db, owner, client, client_with_session, events, save
+):
+    change_bell(client, reports="pause_8h", health="mute")
+    assert change_bell(client, reports="mute")["muted"] == [
+        {"category": "health", "muted_until": None},
+        {"category": "reports", "muted_until": None},
+    ]
+    other = make_user(user_id=2)
+    other.email = "other@example.org"
+    save(other)
+    save(report(other))
+    second = client_with_session(db, other)
+    assert second.get(URL + "/unread").json()["bell_unread"] == 1
+    assert second.get(PREFERENCES).json()["muted"] == []
+    change_bell(second, reports="mute")
+    assert second.get(URL + "/unread").json()["bell_unread"] == 0
+    original = client_with_session(db, owner)
+    change_bell(original, reports="resume")
+    assert original.get(URL + "/unread").json()["bell_unread"] == 3
+    assert client_with_session(db, other).get(PREFERENCES).json()["muted"] == [
+        {"category": "reports", "muted_until": None}
+    ]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"changes": {}},
+        {"changes": {"security": "mute", "watchlist": "mute"}},
+        {"changes": {"health": "pause_2h"}},
+        {"changes": {"watchlist": None}},
+        {"changes": {"reports": "mute"}, "user_id": 2},
+        {"changes": {"health": "mute"}, "muted_until": NOW.isoformat()},
+    ],
+)
+def test_invalid_bell_changes_are_rejected_atomically(client, payload):
+    assert client.patch(PREFERENCES, json=payload).status_code == 422
+    assert client.get(PREFERENCES).json()["muted"] == []
+
+
+def test_muted_items_still_support_individual_and_bulk_read_actions(client, events):
+    change_bell(client, watchlist="pause_1h", health="mute")
+    assert client.get(URL + "/unread").json()["bell_unread"] == 2
+    page = inbox(client, category="watchlist", unread_only=True)
+    (item,) = page["items"]
+    change(client, item)
+    assert client.get("/watchlist/alerts").json()["unread"] == 0
+    assert client.get(URL + "/unread").json()["bell_unread"] == 2
+    assert client.post(URL + "/read-all", json={"through": page["as_of"]}).status_code == 204
+    assert count(client) == 0
+    change(client, item, False)
+    assert client.get(URL + "/unread").json()["bell_unread"] == 0
+    change_bell(client, watchlist="resume")
+    assert inbox(client, bell_only=True, unread_only=True)["items"] == [item]
+    assert client.get(URL + "/unread").json()["bell_unread"] == 1

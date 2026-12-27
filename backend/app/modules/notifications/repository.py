@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, cast, func, literal, or_, select, union_all, update
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import DateTime, String, cast, delete, func, literal, or_, select, union_all, update
+from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -11,13 +11,45 @@ from app.models import (
     ActivityKind,
     AuthMethod,
     DeliveryStatus,
+    NotificationMute,
     PortfolioAlert,
     PriceAlert,
     ReportDelivery,
     Security,
     SecurityEvent,
 )
-from app.modules.notifications.schemas import Category
+from app.modules.notifications.schemas import BellCategory, Category
+
+
+def _active_mutes(user_id: int, now: datetime):
+    return select(NotificationMute.category, NotificationMute.muted_until).where(
+        NotificationMute.user_id == user_id,
+        or_(NotificationMute.muted_until.is_(None), NotificationMute.muted_until > now),
+    )
+
+
+def active_mutes(db: Session, user_id: int, now: datetime):
+    return (
+        db.execute(_active_mutes(user_id, now).order_by(NotificationMute.category)).mappings().all()
+    )
+
+
+def mute(db: Session, user_id: int, category: BellCategory, until: datetime | None) -> None:
+    change = insert(NotificationMute).values(user_id=user_id, category=category, muted_until=until)
+    db.execute(
+        change.on_conflict_do_update(
+            index_elements=[NotificationMute.user_id, NotificationMute.category],
+            set_={"muted_until": change.excluded.muted_until},
+        )
+    )
+
+
+def resume(db: Session, user_id: int, category: BellCategory) -> None:
+    db.execute(
+        delete(NotificationMute).where(
+            NotificationMute.user_id == user_id, NotificationMute.category == category
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -153,6 +185,24 @@ def counts(db: Session, feeds: list[Source]) -> tuple[int, int]:
     )
     rows = db.execute(query).all()
     return sum(row[0] for row in rows), sum(row[1] for row in rows)
+
+
+def bell_counts(db: Session, feeds: list[Source], user_id: int, now: datetime):
+    # Poll the badge in one query, including muted categories that have no unread items.
+    counts = union_all(
+        *(
+            select(literal(source.category).label("category"), func.count().label("unread"))
+            .select_from(source.model)
+            .where(source.visible, source.model.is_read.is_(False))
+            for source in feeds
+        )
+    ).subquery()
+    muted = _active_mutes(user_id, now).subquery()
+    return db.execute(
+        select(counts.c.category, counts.c.unread, muted.c.category.is_not(None).label("muted"))
+        .outerjoin(muted, counts.c.category == muted.c.category)
+        .order_by(counts.c.category)
+    ).all()
 
 
 def page(db: Session, feeds: list[Source], unread_only: bool, limit: int, offset: int):

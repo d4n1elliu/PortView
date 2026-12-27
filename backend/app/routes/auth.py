@@ -159,8 +159,10 @@ def change_password(
     db: Session = Depends(get_db),
 ):
     """Set a new password, and sign the user out everywhere else."""
-    user = users_service.find_by_email(db, session.user.email, for_update=True)
-    if user is None or user.id != session.user.id or users_service.password_is_locked(user):
+    user = user_sessions_service.lock_current_account(db, session)
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
+    if users_service.password_is_locked(user):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "The password of this account cannot be changed."
         )

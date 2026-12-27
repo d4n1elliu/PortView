@@ -18,6 +18,7 @@ from app import config
 from app.domain.demo_accounts import DEMO_ACCOUNTS
 from app.models import Passkey, PasskeyChallenge, RecoveryCode, Role, UserSession
 from app.modules.passkeys.service import CODE_COUNT
+from app.routes.dependencies import get_current_session
 from app.services import mail, password_recovery
 from app.services.login_limiter import MAX_FAILURES
 from factories import USER_PASSWORD, make_user
@@ -160,6 +161,24 @@ def test_enrolment_is_optional_and_ends_older_sessions(db, client, client_with_s
     stored = set(db.scalars(select(RecoveryCode.digest)))
     assert stored == {sha256(code.replace("-", "").encode()).digest() for code in codes}
     assert all(code not in status.text for code in codes)
+
+
+def test_enrolment_blocks_password_changes_already_in_progress_elsewhere(
+    db, client, owner, client_with_session, monkeypatch
+):
+    other = client_with_session(db)
+    assert login(other, owner).status_code == 200
+    original = owner.password_hash
+    assert register(client, Authenticator(), begin(client).json()).status_code == 200
+    revoked = db.scalars(select(UserSession).where(UserSession.ended_at.is_not(None))).one()
+
+    # Simulate a request that passed the session check before enrolment committed.
+    monkeypatch.setitem(other.app.dependency_overrides, get_current_session, lambda: revoked)
+    response = other.post(
+        "/auth/password", json={"current_password": USER_PASSWORD, "new_password": uuid4().hex}
+    )
+    assert response.status_code == 401
+    assert owner.password_hash == original
 
 
 def test_only_successful_verification_creates_a_session(db, client, owner, enrolled):

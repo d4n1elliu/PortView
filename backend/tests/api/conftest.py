@@ -14,6 +14,8 @@ class FakeSession:
         self.user_sessions = []
 
     def add(self, row):
+        if isinstance(row, UserSession):
+            row.user_id = row.user.id
         self.user_sessions.append(row)
 
     def commit(self):
@@ -39,7 +41,10 @@ class FakeSession:
         wanted = {
             name.rsplit("_", 1)[0]: value for name, value in statement.compile().params.items()
         }
+        active_at = wanted.pop("expires_at", None)
         for row in rows:
+            if active_at is not None and not row.is_active(active_at):
+                continue
             if all(getattr(row, column) == value for column, value in wanted.items()):
                 return row
         return None

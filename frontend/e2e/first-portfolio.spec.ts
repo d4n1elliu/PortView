@@ -4,7 +4,7 @@ import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.
 import { expect, test } from './fixtures.ts'
 
 test.use({
-  emptyPortfolio: true,
+  portfolio: 'empty',
   viewport: { width: 320, height: 900 },
   isMobile: true,
   hasTouch: true,

@@ -42,8 +42,25 @@ def seed() -> None:
         seed_securities(db, SECURITIES)
         seed_users(db, build_demo_users(os.environ))
         bhp = db.scalar(select(Security).where(Security.ticker == "BHP"))
-        if os.environ.get("E2E_EMPTY_PORTFOLIO") == "1":
+        portfolio = os.environ.get("E2E_PORTFOLIO")
+        if portfolio in ("empty", "review"):
             db.add(Price(security=bhp, price_date=market_today(), close=45))
+            if portfolio == "review":
+                # A legacy oversale after a full page of trades, with no opening deposit.
+                for day, count in ((date(2025, 1, 3), 1), (date(2025, 1, 6), 25)):
+                    for _ in range(count):
+                        db.add(
+                            Trade(security=bhp, trade_date=day, side="BUY", quantity=1, price=40)
+                        )
+                db.add(
+                    Trade(
+                        security=bhp,
+                        trade_date=date(2025, 1, 6),
+                        side="SELL",
+                        quantity=30,
+                        price=40,
+                    )
+                )
             db.commit()
             return
         owner = db.scalar(select(User).where(User.email == "operations@example.com"))

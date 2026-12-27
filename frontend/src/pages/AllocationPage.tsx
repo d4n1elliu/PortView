@@ -6,14 +6,14 @@ import type { AllocationReport } from '../api/allocation'
 import { messageFrom } from '../api/client'
 import Alert from '../components/ui/Alert'
 import ViewSwitch from '../components/ui/ViewSwitch'
-import AllocationBreakdown from '../components/AllocationBreakdown'
 import Button from '../components/ui/Button'
 import LoadError from '../components/ui/LoadError'
 import PriceScenarios from '../components/PriceScenarios'
-import RebalancePreview from '../components/RebalancePreview'
 import TargetEditor from '../components/TargetEditor'
 import { DEFAULT_CURRENCY } from '../config'
+import AllocationBreakdown from '../features/allocation/AllocationBreakdown'
 import AllocationSummary from '../features/allocation/AllocationSummary'
+import RebalancePreview from '../features/allocation/RebalancePreview'
 import { positionsFor } from '../features/allocation/weights'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useCurrencyParam } from '../hooks/useCurrencyParam'
@@ -44,7 +44,7 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
   const [scenario, setScenario] = useState<Scenario>({ market: '-10', overrides: [] })
   const [error, setError] = useState('')
   const report = preview ?? saved
-  const { plan, rows, simulation, total_value, warnings } = report
+  const { plan, simulation, warnings } = report
   const positions = positionsFor(report)
   const hasPlan = !!preview || plan.revision > 0
 
@@ -180,13 +180,6 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
           </div>
         </Alert>
       )}
-      {hasPlan && total_value !== null && Number(total_value) > 0 && (
-        <p className={MUTED_TEXT} role="status">
-          {rows.filter((row) => row.outside_limit).length} of {rows.length} positions at or beyond
-          the drift limit · {rows.filter((row) => row.concentrated).length} above the concentration
-          limit
-        </p>
-      )}
       <div className="flex flex-wrap items-center justify-between gap-3 max-sm:mb-4">
         <ViewSwitch label="Allocation view" options={views} value={view} onChange={setView} />
         {!preview && (
@@ -204,13 +197,21 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
           </p>
         )}
       </div>
+      <AllocationBreakdown
+        report={report}
+        positions={positions}
+        active={view === 'Weights & trades'}
+      />
       {view === 'Price scenarios' ? (
         <PriceScenarios report={report} scenario={scenario} onChange={setScenario} />
       ) : (
-        <>
-          <AllocationBreakdown report={report} />
-          {simulation && <RebalancePreview simulation={simulation} currency={plan.currency} />}
-        </>
+        simulation && (
+          <RebalancePreview
+            simulation={simulation}
+            positions={positions}
+            currency={plan.currency}
+          />
+        )
       )}
       {editing && (
         <TargetEditor

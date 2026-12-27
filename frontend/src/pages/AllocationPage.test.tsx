@@ -253,6 +253,102 @@ it('withholds the current mix when a holding is unpriced and keeps known cash vi
   expect(screen.getByText('Missing price')).toBeTruthy()
 })
 
+it('keeps search, filters and numeric ordering across layouts without filtering the plan', async () => {
+  const fetch = setup(false, { ...rounded, plan: { ...rounded.plan, revision: 1 } })
+  await click('Table')
+  const table = within(screen.getByRole('table', { name: 'Portfolio weights' }))
+  expect(table.getAllByRole('img', { name: 'Drift alert' })).toHaveLength(3)
+  fireEvent.click(table.getByRole('button', { name: 'Drift' }))
+  expect(table.getAllByRole('row')[1].textContent).toContain('VAS')
+  expect(table.getAllByRole('row')[2].textContent).toContain('Cash')
+  expect(table.getAllByRole('row')[3].textContent).toContain('BHP')
+  fireEvent.click(screen.getByRole('button', { name: /Underweight/ }))
+  expect(table.getAllByRole('row')).toHaveLength(2)
+  expect(table.getByText('29.5%')).toBeTruthy()
+  expect(screen.getByRole('list', { name: 'Simulated trades' }).children).toHaveLength(2)
+  change('Search positions', 'DiverSified')
+  await click('Cards')
+  const cards = within(screen.getByRole('list', { name: 'Portfolio weights' }))
+  expect(cards.getByRole('link').textContent).toBe('VAS')
+  expect(cards.getByText('-30.0 pp')).toBeTruthy()
+  expect(screen.getByLabelText('Sort by')).toHaveProperty('value', 'drift')
+  await click('Sort descending')
+  await click('Price scenarios')
+  await click('Weights & trades')
+  expect(screen.getByLabelText('Search positions')).toHaveProperty('value', 'DiverSified')
+  change('Search positions', 'bhp')
+  expect(screen.queryByRole('list', { name: 'Portfolio weights' })).toBeNull()
+  await click('Clear filters')
+  await click('Table')
+  const restored = within(screen.getByRole('table', { name: 'Portfolio weights' }))
+  expect(restored.getByRole('columnheader', { name: 'Drift' }).getAttribute('aria-sort')).toBe(
+    'descending',
+  )
+  expect(restored.getAllByRole('row')[1].textContent).toContain('BHP')
+  fireEvent.click(screen.getByRole('button', { name: /Concentration/ }))
+  expect(restored.getByRole('link').textContent).toBe('BHP')
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('keeps unpriced rows last in both directions and exposes price issues without targets', async () => {
+  setup(false, {
+    ...initial,
+    total_value: null,
+    rows: [
+      { ...initial.rows[0], price_status: 'stale', concentrated: false, weight_pct: null },
+      {
+        ...initial.rows[0],
+        ticker: 'VAS',
+        price_status: 'missing',
+        value: null,
+        weight_pct: null,
+        concentrated: false,
+      },
+      { ...initial.rows[1], weight_pct: null },
+    ],
+    warnings: ['Refresh missing prices for VAS.'],
+  })
+  await click('Table')
+  const table = within(screen.getByRole('table', { name: 'Portfolio weights' }))
+  expect(table.queryByText('Target')).toBeNull()
+  expect(table.queryByText('Projected')).toBeNull()
+  expect(screen.queryByRole('button', { name: /Drift alerts/ })).toBeNull()
+  for (const first of ['Cash', 'BHP']) {
+    fireEvent.click(table.getByRole('button', { name: 'Value' }))
+    expect(table.getAllByRole('row')[1].textContent).toContain(first)
+    expect(table.getAllByRole('row').at(-1)?.textContent).toContain('VAS')
+  }
+  fireEvent.click(screen.getByRole('button', { name: /Price issues/ }))
+  expect(table.queryByText('Cash')).toBeNull()
+  expect(table.getByText(/Stale/)).toBeTruthy()
+  expect(table.getByText('Missing price')).toBeTruthy()
+})
+
+it('keeps unchanged weights for a simulation without trades and shows any cash shortfall', async () => {
+  const data = {
+    ...draft,
+    plan: { ...draft.plan, revision: 1 },
+    simulation: {
+      ...draft.simulation!,
+      trades: [],
+      purchases: '0',
+      sales: '0',
+      projected_cash: '200',
+      projected_cash_pct: '20',
+      cash_reserve: '205',
+    },
+  }
+  setup(true, data)
+  const preview = within(await screen.findByRole('region', { name: 'Rebalance preview' }))
+  expect(preview.getByText(/No trades fit/)).toBeTruthy()
+  expect(preview.getByText(/below the target/)).toBeTruthy()
+  const mix = within(screen.getByRole('group', { name: 'Portfolio mix' }))
+  fireEvent.click(mix.getByRole('button', { name: 'Projected' }))
+  const projected = within(screen.getByRole('group', { name: 'Projected weights' }))
+  expect(projected.getByRole('button', { name: /BHP/ }).textContent).toContain('80%')
+  expect(projected.getByRole('button', { name: /Cash/ }).textContent).toContain('20%')
+})
+
 it('previews drift and cash before saving exactly the reviewed targets', async () => {
   const fetch = setup()
   fetch.mockResolvedValueOnce(Response.json(draft)).mockResolvedValueOnce(

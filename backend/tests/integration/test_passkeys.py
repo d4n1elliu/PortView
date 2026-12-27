@@ -2,9 +2,13 @@ import json
 import secrets
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from alembic.script import ScriptDirectory
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from sqlalchemy import func, select
 from webauthn.helpers import bytes_to_base64url as encode
@@ -110,6 +114,18 @@ def enrolled(client):
     response = register(client, key, begin(client).json())
     assert response.status_code == 200, response.text
     return key, response.json()["recovery_codes"]
+
+
+def test_downgrade_protects_enrolled_accounts(db, enrolled):
+    scripts = ScriptDirectory(str(Path(__file__).resolve().parents[2] / "alembic"))
+    revision = scripts.get_revision("d699a71ee63d")
+    with (
+        Operations.context(MigrationContext.configure(db.connection())),
+        pytest.raises(RuntimeError, match="Cannot downgrade"),
+    ):
+        revision.module.downgrade()
+    assert db.scalar(select(Passkey)).credential_id == enrolled[0].raw_id
+    assert db.scalar(select(func.count()).select_from(RecoveryCode)) == CODE_COUNT
 
 
 def test_enrolment_is_optional_and_ends_older_sessions(db, client, client_with_session, owner):

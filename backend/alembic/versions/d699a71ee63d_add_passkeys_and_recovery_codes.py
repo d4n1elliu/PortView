@@ -58,6 +58,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute("LOCK TABLE passkeys IN ACCESS EXCLUSIVE MODE")
+    if op.get_bind().scalar(sa.text("SELECT EXISTS (SELECT 1 FROM passkeys)")):
+        raise RuntimeError(
+            "Cannot downgrade while accounts have two-factor authentication enabled."
+        )
     op.drop_table("recovery_codes")
     op.drop_table("passkey_challenges")
     op.drop_table("passkeys")

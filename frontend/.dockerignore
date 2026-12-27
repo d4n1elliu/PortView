@@ -3,6 +3,10 @@
 # Installed and built inside the image instead.
 node_modules/
 dist/
+test-results/
+playwright-report/
+e2e/
+playwright.config.ts
 
 # Local settings: the build sets VITE_API_URL itself.
 .env

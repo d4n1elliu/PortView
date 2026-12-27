@@ -1,0 +1,72 @@
+"""Test-only entry point mounted into the disposable API container."""
+
+import os
+from datetime import date
+from pathlib import Path
+from unittest.mock import patch
+
+import uvicorn
+from sqlalchemy import select
+
+from app.database import SessionLocal, engine
+from app.main import app
+from app.models import CashTransfer, IncomePayment, Price, Security, Trade, User
+from app.services import mail
+from scripts.seed import SECURITIES, seed_securities
+from scripts.seed_users import build_demo_users, seed_users
+
+INBOX = Path("/tmp/reset-email")
+
+
+def seed() -> None:
+    if (engine.url.host, engine.url.database) != ("db", "portview_e2e_test"):
+        raise RuntimeError("Expected the disposable browser test database")
+    with SessionLocal() as db:
+        seed_securities(db, SECURITIES)
+        seed_users(db, build_demo_users(os.environ))
+        bhp = db.scalar(select(Security).where(Security.ticker == "BHP"))
+        owner = db.scalar(select(User).where(User.email == "operations@example.com"))
+        db.add(
+            CashTransfer(
+                kind="deposit",
+                effective_date=date(2025, 1, 2),
+                currency="AUD",
+                amount=1000,
+                reference="Initial funding",
+                recorded_by=owner,
+            )
+        )
+        db.add(
+            Trade(
+                security=bhp,
+                trade_date=date(2025, 1, 3),
+                side="BUY",
+                quantity=10,
+                price=40,
+                fees=2,
+            )
+        )
+        db.add(Price(security=bhp, price_date=date(2025, 2, 3), close=45))
+        db.add(
+            IncomePayment(
+                security=bhp,
+                paid_on=date(2025, 2, 4),
+                kind="dividend",
+                amount=15,
+                recorded_by=owner,
+            )
+        )
+        db.commit()
+
+
+def capture_mail(settings, recipient, subject, text):
+    if recipient == "pm@example.com" and "/reset-password#token=" in text:
+        INBOX.write_text(text)
+    return True
+
+
+if __name__ == "__main__":
+    seed()
+    INBOX.touch()
+    with patch.object(mail, "send", capture_mail):
+        uvicorn.run(app, host="0.0.0.0", port=8000, access_log=False)

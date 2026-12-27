@@ -1,0 +1,63 @@
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { expect, test as base } from '@playwright/test'
+
+type SignIn = (account?: 'operations' | 'pm' | 'analyst', password?: string) => Promise<void>
+type Stack = { url: string; password: string; inbox: () => string }
+
+export const test = base.extend<{ signIn: SignIn }, { stack: Stack }>({
+  stack: [
+    async ({ browserName }, provide, worker) => {
+      const port = 4173 + worker.parallelIndex
+      const project = `portview-e2e-${browserName}-${randomUUID()}`
+      const password = randomUUID()
+      const env = {
+        ...process.env,
+        COMPOSE_DISABLE_ENV_FILE: '1',
+        E2E_PORT: String(port),
+        E2E_PASSWORD: password,
+        E2E_JWT_SECRET: randomUUID(),
+      }
+      function compose(...args: string[]) {
+        return execFileSync(
+          'docker',
+          ['compose', '-p', project, '-f', '../../docker-compose.e2e.yml', ...args],
+          {
+            cwd: import.meta.dirname,
+            env,
+            encoding: 'utf8',
+            stdio: args[0] === 'exec' ? 'pipe' : 'inherit',
+          },
+        )
+      }
+
+      try {
+        compose('up', '--build', '--wait', '--wait-timeout', '120')
+        await provide({
+          url: 'http://127.0.0.1:' + port,
+          password,
+          inbox: () => compose('exec', '-T', 'backend', 'cat', '/tmp/reset-email'),
+        })
+      } catch (error) {
+        compose('logs', '--tail', '60')
+        throw error
+      } finally {
+        compose('down', '--volumes', '--rmi', 'local')
+      }
+    },
+    { scope: 'worker', timeout: 600_000 },
+  ],
+
+  baseURL: async ({ stack }, provide) => provide(stack.url),
+
+  signIn: async ({ page, stack }, provide) => {
+    await provide(async (account = 'operations', password = stack.password) => {
+      await page.getByLabel('Email').fill(account + '@example.com')
+      await page.getByLabel('Password', { exact: true }).fill(password)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page).not.toHaveURL('/login')
+    })
+  },
+})
+
+export { expect }

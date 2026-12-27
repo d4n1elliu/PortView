@@ -1,15 +1,16 @@
 PYTHON := $(if $(VIRTUAL_ENV),$(VIRTUAL_ENV),$(CURDIR)/backend/.venv)/bin/python
 
-.PHONY: help db dev test test-backend test-frontend test-fast lint build sync-api check-api
+.PHONY: help db dev test test-backend test-frontend test-fast test-e2e lint build sync-api check-api
 
 help:
 	@printf '%s\n' \
 	  'make dev            Start PostgreSQL, FastAPI and Vite' \
 	  'make db             Start the local PostgreSQL service' \
-	  'make test           Run both test suites, including configured database tests' \
+	  'make test           Run pytest and Vitest, including configured database tests' \
 	  'make test-fast      Run backend and frontend tests without PostgreSQL' \
 	  'make test-backend   Run pytest' \
 	  'make test-frontend  Run Vitest' \
+	  'make test-e2e       Run Playwright against a disposable Docker stack' \
 	  'make lint           Check lint, formatting and TypeScript' \
 	  'make build          Build the frontend for production' \
 	  'make sync-api       Regenerate OpenAPI and TypeScript files' \
@@ -28,6 +29,9 @@ test-backend:
 
 test-frontend:
 	npm --prefix frontend test
+
+test-e2e:
+	npm --prefix frontend run test:e2e
 
 test-fast: test-frontend
 	cd backend && TEST_DATABASE_URL='' "$(PYTHON)" -m pytest --ignore=tests/integration

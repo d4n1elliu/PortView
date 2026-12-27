@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { getCurrentUser, login, logout, resetPassword as submitReset } from '../api/auth'
+import { getCurrentUser, logout, resetPassword as submitReset } from '../api/auth'
 import { ApiError, isAbortError, setSessionExpiredHandler } from '../api/client'
+import type { User } from '../api/types'
 import { AuthContext } from '../lib/auth'
 import type { AuthState } from '../lib/auth'
 
@@ -37,8 +38,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
     return () => setSessionExpiredHandler(null)
   }, [])
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const user = await login(email, password)
+  const signIn = useCallback((user: User) => {
     setState({ status: 'signedIn', user })
   }, [])
 

@@ -1,8 +1,27 @@
+import type {
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+} from '@simplewebauthn/browser'
+
 import { ApiError, NOT_SIGNED_IN, postJson, request } from './client'
+import type { components } from './generated/schema'
 import type { User } from './types'
 
-export function login(email: string, password: string): Promise<User> {
-  return postJson<User>('/auth/login', { email, password })
+export type VerificationChallenge = components['schemas']['VerificationChallenge'] & {
+  authentication_options: PublicKeyCredentialRequestOptionsJSON
+}
+export type RegistrationChallenge = components['schemas']['RegistrationChallenge'] & {
+  registration_options: PublicKeyCredentialCreationOptionsJSON
+}
+export type VerifyFactor = components['schemas']['VerifyFactor']
+export type VerifiedLogin = components['schemas']['VerifiedLogin']
+
+export function login(email: string, password: string) {
+  return postJson<User | VerificationChallenge>('/auth/login', { email, password })
+}
+
+export function verifyLogin(proof: VerifyFactor) {
+  return postJson<VerifiedLogin>('/auth/login/verify', proof)
 }
 
 export async function logout(): Promise<void> {

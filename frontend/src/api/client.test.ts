@@ -135,13 +135,16 @@ describe('an expired session', () => {
     },
   )
 
-  it.each(['/auth/login', '/auth/me'])('is not reported on a 401 from %s', async (path) => {
-    const onExpired = vi.fn()
-    setSessionExpiredHandler(onExpired)
-    answerWith(401, { detail: 'Incorrect email or password.' })
+  it.each(['/auth/login', '/auth/login/verify', '/auth/me'])(
+    'is not reported on a 401 from %s',
+    async (path) => {
+      const onExpired = vi.fn()
+      setSessionExpiredHandler(onExpired)
+      answerWith(401, { detail: 'Incorrect email or password.' })
 
-    await failureOf(path)
+      await failureOf(path)
 
-    expect(onExpired).not.toHaveBeenCalled()
-  })
+      expect(onExpired).not.toHaveBeenCalled()
+    },
+  )
 })

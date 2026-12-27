@@ -28,6 +28,7 @@ export const NOT_SIGNED_IN = 401
 const NOT_FOUND = 404
 const SIGNED_OUT_PATHS = new Set([
   '/auth/login',
+  '/auth/login/verify',
   '/auth/me',
   '/auth/logout',
   '/auth/forgot-password',

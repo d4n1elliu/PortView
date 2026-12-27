@@ -368,6 +368,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cash/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["import_cash_cash_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_cash_import_cash_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_cash_imports_cash_imports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash/imports/{batch_id}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rollback_cash_import_cash_imports__batch_id__rollback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash/imports/{batch_id}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["review_cash_import_cash_imports__batch_id__transfers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cash/{transfer_id}/void": {
         parameters: {
             query?: never;
@@ -1379,10 +1459,17 @@ export interface components {
             category: "health" | "watchlist" | "reports";
             muted_until: string | null;
         };
+        Body_import_cash_cash_import_post: {
+            file: string;
+            review: string;
+        };
         Body_import_trades_trades_import_post: {
             file: string;
             keep?: string;
             review?: string | null;
+        };
+        Body_preview_cash_import_cash_import_preview_post: {
+            file: string;
         };
         Body_preview_import_trades_import_preview_post: {
             file: string;
@@ -1410,6 +1497,7 @@ export interface components {
             currency: string;
             effective_date: string;
             id: number;
+            import_batch_id: number | null;
             kind: "deposit" | "withdrawal" | "buy" | "sell" | "dividend" | "distribution";
             recorded_by: string | null;
             reference: string;
@@ -1739,6 +1827,16 @@ export interface components {
             column: string;
             message: string;
             row: number;
+        };
+        ImportedTransfer: {
+            amount: string;
+            currency: string;
+            effective_date: string;
+            id: number;
+            import_row: number;
+            kind: components["schemas"]["TransferKind"];
+            reference: string;
+            voided_at: string | null;
         };
         IncomeAnalytics: {
             as_of: string;
@@ -2363,6 +2461,20 @@ export interface components {
             sort?: components["schemas"]["TradeSort"];
             ticker?: string;
         };
+        TransferDetails: {
+            amount: string;
+            currency: string;
+            effective_date: string;
+            kind: components["schemas"]["TransferKind"];
+            reference: string;
+        };
+        TransferImpact: {
+            after: string;
+            before: string;
+            currency: string;
+            deposits: string;
+            withdrawals: string;
+        };
         TransferInput: {
             amount: number | string;
             currency: string;
@@ -2371,6 +2483,18 @@ export interface components {
             reference?: string;
         };
         TransferKind: "deposit" | "withdrawal";
+        TransferPreview: {
+            balances: components["schemas"]["TransferImpact"][];
+            errors: components["schemas"]["RowError"][];
+            review: string;
+            rows: components["schemas"]["TransferPreviewRow"][];
+        };
+        TransferPreviewRow: {
+            repeats_row: number | null;
+            row_number: number;
+            saved_id: number | null;
+            transfer: components["schemas"]["TransferDetails"];
+        };
         TransferRead: {
             amount: string;
             currency: string;
@@ -3258,6 +3382,206 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CashBalance"][];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_cash_cash_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_cash_cash_import_post"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRejected"];
+                };
+            };
+        };
+    };
+    preview_cash_import_cash_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_cash_import_cash_import_preview_post"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferPreview"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRejected"];
+                };
+            };
+        };
+    };
+    list_cash_imports_cash_imports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ImportBatchRead_"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rollback_cash_import_cash_imports__batch_id__rollback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Change"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchRead"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_cash_import_cash_imports__batch_id__transfers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedTransfer"][];
                 };
             };
             422: {

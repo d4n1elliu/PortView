@@ -10,7 +10,7 @@ from app.services.ledger_errors import InvalidEntry, LedgerError, MatchingTrade,
 
 IMPORT_ERROR_RESPONSES = {
     400: {"description": "The file is not a readable CSV for this import."},
-    409: {"description": "The file or selection conflicts with saved trades."},
+    409: {"description": "The file or selection conflicts with the current ledger."},
     413: {"description": "The file is too large."},
     422: {"model": ImportRejected, "description": "One or more rows are invalid."},
 }

@@ -15,6 +15,7 @@ afterEach(() => {
 
 const transfer: CashEntry = {
   id: 3,
+  import_batch_id: null,
   kind: 'deposit',
   currency: 'AUD',
   amount: '100.00',

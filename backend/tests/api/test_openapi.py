@@ -35,7 +35,18 @@ def test_monthly_income_includes_zero_amounts_as_decimal_strings():
         assert schema["properties"][key]["type"] == "string"
 
 
-@pytest.mark.parametrize("name", ["CashBalance", "CashEntry", "TransferRead", "WatchlistItem"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "CashBalance",
+        "CashEntry",
+        "TransferRead",
+        "TransferDetails",
+        "TransferPreviewRow",
+        "ImportedTransfer",
+        "WatchlistItem",
+    ],
+)
 def test_cash_and_watchlist_responses_include_default_fields(name):
     schema = app.openapi()["components"]["schemas"][name]
     assert set(schema["required"]) == set(schema["properties"])

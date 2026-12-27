@@ -1,16 +1,50 @@
 from collections.abc import Sequence
-from datetime import date
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
 
 from sqlalchemy import and_, func, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
-from app.domain.pricing import DailyClose
-from app.models import Price, Security, Trade
+from app.domain.pricing import DailyClose, PriceStatus, price_status
+from app.models import Price, Security, StockSplit, Trade
 from app.services.inserts import insert_missing
 from app.services.market_time import market_today
 from app.services.splits import active_splits, price_in_units
 from app.services.trades import active_trade
+
+
+@dataclass(frozen=True)
+class PriceSnapshot:
+    status: PriceStatus
+    close: Decimal | None = None
+    price_date: date | None = None
+    day_change: Decimal | None = None
+    previous_price_date: date | None = None
+
+
+def price_snapshot(
+    latest: Price | None, previous: Price | None, as_of: date, splits: Sequence[StockSplit]
+) -> PriceSnapshot:
+    status = price_status(latest.price_date if latest else None, as_of)
+    if latest is None or status == "missing":
+        return PriceSnapshot("missing")
+
+    day = latest.price_date
+    close = price_in_units(latest, as_of, splits)
+    # Without an exchange calendar a holiday cannot be distinguished from a missing close.
+    gap = timedelta(days=3 if day.weekday() == 0 else 1)
+    if (
+        status == "current"
+        and day.weekday() < 5
+        and previous is not None
+        and day - previous.price_date == gap
+    ):
+        prior_close = price_in_units(previous, as_of, splits)
+        if prior_close > 0:
+            return PriceSnapshot(status, close, day, close / prior_close - 1, previous.price_date)
+    return PriceSnapshot(status, close, day)
 
 
 def _latest_dates(up_to: date):
@@ -46,7 +80,7 @@ def latest_prices(
 def latest_price_pairs(
     db: Session, up_to: date, security_ids: set[int]
 ) -> tuple[dict[str, Price], dict[str, Price]]:
-    """Fetch at most two closes per traded security using the security/date index."""
+    """Fetch at most two closes per requested security using the security/date index."""
     if not security_ids:
         return {}, {}
     recent = (

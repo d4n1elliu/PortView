@@ -2,18 +2,18 @@
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.domain.pricing import PriceStatus, price_status
+from app.domain.pricing import PriceStatus
 from app.models import Price, Security, StockSplit, Trade
 from app.modules.income.repository import income_by_security
 from app.services.market_time import market_today
 from app.services.positions import Position, calculate_position
-from app.services.prices import latest_price_pairs
-from app.services.splits import active_splits, by_ticker, price_in_units
+from app.services.prices import latest_price_pairs, price_snapshot
+from app.services.splits import active_splits, by_ticker
 from app.services.trades import list_trades_oldest_first
 from app.services.valuation import Valuation, portfolio_weights, value_position
 
@@ -101,36 +101,21 @@ def build_holdings(
                 holdings.append(Holding(security, position))
             continue
 
-        price = prices.get(ticker)
-        status = price_status(price.price_date if price else None, as_of)
+        price = price_snapshot(prices.get(ticker), previous_prices.get(ticker), as_of, events)
         valuation = None
-        if price is not None and status != "missing":
-            valuation = value_position(
-                position, price_in_units(price, as_of, events), price.price_date
+        if price.close is not None and price.price_date is not None:
+            valuation = value_position(position, price.close, price.price_date)
+        holdings.append(
+            Holding(
+                security,
+                position,
+                valuation,
+                price_status=price.status,
+                day_change=price.day_change,
+                previous_price_date=price.previous_price_date,
             )
-        holding = Holding(security, position, valuation, price_status=status)
-        prior = previous_prices.get(ticker)
-        if (
-            valuation
-            and status == "current"
-            and prior
-            and _consecutive(prior.price_date, valuation.price_date)
-        ):
-            previous_close = price_in_units(prior, as_of, events)
-            if previous_close > 0:
-                holding = replace(
-                    holding,
-                    day_change=valuation.last_price / previous_close - 1,
-                    previous_price_date=prior.price_date,
-                )
-        holdings.append(holding)
+        )
     return _with_weights(holdings)
-
-
-def _consecutive(previous: date, latest: date) -> bool:
-    # Without an exchange calendar a holiday cannot be distinguished from a missing close.
-    gap = 3 if latest.weekday() == 0 else 1
-    return latest.weekday() < 5 and latest - previous == timedelta(days=gap)
 
 
 def _with_weights(holdings: list[Holding]) -> list[Holding]:

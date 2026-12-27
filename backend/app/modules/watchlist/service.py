@@ -1,13 +1,14 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 from sqlalchemy.orm import Session
 
 from app.domain.pricing import price_status
-from app.models import Price, StockSplit, WatchlistEntry
+from app.models import StockSplit, WatchlistEntry
 from app.modules.watchlist import repository
 from app.modules.watchlist.schemas import PriceTarget, WatchlistItem
+from app.schemas.common import FRACTION_PLACES, round_optional
 from app.services.market_time import market_today
-from app.services.prices import latest_prices
+from app.services.prices import PriceSnapshot, latest_price_pairs, latest_prices, price_snapshot
 from app.services.securities import lock_securities
 from app.services.splits import active_splits, by_ticker, price_in_units
 
@@ -48,21 +49,19 @@ def watchlist(db: Session, user_id: int) -> list[WatchlistItem]:
 
     today = market_today()
     ids = {entry.security_id for entry in entries}
-    prices = latest_prices(db, today, security_ids=ids)
+    latest, previous = latest_price_pairs(db, today, ids)
     splits = by_ticker(active_splits(db, ids))
-    return [
-        _item(
-            entry, prices.get(entry.security.ticker), splits.get(entry.security.ticker, []), today
-        )
-        for entry in entries
-    ]
+    items = []
+    for entry in entries:
+        ticker = entry.security.ticker
+        events = splits.get(ticker, [])
+        price = price_snapshot(latest.get(ticker), previous.get(ticker), today, events)
+        items.append(_item(entry, price, events))
+    return items
 
 
-def _item(
-    entry: WatchlistEntry, price: Price | None, splits: list[StockSplit], today: date
-) -> WatchlistItem:
-    day = price.price_date if price else None
-    close = price_in_units(price, today, splits) if price else None
+def _item(entry: WatchlistEntry, price: PriceSnapshot, splits: list[StockSplit]) -> WatchlistItem:
+    close = price.close
     target = (
         PriceTarget(direction=entry.direction, price=entry.target_price)
         if entry.target_price is not None
@@ -73,8 +72,10 @@ def _item(
         name=entry.security.name,
         currency=entry.security.currency,
         close=close,
-        price_date=day,
-        price_status=price_status(day, today),
+        price_date=price.price_date,
+        previous_price_date=price.previous_price_date,
+        day_change=round_optional(price.day_change, FRACTION_PLACES),
+        price_status=price.status,
         target=target,
         status="watching",
     )

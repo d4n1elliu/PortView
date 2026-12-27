@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Security } from '../../api/types'
 import ReviewDialog from '../../components/ReviewDialog'
 import Alert from '../../components/ui/Alert'
-import { formatCurrency } from '../../lib/format'
+import { formatCurrency, formatDate } from '../../lib/format'
 import { MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
 import { saveWatch } from './api'
 import type { Direction, WatchlistItem } from './api'
@@ -43,9 +43,10 @@ export default function WatchlistEditor({
       }}
     >
       {item ? (
-        <p className={MUTED_TEXT}>
+        <p className={MUTED_TEXT + ' wrap-anywhere'}>
           {item.name} · {item.currency}
           {item.close && ' · Last close ' + formatCurrency(item.close, item.currency, 6)}
+          {item.price_date && ' on ' + formatDate(item.price_date)}
         </p>
       ) : (
         <label className="block font-medium">
@@ -69,6 +70,12 @@ export default function WatchlistEditor({
         <Alert variant="warning">
           A split or consolidation changed since you saved this target. Check the price per unit
           before saving to resume tracking.
+        </Alert>
+      )}
+      {item && direction && item.price_status !== 'current' && (
+        <Alert variant="warning">
+          {item.price_status === 'stale' ? 'The last close is stale.' : 'No close is available.'}{' '}
+          You can save a target now. Tracking will resume when a current price is available.
         </Alert>
       )}
       <div className="grid gap-4 sm:grid-cols-2">

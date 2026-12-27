@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.domain.trades import TradeSide, ValidatedTrade
 from app.models import ImportBatch, LedgerEvent, StockSplit, Trade, User
+from app.modules.income.service import check_income_history
 from app.schemas.common import CENTS, round_decimal
 from app.schemas.ledger import Change, ConfirmTrade, Correction, EntryPreview, TradeInput
-from app.services.income import check_income_history
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MatchingTrade, MissingEntry
 from app.services.market_time import market_today
 from app.services.securities import find_by_ticker, lock_securities, security_ids_by_ticker

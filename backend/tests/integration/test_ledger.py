@@ -282,6 +282,13 @@ def test_ledger_writes_require_operations(db, save, client_with_session, role):
 PAYMENT = {"ticker": "BHP", "kind": "dividend", "paid_on": "2026-02-06", "amount": "12.50"}
 
 
+def test_income_ledger_requires_a_session(db, client_with_session):
+    client = client_with_session(db)
+    assert client.get("/income").status_code == 401
+    assert client.post("/income", json=PAYMENT).status_code == 401
+    assert client.post("/income/1/void", json={"reason": "Duplicate"}).status_code == 401
+
+
 def test_cash_income_counts_on_payment_date_even_after_a_sale(operations):
     client = operations
     upload(client, BUY, SELL.replace("8,21", "10,21"))

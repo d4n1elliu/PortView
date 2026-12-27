@@ -13,7 +13,7 @@ TODAY = date(2024, 2, 29)
 
 @pytest.fixture(autouse=True)
 def market_date(monkeypatch):
-    monkeypatch.setattr("app.services.income_analytics.market_today", lambda: TODAY)
+    monkeypatch.setattr("app.modules.income.analytics.market_today", lambda: TODAY)
 
 
 @pytest.fixture

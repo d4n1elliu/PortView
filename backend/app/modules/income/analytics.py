@@ -6,16 +6,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, contains_eager
 
 from app.models import IncomeKind, IncomePayment, Security
-from app.schemas.common import FRACTION_PLACES, round_decimal
-from app.schemas.income import (
+from app.modules.income.schemas import (
     HoldingIncome,
     IncomeAnalytics,
     IncomeComparison,
     IncomeMonth,
     SectorIncome,
 )
+from app.modules.income.service import payment_years
+from app.schemas.common import FRACTION_PLACES, round_decimal
 from app.services.holdings import build_holdings
-from app.services.income import payment_years
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
 from app.services.portfolio_performance import months_before

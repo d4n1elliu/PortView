@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app import config
 from app.config import AI_ENABLED, AI_TRACING, CORS_ORIGINS
 from app.database import get_db
+from app.modules.income.router import router as income_router
 from app.request_log import LOG_FORMAT, log_request
 from app.routes import (
     ai,
@@ -21,7 +22,6 @@ from app.routes import (
     cash,
     corporate_actions,
     holdings,
-    income,
     portfolio,
     research,
     securities,
@@ -101,7 +101,7 @@ for router in (
     cash.router,
     corporate_actions.router,
     holdings.router,
-    income.router,
+    income_router,
     portfolio.router,
     research.router,
     securities.router,

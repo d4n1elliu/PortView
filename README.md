@@ -311,10 +311,14 @@ portview/
 ├── backend/
 │   ├── app/
 │   │   ├── ai/           The assistant, its tools, research search and evals
-│   │   ├── models/       Database tables
-│   │   ├── routes/       HTTP endpoints
-│   │   ├── schemas/      Shapes of the JSON the API returns
-│   │   └── services/     Business logic such as positions and valuation
+│   │   ├── domain/       Pricing rules, permissions, trade types and import errors
+│   │   ├── models/       SQLAlchemy tables registered with Alembic
+│   │   ├── modules/
+│   │   │   └── income/   Payment endpoints, schemas, queries, services and analytics
+│   │   ├── routes/       Other endpoints, request dependencies and error handlers
+│   │   ├── schemas/      Shared types and payloads for routes/
+│   │   ├── services/     Portfolio calculations and other business logic
+│   │   └── main.py       FastAPI startup, middleware and router registration
 │   ├── alembic/          Database migrations
 │   ├── jobs/             Price jobs that run outside the API
 │   ├── sample_data/      Example trades, prices, research notes and eval questions
@@ -335,6 +339,16 @@ portview/
 ├── scripts/sync-api.sh   Regenerate the schema and client types
 └── .github/workflows/    CI, deploy and the daily price refresh
 ```
+
+### Backend
+
+Keep shared rules and value types in `app/domain/` independent of the database and HTTP layer. Schemas can use these types directly. Use `TYPE_CHECKING` for service types used only in method annotations.
+
+Income is the first feature grouped under `app/modules/`. Its `router.py` handles HTTP requests, `schemas.py` defines the payloads and `service.py` validates changes and commits each payment with its audit entry. The payment history, income analytics, cash, holdings and total returns all use `repository.py` to exclude voided payments and apply date filters.
+
+Register routers in `app/main.py` and keep SQLAlchemy models registered in `app/models/__init__.py` so Alembic can discover every table without loading the API.
+
+### Frontend
 
 Route entries in `pages/` choose a layout from `layouts/`. For example, `pages/IncomePage.tsx` renders `features/income/IncomeScreen.tsx` inside `PageLayout`. Sign-in and password recovery share `AuthLayout`.
 

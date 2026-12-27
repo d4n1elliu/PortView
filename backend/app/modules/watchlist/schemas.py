@@ -30,6 +30,8 @@ class WatchlistItem(BaseModel):
     currency: str
     close: Decimal | None
     price_date: date | None
+    previous_price_date: date | None
+    day_change: Decimal | None
     price_status: PriceStatus
     target: PriceTarget | None
     status: Literal["watching", "pending", "reached", "review", "unavailable"]

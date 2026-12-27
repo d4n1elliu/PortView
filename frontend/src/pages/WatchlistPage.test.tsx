@@ -16,6 +16,8 @@ const reached: WatchlistItem = {
   currency: 'AUD',
   close: '41.50',
   price_date: '2026-12-23',
+  previous_price_date: '2026-12-22',
+  day_change: '0.037500',
   price_status: 'current',
   target: { direction: 'at_or_above', price: '40.000000' },
   status: 'reached',
@@ -26,9 +28,30 @@ const pending: WatchlistItem = {
   ticker: 'CBA',
   name: 'Commonwealth Bank',
   close: '100',
+  day_change: '-0.010000',
   target: { direction: 'at_or_below', price: '90' },
   status: 'pending',
   move_to_target: '-0.1',
+}
+const risingTarget: WatchlistItem = {
+  ...pending,
+  ticker: 'WES',
+  name: 'Wesfarmers',
+  day_change: '0.000000',
+  target: { direction: 'at_or_above', price: '102' },
+  move_to_target: '0.02',
+}
+const missing: WatchlistItem = {
+  ...reached,
+  ticker: 'ANZ',
+  name: 'ANZ Group',
+  status: 'watching',
+  price_status: 'missing',
+  close: null,
+  price_date: null,
+  day_change: null,
+  previous_price_date: null,
+  target: null,
 }
 
 beforeEach(() => {
@@ -79,6 +102,79 @@ function show(rows: WatchlistItem[], path: string = ROUTES.watchlist) {
   return { write, load }
 }
 
+function tickers() {
+  const results = screen.getByRole('table', { name: 'Watched securities' })
+  return within(results)
+    .getAllByRole('link')
+    .map((link) => link.textContent)
+}
+
+function sortBy(name: string) {
+  const option = screen.getByRole('option', { name }) as HTMLOptionElement
+  fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: option.value } })
+}
+
+it('orders signed changes numerically and keeps unavailable comparisons last in both directions', async () => {
+  show([reached, pending, risingTarget, missing])
+  fireEvent.click(await screen.findByRole('button', { name: 'Table' }))
+  const change = await screen.findByRole('columnheader', { name: 'Day change' })
+  expect(tickers()).toEqual(['ANZ', 'BHP', 'CBA', 'WES'])
+  expect(screen.getByText('+3.75%').title).toBe('22 Dec 2026 to 23 Dec 2026')
+  expect(screen.getByText('-1.00%')).toBeTruthy()
+  expect(screen.getByText('0.00%')).toBeTruthy()
+  fireEvent.click(within(change).getByRole('button'))
+  expect(change.getAttribute('aria-sort')).toBe('ascending')
+  expect(tickers()).toEqual(['CBA', 'WES', 'BHP', 'ANZ'])
+  sortBy('Biggest gain')
+  expect(change.getAttribute('aria-sort')).toBe('descending')
+  expect(tickers()).toEqual(['BHP', 'WES', 'CBA', 'ANZ'])
+  sortBy('Ticker Z–A')
+  expect(tickers()).toEqual(['WES', 'CBA', 'BHP', 'ANZ'])
+})
+
+it('ranks only pending targets by absolute distance and keeps the scale across filters and layouts', async () => {
+  const { load } = show([reached, pending, risingTarget, missing])
+  fireEvent.click(await screen.findByRole('button', { name: 'Table' }))
+  sortBy('Nearest target')
+  expect(tickers()).toEqual(['WES', 'CBA', 'BHP', 'ANZ'])
+  sortBy('Furthest target')
+  expect(tickers()).toEqual(['CBA', 'WES', 'BHP', 'ANZ'])
+  fireEvent.click(screen.getByRole('button', { name: 'Pending targets 2' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Cards' }))
+  const cards = within(screen.getByRole('list', { name: 'Watched securities' }))
+  expect(cards.getAllByRole('link').map((link) => link.textContent)).toEqual(['CBA', 'WES'])
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'wes' } })
+  expect(
+    cards.getByText('+2.0% to target').nextElementSibling?.firstElementChild?.getAttribute('style'),
+  ).toContain('20%')
+  expect(cards.queryByText('CBA')).toBeNull()
+  expect(
+    screen.getByRole('button', { name: 'Pending targets 2' }).getAttribute('aria-pressed'),
+  ).toBe('true')
+  fireEvent.click(cards.getByRole('button', { name: 'Edit target for WES' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }))
+  expect(tickers()).toEqual(['WES'])
+  expect(
+    screen.getByRole('columnheader', { name: 'Target distance' }).getAttribute('aria-sort'),
+  ).toBe('descending')
+  expect(load).toHaveBeenCalledTimes(1)
+})
+
+it('keeps split reviews and missing prices visible even without a target', async () => {
+  show([{ ...reached, status: 'review' }, pending, missing])
+  fireEvent.click(await screen.findByRole('button', { name: 'Table' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Needs attention 2' }))
+  expect(tickers()).toEqual(['ANZ', 'BHP'])
+  expect(screen.getByText('Review split')).toBeTruthy()
+  expect(screen.getByText('Missing price')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'No target 1' }))
+  expect(tickers()).toEqual(['ANZ'])
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'BHP' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(tickers()).toEqual(['ANZ', 'BHP', 'CBA'])
+})
+
 it('starts empty and adds a security without a target from its detail link', async () => {
   const { write, load } = show([], '/watchlist?ticker=BHP')
   const dialog = within(await screen.findByRole('dialog'))
@@ -86,8 +182,11 @@ it('starts empty and adds a security without a target from its detail link', asy
   load.mockReturnValueOnce(Response.json([{ ...reached, target: null, status: 'watching' }]))
   fireEvent.click(dialog.getByRole('button', { name: 'Add security' }))
   expect(await screen.findByText('Watching')).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Alert history (1 unread)' }).getAttribute('href')).toBe(
+  expect(screen.getByRole('link', { name: 'Alert history' }).getAttribute('href')).toBe(
     ROUTES.priceAlerts,
+  )
+  expect(screen.getByRole('link', { name: '1 unread' }).getAttribute('href')).toBe(
+    ROUTES.priceAlerts + '?unread=1',
   )
   expect(write).toHaveBeenCalledWith(
     expect.stringMatching(/\/watchlist\/BHP$/),
@@ -167,7 +266,7 @@ it('links from dashboard to reached targets and filters stale prices by name', a
   fireEvent.click(link)
   expect(await screen.findByText('BHP Group')).toBeTruthy()
   expect(screen.queryByText('Commonwealth Bank')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Needs attention (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Needs attention 1' }))
   expect(await screen.findByText('Target paused')).toBeTruthy()
   expect(screen.getByText('Stale')).toBeTruthy()
   const search = screen.getByRole('searchbox')
@@ -175,6 +274,15 @@ it('links from dashboard to reached targets and filters stale prices by name', a
   expect(screen.getByText('No securities match these filters.')).toBeTruthy()
   fireEvent.change(search, { target: { value: 'bank' } })
   expect(screen.getByText('Commonwealth Bank')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Edit target for CBA' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(dialog.getByText(/The last close is stale/)).toBeTruthy()
+  fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
+  await screen.findByText('CBA updated.')
+  expect((search as HTMLInputElement).value).toBe('bank')
+  expect(
+    screen.getByRole('button', { name: 'Needs attention 1' }).getAttribute('aria-pressed'),
+  ).toBe('true')
 })
 
 it('recovers from a failed refresh without treating missing prices as reached', async () => {

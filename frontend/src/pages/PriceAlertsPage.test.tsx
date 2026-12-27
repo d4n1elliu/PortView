@@ -131,6 +131,6 @@ it('recovers from a failed refresh and explains an empty history', async () => {
     '/watchlist',
   )
   expect(screen.getByRole('link', { name: 'Email preferences' }).getAttribute('href')).toBe(
-    ROUTES.account,
+    '/account#price-alert-emails',
   )
 })

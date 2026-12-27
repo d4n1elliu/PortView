@@ -7708,6 +7708,17 @@
             "title": "Currency",
             "type": "string"
           },
+          "day_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change"
+          },
           "move_to_target": {
             "anyOf": [
               {
@@ -7722,6 +7733,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "previous_price_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Price Date"
           },
           "price_date": {
             "anyOf": [
@@ -7776,6 +7799,8 @@
           "currency",
           "close",
           "price_date",
+          "previous_price_date",
+          "day_change",
           "price_status",
           "target",
           "status",

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -103,6 +103,56 @@ def test_stale_and_missing_closes_do_not_trigger_targets(client, save):
     assert all(r["status"] == "unavailable" and r["move_to_target"] is None for r in rows)
     save(*closes(stock, {TODAY: "27"}))
     assert items(client)[1]["status"] == "reached"
+
+
+def test_day_change_uses_consecutive_closes_for_each_unowned_security(client, save, monkeypatch):
+    friday, monday, tuesday = date(2026, 11, 6), date(2026, 11, 9), date(2026, 11, 10)
+    monkeypatch.setattr("app.modules.watchlist.service.market_today", lambda: monday)
+    cba, tls, wow = save(make_security("CBA"), make_security("TLS"), make_security("WOW"))
+    save(*closes(cba, {friday: "90", monday: "80", tuesday: "95"}))
+    save(*closes(tls, {friday: "30", monday: "30"}))
+    save(*closes(wow, {friday - timedelta(days=1): "25", monday: "26"}))
+    for ticker in ("BHP", "CBA", "TLS", "WOW"):
+        watch(client, ticker)
+
+    missing, falling, flat, gap = items(client)
+    assert falling["previous_price_date"] == friday.isoformat()
+    assert falling["price_date"] == monday.isoformat()
+    assert falling["day_change"] == "-0.111111"
+    assert flat["day_change"] == "0.000000"
+    assert gap["price_status"] == "current"
+    for row in (missing, gap):
+        assert row["previous_price_date"] is None
+        assert row["day_change"] is None
+    assert client.get("/holdings").json() == []
+
+    monkeypatch.setattr("app.modules.watchlist.service.market_today", lambda: date(2026, 11, 16))
+    for row in items(client):
+        assert row["day_change"] is None
+        assert row["previous_price_date"] is None
+
+
+def test_day_change_adjusts_for_a_split_even_while_the_target_needs_review(
+    client, save, monkeypatch
+):
+    monday, tuesday = date(2026, 11, 9), date(2026, 11, 10)
+    monkeypatch.setattr("app.modules.watchlist.service.market_today", lambda: tuesday)
+    stock = save(make_security("CBA"))
+    save(*closes(stock, {monday: "100"}))
+    watch(client, "CBA", "60", "at_or_below")
+    assert items(client)[0]["day_change"] is None
+    save(
+        StockSplit(
+            security=stock, effective_date=tuesday, new_units=2, old_units=1, recorded_by_id=1
+        ),
+        *closes(stock, {tuesday: "52"}),
+    )
+
+    (row,) = items(client)
+    assert row["day_change"] == "0.040000"
+    assert row["previous_price_date"] == monday.isoformat()
+    assert row["status"] == "review"
+    assert row["move_to_target"] is None
 
 
 def test_target_needs_review_when_split_is_recorded_or_reversed(client, save):

@@ -10,7 +10,7 @@ function subscribe(update: () => void) {
   return () => compact?.removeEventListener('change', update)
 }
 
-export function usePositionLayout() {
+export function useTableLayout() {
   const smallScreen = useSyncExternalStore(subscribe, () => compact?.matches ?? false)
   const [choice, setChoice] = useState<Layout | null>(null)
   return [choice ?? (smallScreen ? 'Cards' : 'Table'), setChoice] as const

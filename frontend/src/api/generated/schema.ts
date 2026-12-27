@@ -2711,8 +2711,10 @@ export interface components {
         WatchlistItem: {
             close: string | null;
             currency: string;
+            day_change: string | null;
             move_to_target: string | null;
             name: string;
+            previous_price_date: string | null;
             price_date: string | null;
             price_status: "current" | "stale" | "missing";
             status: "watching" | "pending" | "reached" | "review" | "unavailable";

@@ -22,7 +22,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
 - **Price scenarios.** Compare how the same market, sector and holding price changes would affect the current portfolio and a rebalance preview.
 - **Holdings.** Compare market values, daily price changes and position weights in a configurable table or cards. Select a ticker to see its price history and trades.
-- **Watchlist.** Follow securities privately and see which price targets the latest daily closes have reached, even for securities you don’t hold.
+- **Watchlist.** Compare daily price changes and see which securities are closest to your targets, including securities you don’t hold.
 - **Price alerts.** Get optional emails for new watchlist target crossings, review alert history and mark alerts as read.
 - **Portfolio reports.** Preview and print completed weeks or months, schedule email summaries and review delivery history.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
@@ -293,17 +293,21 @@ Open **Security catalogue** from Trades, Holdings or Watchlist. Search by ticker
 
 All roles can use **Watchlist → Add security** to follow a ticker from the catalogue. Choose **At or above** or **At or below** to set a price in the security’s currency. Choose **Watch without a target** to clear it. Only the signed-in user can see or change their list. Watchlist changes leave trades, holdings and shared allocation targets untouched.
 
+Select a summary count to filter the list, then search by ticker or name. **Needs attention** includes stale or missing prices and targets that need a split review. A security without a target can also need a price check. Switch between **Table** and **Cards** to keep the same search, filter and order.
+
+**Day change** compares the latest close with the previous weekday’s close, both adjusted for splits. A dash means the latest price is missing or stale, or there is no comparable pair of closes. **Nearest target** sorts pending targets by the size of the percentage move needed in either direction. A shorter bar means a smaller move. The scale uses the largest pending move across your watchlist even while filtering. Securities without a comparable value sort last in either direction.
+
 PortView checks the latest stored daily close when you open or refresh the watchlist or dashboard. A target remains marked as reached while the close meets the condition, including equality. Stale or missing prices pause the check. After a split or consolidation is recorded or reversed, review the price per unit and save the target again.
 
 ### Price alert history
 
-Open **Watchlist → Alert history** or follow the unread count on the dashboard. Each alert keeps the date, close, currency and target from the price refresh that detected it. Editing or removing a target leaves past alerts in your account. Opening the page leaves alerts unread. Mark one alert or the visible page as read.
+Open **Watchlist → Alert history** for all alerts or select the unread count on Watchlist or Dashboard to see only unread alerts. Each alert keeps the date, close, currency and target from the price refresh that detected it. Editing or removing a target leaves past alerts in your account. Opening the page leaves alerts unread. Mark one alert or the visible page as read.
 
 The weekday price job checks new closes in date order, including while you’re signed out. Saving a target that is already met doesn’t create an alert. Once a target is reached, a close must move outside the condition before it can trigger again. A retry skips previously checked dates, and corrections to those dates don’t rewrite alerts. Only closes that are still current at refresh time are eligible.
 
 ### Watchlist emails
 
-In **Account → Price alert emails**, turn on email for new target crossings. Delivery is off by default. PortView sends the ticker, closing price, target and date to your account address. Opening an email leaves your unread count unchanged. Turning email off cancels pending deliveries. Turning it back on starts with the next new alert.
+Select **Price alert emails** on Watchlist to open the setting in Account. Delivery is off by default. PortView sends the ticker, closing price, target and date to your account address. Opening an email leaves your unread count unchanged. Turning email off cancels pending deliveries. Turning it back on starts with the next new alert.
 
 The sender skips stale, missing or corrected closes, changed or removed targets, and targets awaiting split review. Your in-app history stays available even if delivery fails.
 
@@ -695,6 +699,8 @@ Run `npm --prefix frontend run test:e2e -- global-search.spec.ts` to check keybo
 Run `npm --prefix frontend run test:e2e -- saved-views.spec.ts` to check bookmarks across sessions, account isolation, mobile filters, stale edits and recovery from failed requests.
 
 Run `npm --prefix frontend run test:e2e -- dashboard-layout.spec.ts` to check chart order, pinning, cross-session conflicts, keyboard controls, mobile retries and shared demo defaults.
+
+Run `npm --prefix frontend run test:e2e -- watchlist.spec.ts` to check target editing, daily changes, sorting, responsive layouts, keyboard focus and the email settings link.
 
 Run `npm --prefix frontend run test:e2e -- first-portfolio.spec.ts onboarding.spec.ts` to check the guide, permissions, dismissal and keyboard navigation. The phone walkthrough starts its own empty portfolio with a current test price and records a deposit, buy and sale through the forms.
 

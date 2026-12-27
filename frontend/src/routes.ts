@@ -52,6 +52,7 @@ export function pagesFor(user: { ai_enabled: boolean }): Page[] {
 
 export const HOME = ROUTES.dashboard
 export const HEALTH_SETTINGS = ROUTES.account + '#health-alerts'
+export const PRICE_ALERT_SETTINGS = ROUTES.account + '#price-alert-emails'
 export const SECURITY_ACTIVITY = ROUTES.account + '#security-activity'
 
 export function reportPath(frequency: ReportFrequency, on?: string) {
@@ -113,13 +114,10 @@ export function returnPage(state: unknown): Page | undefined {
     return { path, label: 'Portfolio reports' }
   }
   if (from === ROUTES.account) {
-    const path =
-      hash === '#health-alerts'
-        ? HEALTH_SETTINGS
-        : hash === '#security-activity'
-          ? SECURITY_ACTIVITY
-          : ROUTES.account
-    return { path, label: 'Account' }
+    const path = [HEALTH_SETTINGS, PRICE_ALERT_SETTINGS, SECURITY_ACTIVITY].find(
+      (link) => typeof hash === 'string' && link === from + hash,
+    )
+    return { path: path ?? ROUTES.account, label: 'Account' }
   }
   if (from === ROUTES.dataQuality) return { path: ROUTES.dataQuality, label: 'Data quality' }
   if (from === ROUTES.gettingStarted)
@@ -131,6 +129,8 @@ export function returnPage(state: unknown): Page | undefined {
   if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
   if (from === ROUTES.healthAlerts)
     return { path: ROUTES.healthAlerts, label: 'Portfolio health alerts' }
-  if (from === ROUTES.priceAlerts) return { path: ROUTES.priceAlerts, label: 'Price alerts' }
+  if (from === ROUTES.priceAlerts) {
+    return { path: search === '?unread=1' ? from + search : from, label: 'Price alerts' }
+  }
   return PAGES.find((page) => page.path === from)
 }

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { CashBalance } from '../api/cash'
+import type { CashBalance } from '../features/cash/api'
 import type { Holding, PortfolioHistoryPoint, PortfolioPerformance } from '../api/types'
 import { AuthContext } from '../lib/auth'
 import { ROUTES } from '../routes'

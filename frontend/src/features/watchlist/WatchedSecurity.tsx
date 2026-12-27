@@ -1,9 +1,9 @@
-import type { WatchlistItem } from '../api/watchlist'
-import { formatCurrency, formatDate, formatSignedPercent, NO_VALUE } from '../lib/format'
-import { MUTED_TEXT } from '../lib/styles'
-import Badge from './ui/Badge'
-import Button from './ui/Button'
-import TickerLink from './TickerLink'
+import TickerLink from '../../components/TickerLink'
+import Badge from '../../components/ui/Badge'
+import Button from '../../components/ui/Button'
+import { formatCurrency, formatDate, formatSignedPercent, NO_VALUE } from '../../lib/format'
+import { MUTED_TEXT } from '../../lib/styles'
+import type { WatchlistItem } from './api'
 
 function TargetStatus({ item }: { item: WatchlistItem }) {
   switch (item.status) {

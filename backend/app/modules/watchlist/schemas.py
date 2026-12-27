@@ -23,6 +23,8 @@ class WatchlistInput(BaseModel):
 
 
 class WatchlistItem(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     ticker: str
     name: str
     currency: str

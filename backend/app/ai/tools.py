@@ -20,6 +20,7 @@ from app.ai.retrieval import (
 )
 from app.domain.trades import TradeSide
 from app.models.security import DEFAULT_CURRENCY
+from app.modules.cash.service import cash_history
 from app.schemas.holding import HoldingRead
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
@@ -27,7 +28,6 @@ from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod
 from app.schemas.security import PriceRead, SecurityRead
 from app.schemas.trade import TradeRead
 from app.services import (
-    cash,
     holdings,
     portfolio_history,
     portfolio_performance,
@@ -77,7 +77,7 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
         day = as_of or market_today()
         if day > market_today():
             return _error("The date must not be in the future.")
-        _, totals = cash.cash_history(db, day)
+        _, totals = cash_history(db, day)
         rows = []
         for total in totals:
             row = total.model_dump(mode="json")

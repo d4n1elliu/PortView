@@ -23,6 +23,8 @@ class VoidTransfer(BaseModel):
 
 
 class TransferRead(TransferInput):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     id: int
     recorded_by: str
 
@@ -40,6 +42,8 @@ class TransferRead(TransferInput):
 
 
 class CashEntry(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     id: int
     effective_date: date
     kind: Literal["deposit", "withdrawal", "buy", "sell", "dividend", "distribution"]
@@ -51,6 +55,8 @@ class CashEntry(BaseModel):
 
 
 class CashBalance(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     currency: str
     balance: Decimal = Decimal("0.00")
     deposits: Decimal = Decimal("0.00")

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, it, expect, vi } from 'vitest'
 import { AuthContext } from '../lib/auth'
 import type { User } from '../api/types'
+import type { CashEntry, CashPage as CashPageData } from '../features/cash/api'
 import CashPage from './CashPage'
 
 afterEach(() => {
@@ -12,7 +13,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const transfer = {
+const transfer: CashEntry = {
   id: 3,
   kind: 'deposit',
   currency: 'AUD',
@@ -32,7 +33,7 @@ const totals = {
   oversold: false,
   first_shortfall_on: null,
 }
-const page = {
+const page: CashPageData = {
   balances: [totals],
   as_of: '2026-02-02',
   currencies: ['AUD', 'USD'],
@@ -129,6 +130,22 @@ it('retains a rejected withdrawal and refreshes the selected currency on save', 
   expect(await screen.findByText('Transfer recorded.')).toBeTruthy()
   await waitFor(() => expect(fetch.mock.calls.at(-1)?.[0]).toContain('currency=USD'))
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('preserves the cents of a large deposit without a reference', async () => {
+  const { post } = renderCash()
+  await screen.findByText('Cash activity')
+  fireEvent.click(screen.getByText('Record transfer'))
+  fill('Amount', '900719925474099.91')
+  fireEvent.click(screen.getByText('Save transfer'))
+  expect(await screen.findByText('Transfer recorded.')).toBeTruthy()
+  expect(post).toHaveBeenCalledWith(expect.stringMatching(/\/cash$/), {
+    kind: 'deposit',
+    currency: 'AUD',
+    effective_date: '2026-02-02',
+    amount: '900719925474099.91',
+    reference: '',
+  })
 })
 
 it('offers a reasoned void only for manual transfers', async () => {

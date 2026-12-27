@@ -5,10 +5,11 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.domain.pricing import price_status
+from app.modules.cash.repository import currencies
+from app.modules.cash.service import cash_history
 from app.schemas.common import CENTS, round_decimal
 from app.schemas.portfolio_risk import RiskPeriod
 from app.schemas.portfolio_value import PortfolioValueHistory, PortfolioValuePoint
-from app.services.cash import cash_history, currencies
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
 from app.services.money_weighted import compare_returns

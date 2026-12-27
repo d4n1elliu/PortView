@@ -6,9 +6,15 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.domain.permissions import Permission
 from app.models import User
+from app.modules.cash import service
+from app.modules.cash.schemas import (
+    CashBalance,
+    CashPage,
+    TransferInput,
+    TransferRead,
+    VoidTransfer,
+)
 from app.routes.dependencies import PageParams, page_params, require_permission
-from app.schemas.cash import CashBalance, CashPage, TransferInput, TransferRead, VoidTransfer
-from app.services import cash
 from app.services.market_time import market_today
 
 router = APIRouter(prefix="/cash", tags=["cash"])
@@ -23,18 +29,18 @@ def activity(
     page: PageParams = Depends(page_params),
     db: Session = Depends(get_db),
 ):
-    return cash.list_cash(db, as_of, currency, transfers_only, page.limit, page.offset)
+    return service.list_cash(db, as_of, currency, transfers_only, page.limit, page.offset)
 
 
 @router.get("/balances", response_model=list[CashBalance])
 def balances(db: Session = Depends(get_db)):
-    _, totals = cash.cash_history(db, market_today())
+    _, totals = service.cash_history(db, market_today())
     return totals
 
 
 @router.post("", response_model=TransferRead, status_code=201)
 def record(data: TransferInput, db: Session = Depends(get_db), user: User = Depends(operations)):
-    return cash.record_transfer(db, data, user)
+    return service.record_transfer(db, data, user)
 
 
 @router.post("/{transfer_id}/void", status_code=204)
@@ -44,4 +50,4 @@ def cancel(
     db: Session = Depends(get_db),
     user: User = Depends(operations),
 ):
-    cash.void_transfer(db, transfer_id, data.reason, user)
+    service.void_transfer(db, transfer_id, data.reason, user)

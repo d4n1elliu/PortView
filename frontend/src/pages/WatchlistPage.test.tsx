@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import type { WatchlistItem } from '../api/watchlist'
-import WatchlistHighlights from '../components/WatchlistHighlights'
+import type { WatchlistItem } from '../features/watchlist/api'
+import WatchlistHighlights from '../features/watchlist/WatchlistHighlights'
 import { AuthContext } from '../lib/auth'
 import { ROUTES } from '../routes'
 import WatchlistPage from './WatchlistPage'

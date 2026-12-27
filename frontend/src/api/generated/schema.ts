@@ -1031,23 +1031,23 @@ export interface components {
             title: string;
         };
         CashBalance: {
-            balance?: string;
+            balance: string;
             currency: string;
-            deposits?: string;
-            first_shortfall_on?: string | null;
-            income?: string;
-            oversold?: boolean;
-            trade_cash?: string;
-            withdrawals?: string;
+            deposits: string;
+            first_shortfall_on: string | null;
+            income: string;
+            oversold: boolean;
+            trade_cash: string;
+            withdrawals: string;
         };
         CashEntry: {
             amount: string;
-            balance?: string;
+            balance: string;
             currency: string;
             effective_date: string;
             id: number;
             kind: "deposit" | "withdrawal" | "buy" | "sell" | "dividend" | "distribution";
-            recorded_by?: string | null;
+            recorded_by: string | null;
             reference: string;
         };
         CashPage: {
@@ -1772,7 +1772,7 @@ export interface components {
             id: number;
             kind: components["schemas"]["TransferKind"];
             recorded_by: string;
-            reference?: string;
+            reference: string;
         };
         UserRead: {
             ai_enabled: boolean;
@@ -1809,7 +1809,7 @@ export interface components {
         WatchlistItem: {
             close: string | null;
             currency: string;
-            move_to_target?: string | null;
+            move_to_target: string | null;
             name: string;
             price_date: string | null;
             price_status: "current" | "stale" | "missing";

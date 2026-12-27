@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import BENCHMARK_TICKER, MARKET_TIMEZONE
 from app.domain.pricing import price_status
 from app.models import AllocationPlan
-from app.schemas.cash import CashBalance
+from app.modules.cash.schemas import CashBalance
 from app.schemas.report import ReportFrequency, ReportPreview, ReportSection
 from app.schemas.statement import Statement
 from app.services.allocation import (

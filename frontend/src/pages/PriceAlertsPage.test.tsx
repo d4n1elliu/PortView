@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { PriceAlert } from '../api/watchlist'
+import type { PriceAlert } from '../features/watchlist/api'
 import { AuthContext } from '../lib/auth'
 import { ROUTES } from '../routes'
 import PriceAlertsPage from './PriceAlertsPage'

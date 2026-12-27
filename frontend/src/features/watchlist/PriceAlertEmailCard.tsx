@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
-import { messageFrom } from '../api/client'
-import { getAlertEmailSettings, setAlertEmails } from '../api/watchlist'
-import type { AlertEmailSettings } from '../api/watchlist'
-import { useApiQuery } from '../hooks/useApiQuery'
-import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
-import { ROUTES } from '../routes'
-import Alert from './ui/Alert'
-import Card from './ui/Card'
-import EmailSwitch from './ui/EmailSwitch'
-import LoadError from './ui/LoadError'
+import { messageFrom } from '../../api/client'
+import Alert from '../../components/ui/Alert'
+import Card from '../../components/ui/Card'
+import EmailSwitch from '../../components/ui/EmailSwitch'
+import LoadError from '../../components/ui/LoadError'
+import { useApiQuery } from '../../hooks/useApiQuery'
+import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ROUTES } from '../../routes'
+import { getAlertEmailSettings, setAlertEmails } from './api'
+import type { AlertEmailSettings } from './api'
 
 function EmailPreference({ email, initial }: { email: string; initial: AlertEmailSettings }) {
   const [{ enabled, available }, setSettings] = useState(initial)

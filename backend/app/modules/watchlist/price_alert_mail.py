@@ -3,12 +3,12 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from html import escape
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import MailSettings
 from app.domain.pricing import price_status
-from app.models import Price, PriceAlert, PriceAlertEmail, Security, User, WatchlistEntry
+from app.models import PriceAlert, User, WatchlistEntry
+from app.modules.watchlist import repository
 from app.services import mail, users
 from app.services.market_time import market_today
 from app.services.splits import active_splits, price_in_units
@@ -68,11 +68,7 @@ def _eligible(db: Session, alert: PriceAlert, user: User) -> bool:
     splits = active_splits(db, {alert.security_id})
     if entry.split_ids != [split.id for split in splits]:
         return False
-    price = db.scalar(
-        select(Price).where(
-            Price.security_id == alert.security_id, Price.price_date == alert.price_date
-        )
-    )
+    price = repository.price_for_alert(db, alert)
     if price is None:
         return False
     close = price_in_units(price, today, splits).quantize(
@@ -89,19 +85,7 @@ def _idle_seconds(now: datetime) -> int:
 
 def deliver_next(db: Session, settings: MailSettings, now: datetime) -> float:
     """Process one delivery and return the delay until the next check."""
-    query = (
-        select(PriceAlertEmail, PriceAlert, User, Security.ticker)
-        .select_from(PriceAlertEmail)
-        .join(PriceAlertEmail.alert)
-        .join(User, User.id == PriceAlert.user_id)
-        .join(Security, Security.id == PriceAlert.security_id)
-        .where(PriceAlertEmail.status == "pending")
-        .order_by(PriceAlertEmail.next_attempt_at, PriceAlertEmail.alert_id)
-        .limit(1)
-        .with_for_update(of=PriceAlertEmail, skip_locked=True)
-        .execution_options(populate_existing=True)
-    )
-    row = db.execute(query).one_or_none()
+    row = repository.lock_next_delivery(db)
     if row is None:
         return _idle_seconds(now)
     delivery, alert, user, ticker = row

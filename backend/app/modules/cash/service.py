@@ -2,21 +2,19 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from itertools import groupby
 
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 
 from app.models import (
     CashTransfer,
     LedgerEvent,
-    Security,
     StockSplit,
     Trade,
     TransferKind,
     User,
 )
-from app.models.security import DEFAULT_CURRENCY
+from app.modules.cash import repository
+from app.modules.cash.schemas import CashBalance, CashEntry, CashPage, TransferInput, TransferRead
 from app.modules.income.repository import payments_through
-from app.schemas.cash import CashBalance, CashEntry, CashPage, TransferInput, TransferRead
 from app.schemas.common import CENTS, round_decimal
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
@@ -26,30 +24,14 @@ from app.services.splits import active_splits, timeline
 from app.services.trades import list_trades_oldest_first
 
 
-def currencies(db: Session) -> list[str]:
-    return sorted(
-        {
-            DEFAULT_CURRENCY,
-            *db.scalars(select(Security.currency).where(Security.archived_at.is_(None)).distinct()),
-            *db.scalars(select(CashTransfer.currency).distinct()),
-        }
-    )
-
-
 def _entries(
     db: Session,
     as_of: date,
     trades: list[Trade] | None = None,
     splits: list[StockSplit] | None = None,
 ) -> tuple[list[CashEntry], set[str]]:
-    transfers = db.scalars(
-        select(CashTransfer)
-        .options(joinedload(CashTransfer.recorded_by))
-        .where(CashTransfer.voided_at.is_(None), CashTransfer.effective_date <= as_of)
-        .order_by(CashTransfer.id)
-    )
     entries, withdrawals = [], []
-    for transfer in transfers:
+    for transfer in repository.transfers_through(db, as_of):
         deposit = transfer.kind == TransferKind.DEPOSIT
         entry = CashEntry(
             id=transfer.id,
@@ -168,23 +150,13 @@ def list_cash(
         limit=limit,
         offset=offset,
         balances=balances,
-        currencies=currencies(db),
+        currencies=repository.currencies(db),
         as_of=as_of,
     )
 
 
-def _lock_currency(db: Session, currency: str):
-    # A currency can have transfers before its first security or trade exists.
-    db.execute(select(func.pg_advisory_xact_lock(func.hashtext("portview.cash." + currency))))
-
-
 def _check_funds(db: Session, currency: str, effective_date: date, amount: Decimal):
-    ids = set(
-        db.scalars(
-            select(Security.id).where(Security.currency == currency, Security.archived_at.is_(None))
-        )
-    )
-    lock_securities(db, ids)
+    lock_securities(db, repository.security_ids(db, currency))
     entries, _ = _entries(db, market_today())
     changes = {effective_date: -amount}
     for entry in entries:
@@ -204,18 +176,18 @@ def _check_funds(db: Session, currency: str, effective_date: date, amount: Decim
 def record_transfer(db: Session, data: TransferInput, user: User):
     if data.effective_date > market_today():
         raise InvalidEntry("Enter a transfer date on or before today.")
-    if data.currency not in currencies(db):
+    if data.currency not in repository.currencies(db):
         raise InvalidEntry("Choose a portfolio currency.")
     data.amount = round_decimal(data.amount, CENTS)
-    _lock_currency(db, data.currency)
-    duplicate = db.scalar(select(CashTransfer.id).filter_by(**data.model_dump(), voided_at=None))
-    if duplicate:
+    repository.lock_currency(db, data.currency)
+    values = data.model_dump()
+    if repository.transfer_exists(db, values):
         raise LedgerConflict(
             "This transfer already exists. Use a different reference for a separate transfer."
         )
     if data.kind == TransferKind.WITHDRAWAL:
         _check_funds(db, data.currency, data.effective_date, data.amount)
-    transfer = CashTransfer(**data.model_dump(), recorded_by=user)
+    transfer = CashTransfer(**values, recorded_by=user)
     db.add(transfer)
     db.flush()
     result = TransferRead.from_transfer(transfer)
@@ -232,12 +204,12 @@ def record_transfer(db: Session, data: TransferInput, user: User):
 
 
 def void_transfer(db: Session, transfer_id: int, reason: str, user: User):
-    transfer = db.get(CashTransfer, transfer_id, with_for_update=True, populate_existing=True)
+    transfer = repository.lock_transfer(db, transfer_id)
     if transfer is None:
         raise MissingEntry("Transfer not found.")
     if transfer.voided_at:
         raise LedgerConflict("This transfer has already been voided.")
-    _lock_currency(db, transfer.currency)
+    repository.lock_currency(db, transfer.currency)
     if transfer.kind == TransferKind.DEPOSIT:
         _check_funds(db, transfer.currency, transfer.effective_date, transfer.amount)
     transfer.voided_at = datetime.now(UTC)

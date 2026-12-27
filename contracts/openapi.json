@@ -490,7 +490,14 @@
           }
         },
         "required": [
-          "currency"
+          "currency",
+          "balance",
+          "deposits",
+          "withdrawals",
+          "trade_cash",
+          "income",
+          "first_shortfall_on",
+          "oversold"
         ],
         "title": "CashBalance",
         "type": "object"
@@ -553,7 +560,9 @@
           "kind",
           "currency",
           "amount",
-          "reference"
+          "reference",
+          "recorded_by",
+          "balance"
         ],
         "title": "CashEntry",
         "type": "object"
@@ -5076,6 +5085,7 @@
           "effective_date",
           "currency",
           "amount",
+          "reference",
           "id",
           "recorded_by"
         ],
@@ -5342,7 +5352,8 @@
           "price_date",
           "price_status",
           "target",
-          "status"
+          "status",
+          "move_to_target"
         ],
         "title": "WatchlistItem",
         "type": "object"

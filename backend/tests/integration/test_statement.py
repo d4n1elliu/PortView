@@ -6,7 +6,7 @@ from io import StringIO
 import pytest
 
 from app.models import CashTransfer, IncomePayment, Role, StockSplit
-from app.services.cash import cash_history
+from app.modules.cash.service import cash_history
 from app.services.market_time import market_today
 from app.services.trades import list_trades_oldest_first
 from factories import buy, closes, make_security, make_user, sell, sign_in

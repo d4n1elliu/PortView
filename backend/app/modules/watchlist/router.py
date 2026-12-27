@@ -3,8 +3,13 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Security, User
-from app.routes.dependencies import PageParams, get_current_user, get_security, page_params
-from app.schemas.watchlist import (
+from app.modules.watchlist.alerts import (
+    email_settings,
+    list_alerts,
+    mark_read,
+    set_email_preference,
+)
+from app.modules.watchlist.schemas import (
     AlertEmailPreference,
     AlertEmailSettings,
     AlertPage,
@@ -12,8 +17,8 @@ from app.schemas.watchlist import (
     WatchlistInput,
     WatchlistItem,
 )
-from app.services.price_alerts import email_settings, list_alerts, mark_read, set_email_preference
-from app.services.watchlist import remove_entry, save_entry, watchlist
+from app.modules.watchlist.service import remove_entry, save_entry, watchlist
+from app.routes.dependencies import PageParams, get_current_user, get_security, page_params
 
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
 

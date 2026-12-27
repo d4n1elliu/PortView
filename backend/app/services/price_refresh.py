@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import BENCHMARK_TICKER, PRICE_LOOKBACK_DAYS, PRICE_REFRESH_OVERLAP_DAYS
 from app.domain.pricing import DailyClose, price_status
 from app.models import BenchmarkPrice, Price, Security
-from app.services.price_alerts import record_price_alerts
+from app.modules.watchlist.alerts import record_price_alerts
 from app.services.price_provider import PriceProvider, ProviderError
 from app.services.prices import latest_price_dates, save_closes
 from app.services.securities import list_securities

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 
 import { messageFrom } from '../../api/client'
 import Alert from '../../components/ui/Alert'
@@ -6,8 +7,10 @@ import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import LoadError from '../../components/ui/LoadError'
 import Pagination from '../../components/ui/Pagination'
+import { LOCALE } from '../../config'
 import { formatCount, formatRange } from '../../lib/format'
-import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
+import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { ROUTES } from '../../routes'
 import NotificationRow from './NotificationRow'
 import { markAllRead, setNotificationRead } from './api'
 import type { Category, NotificationItem } from './api'
@@ -23,12 +26,12 @@ function Inbox({ category, unreadOnly }: { category: Category | ''; unreadOnly: 
   const [notice, setNotice] = useState('')
   const summary = useRef<HTMLParagraphElement>(null)
   const notifications = useNotifications()
-  const { state, reload, isRefreshing } = useNotificationPage(
-    PAGE_SIZE,
+  const { state, reload, isRefreshing } = useNotificationPage({
+    limit: PAGE_SIZE,
     offset,
     category,
     unreadOnly,
-  )
+  })
   const page = state.status === 'loaded' && state.data.offset === offset ? state.data : null
 
   function changePage(next: number) {
@@ -158,13 +161,19 @@ function Inbox({ category, unreadOnly }: { category: Category | ''; unreadOnly: 
 }
 
 export default function NotificationsScreen() {
+  const muted = useNotifications()?.counts?.muted_categories ?? []
   const [category, setCategory] = useState<Category | ''>('')
   const [unreadOnly, setUnreadOnly] = useState(false)
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Notifications</h1>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <h1 className="text-2xl font-semibold">Notifications</h1>
+          <Link to={ROUTES.notificationPreferences} className={TEXT_LINK + ' text-sm'}>
+            Notification preferences
+          </Link>
+        </div>
         <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-2 sm:w-auto">
           <select
             aria-label="Filter notifications by category"
@@ -190,6 +199,13 @@ export default function NotificationsScreen() {
           </label>
         </div>
       </div>
+      {muted.length > 0 && (
+        <p className={MUTED_TEXT}>
+          The bell skips{' '}
+          {new Intl.ListFormat(LOCALE).format(muted.map((key) => categoryLabels[key]))}. These
+          notifications still appear in your inbox.
+        </p>
+      )}
       <Inbox key={category + unreadOnly} category={category} unreadOnly={unreadOnly} />
     </>
   )

@@ -24,6 +24,7 @@ const HealthAlertsPage = lazy(() => import('./pages/HealthAlertsPage'))
 const HoldingsPage = lazy(() => import('./pages/HoldingsPage'))
 const IncomePage = lazy(() => import('./pages/IncomePage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
+const NotificationPreferencesPage = lazy(() => import('./pages/NotificationPreferencesPage'))
 const PriceAlertsPage = lazy(() => import('./pages/PriceAlertsPage'))
 const ReportsPage = lazy(() => import('./pages/ReportsPage'))
 const ResearchDocumentPage = lazy(() => import('./pages/ResearchDocumentPage'))
@@ -50,6 +51,10 @@ function AppRouter() {
               <Route path={ROUTES.watchlist} element={<WatchlistPage />} />
               <Route path={ROUTES.healthAlerts} element={<HealthAlertsPage />} />
               <Route path={ROUTES.notifications} element={<NotificationsPage />} />
+              <Route
+                path={ROUTES.notificationPreferences}
+                element={<NotificationPreferencesPage />}
+              />
               <Route path={ROUTES.priceAlerts} element={<PriceAlertsPage />} />
               <Route path={ROUTES.allocation} element={<AllocationPage />} />
               <Route path={ROUTES.cash} element={<CashPage />} />

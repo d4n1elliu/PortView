@@ -7,6 +7,6 @@ import { NotificationContext, useVisibleRefresh } from './useNotifications'
 export default function NotificationProvider({ children }: { children: ReactNode }) {
   const { state, reload } = useApiQuery(getUnreadCount, { keepPreviousData: true })
   useVisibleRefresh(reload)
-  const unread = state.status === 'loaded' ? state.data.unread : null
-  return <NotificationContext value={{ unread, refresh: reload }}>{children}</NotificationContext>
+  const counts = state.status === 'loaded' ? state.data : null
+  return <NotificationContext value={{ counts, refresh: reload }}>{children}</NotificationContext>
 }

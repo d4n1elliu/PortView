@@ -4,21 +4,49 @@ import type { components } from '../../api/generated/schema'
 export type NotificationPage = components['schemas']['NotificationPage']
 export type NotificationItem = NotificationPage['items'][number]
 export type Category = NotificationItem['event']['category']
+export type UnreadCount = components['schemas']['UnreadCount']
+export type NotificationPreferences = components['schemas']['NotificationPreferences']
+export type BellMute = components['schemas']['BellMute']
+export type BellCategory = BellMute['category']
+export type BellAction = components['schemas']['NotificationPreferenceChange']['changes'][string]
+export type BellChanges = Partial<Record<BellCategory, BellAction>>
+
+const PREFERENCES = '/notifications/preferences'
+
+export function getPreferences(signal: AbortSignal) {
+  return request<NotificationPreferences>(PREFERENCES, { signal })
+}
+
+export function savePreferences(changes: BellChanges) {
+  return request<NotificationPreferences>(PREFERENCES, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      changes,
+    } satisfies components['schemas']['NotificationPreferenceChange']),
+  })
+}
 
 export function getUnreadCount(signal: AbortSignal) {
-  return request<components['schemas']['UnreadCount']>('/notifications/unread', { signal })
+  return request<UnreadCount>('/notifications/unread', { signal })
+}
+
+export interface NotificationFilters {
+  limit: number
+  offset?: number
+  category?: Category | ''
+  unreadOnly?: boolean
+  bellOnly?: boolean
 }
 
 export function getNotifications(
-  category: Category | '',
-  unreadOnly: boolean,
-  limit: number,
-  offset: number,
+  { limit, offset = 0, category, unreadOnly, bellOnly }: NotificationFilters,
   signal: AbortSignal,
 ) {
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
   if (category) params.set('category', category)
   if (unreadOnly) params.set('unread_only', 'true')
+  if (bellOnly) params.set('bell_only', 'true')
   return request<NotificationPage>('/notifications?' + params, { signal })
 }
 

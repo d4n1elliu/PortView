@@ -58,7 +58,9 @@ function show(...responses: Response[]) {
   vi.stubGlobal('fetch', request)
   render(
     <MemoryRouter>
-      <NotificationContext value={{ unread: 1, refresh }}>
+      <NotificationContext
+        value={{ counts: { unread: 1, bell_unread: 1, muted_categories: [] }, refresh }}
+      >
         <NotificationsScreen />
       </NotificationContext>
     </MemoryRouter>,
@@ -199,4 +201,28 @@ it('recovers from a failed load and refreshes when the tab regains focus', async
   fireEvent.focus(window)
   await waitFor(() => expect(request).toHaveBeenCalledTimes(3))
   expect(await screen.findByText('BHP reached your price target')).toBeTruthy()
+})
+
+it('keeps the complete inbox available when categories are muted in the bell', async () => {
+  const request = vi.fn(async (_url: string) => page([price, report]))
+  vi.stubGlobal('fetch', request)
+  render(
+    <MemoryRouter>
+      <NotificationContext
+        value={{
+          counts: { unread: 2, bell_unread: 0, muted_categories: ['watchlist', 'reports'] },
+          refresh: vi.fn(),
+        }}
+      >
+        <NotificationsScreen />
+      </NotificationContext>
+    </MemoryRouter>,
+  )
+  await screen.findByRole('list', { name: 'Notification history' })
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  expect(screen.getByText(/The bell skips Watchlist and Reports/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Notification preferences' }).getAttribute('href')).toBe(
+    '/notifications/preferences',
+  )
+  expect(request.mock.calls[0][0]).not.toContain('bell_only')
 })

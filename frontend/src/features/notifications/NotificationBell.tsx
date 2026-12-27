@@ -13,13 +13,21 @@ export default function NotificationBell() {
   const notifications = useNotifications()
   const { open, setOpen, panelId, container, toggle } = useHeaderDisclosure()
   if (!notifications) return null
-  const { unread, refresh } = notifications
+  const { counts, refresh } = notifications
+  const unread = counts?.bell_unread ?? counts?.unread
+  const muted = counts?.muted_categories?.length ?? 0
   return (
     <div ref={container} className="shrink-0 sm:relative">
       <button
         ref={toggle}
         type="button"
-        aria-label={unread == null ? 'Notifications' : `Notifications, ${unread} unread`}
+        aria-label={
+          unread == null
+            ? 'Notifications'
+            : muted
+              ? `Notifications, ${unread} unread in bell, ${counts?.unread} in inbox`
+              : `Notifications, ${unread} unread`
+        }
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         className={`relative grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 aria-expanded:bg-slate-100 ${FOCUS_OUTLINE}`}
@@ -57,7 +65,11 @@ export default function NotificationBell() {
         >
           <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3">
             <h2 className="font-semibold">Notifications</h2>
-            {unread != null && <span className={MUTED_TEXT}>{unread} unread</span>}
+            {unread != null && (
+              <span className={MUTED_TEXT}>
+                {unread} unread{muted > 0 && ' in bell'}
+              </span>
+            )}
           </div>
           <div className="overflow-y-auto overscroll-contain">
             <LazyContent
@@ -75,12 +87,22 @@ export default function NotificationBell() {
               <NotificationPreview />
             </LazyContent>
           </div>
-          <Link
-            to={ROUTES.notifications}
-            className={`shrink-0 border-t border-slate-200 px-4 py-3 text-center text-sm hover:bg-slate-50 focus-visible:-outline-offset-2 ${TEXT_LINK}`}
-          >
-            View all notifications
-          </Link>
+          <div className="shrink-0 border-t border-slate-200">
+            {muted > 0 && (
+              <p className="px-4 pt-2 text-xs text-slate-600">
+                {muted} {muted === 1 ? 'category' : 'categories'} muted · {counts?.unread} unread in
+                inbox
+              </p>
+            )}
+            <div className="flex flex-wrap justify-between gap-x-2 px-4 text-sm">
+              <Link to={ROUTES.notifications} className={TEXT_LINK + ' py-3'}>
+                View all notifications
+              </Link>
+              <Link to={ROUTES.notificationPreferences} className={TEXT_LINK + ' py-3'}>
+                Preferences
+              </Link>
+            </div>
+          </div>
         </section>
       )}
     </div>

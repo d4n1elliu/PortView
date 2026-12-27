@@ -28,6 +28,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Return contributions.** See how each holding and sector affected the portfolio return, including sales, fees and recorded income.
 - **Risk and drawdown.** Compare volatility and declines with the benchmark. Check when the largest decline started, where it bottomed out and whether the portfolio recovered.
 - **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
+- **Active sessions.** Check which browsers are signed in and end other sessions from Account.
 - **AI assistant.** Ask questions about the portfolio in plain English. Answers stream in, show which tools were used, and conversations are saved.
 - **Research.** Upload research notes as PDF, Markdown or text. The assistant searches them and cites the passages it uses.
 
@@ -123,6 +124,14 @@ The authenticated, read-only `GET /portfolio/value-history` endpoint accepts `cu
 | Analyst           | Yes             | No                                    | No                          | Yes             | No                      |
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
+
+### Active sessions
+
+Open **Account → Active sessions** to see your current session and other valid sign-ins, newest first. Select **Refresh** to check for changes. Each row shows the sign-in and expiry times in your local time zone. A session stays on the list until it ends or expires, even if you close that browser.
+
+Choose **Sign out** beside a session to end it. If you have several other sessions, you can choose **Sign out all other sessions**. Both actions ask for confirmation and keep this session active. The signed-out browser must sign in again on its next protected request. Accounts in `PASSWORD_LOCKED_EMAILS` can only see their current session.
+
+Browser and operating system labels are estimates based on the sign-in request. The session table stores the short label without the raw browser header or IP address. The API uses a separate reference for each other session and never returns the session cookie or its internal ID in the list.
 
 ### Security catalogue
 
@@ -336,6 +345,7 @@ portview/
 │       ├── components/   App-specific components such as TickerLink and ReviewDialog
 │       │   └── ui/       Reusable controls, cards, tables and charts
 │       ├── features/
+│       │   ├── account/  Active sessions and account security
 │       │   ├── cash/     Cash activity, transfers and dashboard balances
 │       │   ├── income/   Payment form, history and analytics
 │       │   └── watchlist/  Watchlist, alert history and email preferences
@@ -363,7 +373,7 @@ Register routers in `app/main.py` and keep SQLAlchemy models registered in `app/
 
 Route entries in `pages/` choose a layout from `layouts/`. For example, `pages/IncomePage.tsx` renders `features/income/IncomeScreen.tsx` inside `PageLayout`. Sign-in and password recovery share `AuthLayout`.
 
-Group each new screen with its feature-specific components and requests in `features/<name>/`. The `api.ts` files in Cash, Income and Watchlist use the shared HTTP client in `api/client.ts` and derive types from `api/generated/schema.ts`.
+Group each new screen with its feature-specific components and requests in `features/<name>/`. The `api.ts` files in Account, Cash, Income and Watchlist use the shared HTTP client in `api/client.ts` and derive types from `api/generated/schema.ts`.
 
 Use `components/ui/` for components that work independently of portfolio data and account permissions. For example, `DataTable` handles sorting and rendering, while `components/TradeTable.tsx` defines the trade columns.
 
@@ -509,6 +519,8 @@ Revision `09ac2ee391fb` creates `cash_transfers` without changing earlier record
 Revision `74a021f816de` adds a nullable `trades.voided_at` timestamp. Existing trades keep their current status. Once any trade has been voided, keep the backend on a version that honours this field. The migration blocks downgrades that would reactivate those trades.
 
 Revision `4626e1b04635` adds `revision` and `archived_at` to `securities`. Existing securities start active at revision 1. Restore archived tickers before downgrading. No new environment settings are required.
+
+Revision `dec89461aee2` adds a unique `reference` and a `client_label` to `user_sessions`. Existing sessions keep their sign-in and expiry times and appear as **Unknown browser**. Only new sign-ins receive browser labels. No new environment settings are required.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 

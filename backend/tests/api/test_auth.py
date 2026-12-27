@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 
@@ -133,6 +134,30 @@ def test_a_successful_sign_in_does_not_clear_the_failures(client_with_users):
     sign_in(client, password="wrong password")
 
     assert sign_in(client).status_code == 429
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "/auth/sessions"),
+        ("DELETE", "/auth/sessions/others"),
+        ("DELETE", f"/auth/sessions/others/{uuid4()}"),
+    ],
+)
+def test_session_management_requires_a_valid_sign_in(client_with_users, method, path):
+    response = client_with_users().request(method, path)
+
+    assert response.status_code == 401
+    assert response.json() == NOT_SIGNED_IN
+
+
+def test_cross_origin_session_revocation_is_refused(client_with_users):
+    client = client_with_users(make_user())
+    sign_in(client)
+
+    response = client.delete("/auth/sessions/others", headers={"Origin": "https://other.example"})
+
+    assert response.status_code == 403
 
 
 # --- GET /auth/me ---

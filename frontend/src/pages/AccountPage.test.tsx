@@ -21,9 +21,22 @@ function show(
   reports: (url: string, init: RequestInit) => Promise<Response> = async () =>
     Response.json(defaults),
 ) {
-  vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
-    url.endsWith('/portfolio/reports') ? reports(url, init) : alerts(url, init),
-  )
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+    if (url.endsWith('/auth/sessions')) {
+      return Promise.resolve(
+        Response.json({
+          current: {
+            client_label: 'Chrome on Linux',
+            created_at: '2026-12-20T10:00:00Z',
+            expires_at: '2026-12-20T18:00:00Z',
+          },
+          others: [],
+          can_manage: true,
+        }),
+      )
+    }
+    return url.endsWith('/portfolio/reports') ? reports(url, init) : alerts(url, init)
+  })
   vi.stubGlobal('matchMedia', () => new EventTarget())
   render(
     <MemoryRouter initialEntries={[ROUTES.account]}>
@@ -70,6 +83,7 @@ it('only saves the preference after a click and waits for each confirmation', as
     .mockResolvedValueOnce(settings(false))
   show(fetch)
   const toggle = await emailSwitch()
+  expect(await screen.findByText('No other active sessions.')).toBeTruthy()
   expect(screen.getByText('Send to alex@example.com')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Alert history' }).getAttribute('href')).toBe(
     ROUTES.priceAlerts,

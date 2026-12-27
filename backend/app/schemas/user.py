@@ -1,4 +1,7 @@
-from pydantic import BaseModel, Field
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.permissions import Permission, permissions_of
 from app.models import User
@@ -8,6 +11,24 @@ class LoginRequest(BaseModel):
     # The limits stop a very long value from being hashed.
     email: str = Field(max_length=254)
     password: str = Field(max_length=1024)
+
+
+class SessionDetails(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    client_label: str
+    created_at: datetime
+    expires_at: datetime
+
+
+class OtherSession(SessionDetails):
+    reference: UUID
+
+
+class SessionOverview(BaseModel):
+    current: SessionDetails
+    others: list[OtherSession]
+    can_manage: bool
 
 
 class PasswordChange(BaseModel):

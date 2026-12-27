@@ -1,8 +1,8 @@
 import AiUsageCard from '../components/AiUsageCard'
 import Card from '../components/ui/Card'
-import ChangePasswordForm from '../components/ChangePasswordForm'
 import DetailsList from '../components/ui/DetailsList'
 import PortfolioReportCard from '../components/PortfolioReportCard'
+import AccountSecurity from '../features/account/AccountSecurity'
 import PriceAlertEmailCard from '../features/watchlist/PriceAlertEmailCard'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
@@ -28,9 +28,7 @@ function AccountPage() {
       <PriceAlertEmailCard key={user.email} email={user.email} />
       <PortfolioReportCard key={`reports-${user.email}`} email={user.email} />
       {user.ai_enabled && <AiUsageCard />}
-      <Card title="Change password">
-        <ChangePasswordForm />
-      </Card>
+      <AccountSecurity key={`security-${user.email}`} />
     </PageLayout>
   )
 }

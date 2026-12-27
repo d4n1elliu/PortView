@@ -14,7 +14,7 @@ type FormState =
   | { status: 'saved' }
   | { status: 'error'; message: string }
 
-function ChangePasswordForm() {
+function ChangePasswordForm({ onChanged }: { onChanged: () => void }) {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -35,6 +35,7 @@ function ChangePasswordForm() {
       setNewPassword('')
       setConfirmation('')
       setState({ status: 'saved' })
+      onChanged()
     } catch (error) {
       setState({ status: 'error', message: messageFrom(error, 'The password was not changed.') })
     }

@@ -122,22 +122,25 @@ describe('requestFile', () => {
 })
 
 describe('an expired session', () => {
-  it('is reported when a data endpoint answers 401', async () => {
-    const onExpired = vi.fn()
-    setSessionExpiredHandler(onExpired)
-    answerWith(401, { detail: 'Sign in to continue.' })
+  it.each(['/holdings', '/auth/sessions', '/auth/sessions/others', '/auth/password'])(
+    'is reported when %s requires a new sign-in',
+    async (path) => {
+      const onExpired = vi.fn()
+      setSessionExpiredHandler(onExpired)
+      answerWith(401, { detail: 'Sign in to continue.' })
 
-    await failureOf('/holdings')
+      await failureOf(path)
 
-    expect(onExpired).toHaveBeenCalledOnce()
-  })
+      expect(onExpired).toHaveBeenCalledOnce()
+    },
+  )
 
-  it('is not reported by the sign in endpoints, which answer 401 for a wrong password', async () => {
+  it.each(['/auth/login', '/auth/me'])('is not reported on a 401 from %s', async (path) => {
     const onExpired = vi.fn()
     setSessionExpiredHandler(onExpired)
     answerWith(401, { detail: 'Incorrect email or password.' })
 
-    await failureOf('/auth/login')
+    await failureOf(path)
 
     expect(onExpired).not.toHaveBeenCalled()
   })

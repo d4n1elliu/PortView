@@ -115,6 +115,15 @@ test('a passkey protects a saved destination and recovery codes work once', asyn
   await page.getByLabel('Recovery code', { exact: true }).fill(replacement)
   await button(page, disable).click()
   await expect(button(page, 'Set up a passkey')).toBeVisible()
+  const events = page.getByRole('list', { name: 'Security events' })
+  await expect(events.getByRole('listitem').first()).toContainText(
+    'Two-factor authentication turned off',
+  )
+  await page.getByLabel('Filter security activity').selectOption('recovery_codes')
+  await expect(events.getByRole('listitem')).toHaveCount(3)
+  await expect(events).toContainText('Sign-in failed')
+  await expect(events).toContainText('Signed in')
+  expect((await events.innerText()).includes(replacement)).toBe(false)
   expect(stack.backendLogs().includes(replacement)).toBe(false)
 })
 

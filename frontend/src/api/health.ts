@@ -1,21 +1,26 @@
 import { request } from './client'
+import type { components } from './generated/schema'
 
-export type HealthAlert = { currency: string } & (
-  | { kind: 'missing_price' | 'stale_price'; ticker: string; price_date: string | null }
-  | { kind: 'oversold'; ticker: string; units: string }
-  | { kind: 'cash_shortfall'; first_shortfall_on: string }
-  | { kind: 'drift'; ticker: string | null; drift_pp: string; target_pct: string; limit_pp: string }
-  | { kind: 'concentration'; ticker: string; weight_pct: string; limit_pct: string }
-)
+type Schemas = components['schemas']
+export type HealthReport = Schemas['HealthOverview']
+export type HealthPreferences = Schemas['HealthPreferences']
+export type AlertKind = HealthPreferences['email_kinds'][number]
+export type HealthAlert = HealthReport['alerts'][number]
 
-export interface HealthReport {
-  as_of: string
-  has_activity: boolean
-  alerts: HealthAlert[]
-  unavailable: string[]
-  drawdown: { as_of: string; peak_date: string; decline_pct: string } | null
-}
+const path = '/portfolio/health'
 
 export function getPortfolioHealth(signal: AbortSignal) {
-  return request<HealthReport>('/portfolio/health', { signal })
+  return request<HealthReport>(path, { signal })
+}
+
+export function getHealthPreferences(signal: AbortSignal) {
+  return request<HealthPreferences>(path + '/preferences', { signal })
+}
+
+export function saveHealthPreferences(change: Schemas['HealthPreferenceChange']) {
+  return request<HealthPreferences>(path + '/preferences', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(change),
+  })
 }

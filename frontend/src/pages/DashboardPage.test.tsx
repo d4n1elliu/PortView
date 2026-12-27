@@ -61,6 +61,12 @@ function renderDashboard(
     if (url.endsWith('/portfolio/health'))
       return Response.json({
         as_of: '2026-03-17',
+        preferences: {
+          can_manage: true,
+          email_available: true,
+          email_kinds: [],
+          drawdown_limit_pct: '10',
+        },
         has_activity: holdings.length > 0 || cash.length > 0,
         alerts: [],
         unavailable: [],

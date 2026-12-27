@@ -3,6 +3,7 @@ import Card from '../components/ui/Card'
 import DetailsList from '../components/ui/DetailsList'
 import PortfolioReportCard from '../components/PortfolioReportCard'
 import AccountSecurity from '../features/account/AccountSecurity'
+import HealthAlertSettings from '../features/health/HealthAlertSettings'
 import PriceAlertEmailCard from '../features/watchlist/PriceAlertEmailCard'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
@@ -26,6 +27,7 @@ function AccountPage() {
         />
       </Card>
       <PriceAlertEmailCard key={user.email} email={user.email} />
+      <HealthAlertSettings key={`health-${user.email}`} email={user.email} />
       <PortfolioReportCard key={`reports-${user.email}`} email={user.email} />
       {user.ai_enabled && <AiUsageCard />}
       <AccountSecurity key={`security-${user.email}`} />

@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import (
     CashTransfer,
-    IncomePayment,
     LedgerEvent,
     Security,
     StockSplit,
@@ -16,6 +15,7 @@ from app.models import (
     User,
 )
 from app.models.security import DEFAULT_CURRENCY
+from app.modules.income.repository import payments_through
 from app.schemas.cash import CashBalance, CashEntry, CashPage, TransferInput, TransferRead
 from app.schemas.common import CENTS, round_decimal
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
@@ -91,13 +91,7 @@ def _entries(
             )
         )
 
-    payments = db.scalars(
-        select(IncomePayment)
-        .options(joinedload(IncomePayment.security))
-        .where(IncomePayment.voided_at.is_(None), IncomePayment.paid_on <= as_of)
-        .order_by(IncomePayment.id)
-    )
-    for payment in payments:
+    for payment in payments_through(db, as_of):
         entries.append(
             CashEntry(
                 id=payment.id,

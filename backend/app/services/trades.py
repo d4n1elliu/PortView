@@ -16,6 +16,20 @@ def active_trade():
     )
 
 
+def has_purchase_by(db: Session, security_id: int, as_of: date) -> bool:
+    purchase = (
+        select(Trade.id)
+        .where(
+            Trade.security_id == security_id,
+            active_trade(),
+            Trade.side == TradeSide.BUY,
+            Trade.trade_date <= as_of,
+        )
+        .limit(1)
+    )
+    return db.scalar(purchase) is not None
+
+
 class TradeSort(StrEnum):
     """The columns a list of trades can be ordered by."""
 

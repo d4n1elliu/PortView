@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.pricing import PriceStatus, price_status
 from app.models import Price, Security, StockSplit, Trade
-from app.modules.income.service import income_by_security
+from app.modules.income.repository import income_by_security
 from app.services.market_time import market_today
 from app.services.positions import Position, calculate_position
 from app.services.prices import latest_prices

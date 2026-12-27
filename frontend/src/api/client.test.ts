@@ -50,6 +50,43 @@ describe('request', () => {
     expect((await failureOf('/holdings')).message).toBe('The request failed (HTTP 500).')
   })
 
+  it('shows the server reference without exposing unexpected failure details', async () => {
+    const reference = 'a'.repeat(32)
+    answerWith(500, { detail: 'private error' }, { 'X-Request-ID': reference })
+
+    const error = await failureOf('/holdings')
+
+    expect(error.requestId).toBe(reference)
+    expect(error.body).toBeNull()
+    expect(error.message).toContain(`Reference ${reference}`)
+    expect(error.message).not.toContain('private')
+  })
+
+  it('uses a valid body reference if the response header was stripped', async () => {
+    const reference = 'c'.repeat(32)
+    answerWith(500, { request_id: reference })
+
+    expect((await failureOf('/holdings')).requestId).toBe(reference)
+  })
+
+  it('keeps validation errors readable without appending a reference', async () => {
+    const reference = 'b'.repeat(32)
+    answerWith(422, { detail: 'Choose an earlier date.' }, { 'X-Request-ID': reference })
+
+    const error = await failureOf('/holdings')
+
+    expect(error.requestId).toBe(reference)
+    expect(error.message).toBe('Choose an earlier date.')
+  })
+
+  it('ignores malformed request IDs and unexpected server details', async () => {
+    answerWith(500, { detail: 'private error' }, { 'X-Request-ID': 'unexpected-text' })
+    const error = await failureOf('/holdings')
+
+    expect(error.requestId).toBeNull()
+    expect(error.message).toBe('The request failed (HTTP 500).')
+  })
+
   it('reports an API that cannot be reached with status 0', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 

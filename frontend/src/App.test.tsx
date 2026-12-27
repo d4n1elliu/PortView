@@ -21,6 +21,12 @@ vi.mock('./pages/AssistantPage', () => {
   return { default: () => <h1>Assistant</h1> }
 })
 vi.mock('./pages/DashboardPage', () => ({ default: () => <h1>Dashboard</h1> }))
+vi.mock('./pages/PasswordRecovery', () => ({
+  ForgotPasswordPage: () => {
+    throw new Error('private render details')
+  },
+  ResetPasswordPage: () => null,
+}))
 vi.mock('./pages/WatchlistPage', async () => {
   await loads.watchlist()
   throw new Error('Missing page chunk')
@@ -59,6 +65,33 @@ it('redirects to the dashboard without loading disabled AI pages', async () => {
   visit(ROUTES.assistant)
   expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy()
   expect(loads.assistant).not.toHaveBeenCalled()
+})
+
+it('offers recovery outside the signed-in pages without exposing render errors', async () => {
+  visit(ROUTES.forgotPassword, false)
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toContain('This page couldn’t open')
+  expect(alert.textContent).not.toContain('private render details')
+  expect(screen.getByRole('button', { name: 'Reload page' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Go to dashboard' }).getAttribute('href')).toBe(
+    ROUTES.dashboard,
+  )
+})
+
+it('retries an unavailable session check without treating it as a sign-out', async () => {
+  window.history.replaceState(null, '', ROUTES.dashboard)
+  const request = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    .mockResolvedValueOnce(Response.json({ name: 'Test', role: 'analyst', permissions: [] }))
+  vi.stubGlobal('fetch', request)
+  render(<App />)
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Check your connection')
+  expect(window.location.pathname).toBe(ROUTES.dashboard)
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy()
+  expect(request).toHaveBeenCalledTimes(2)
 })
 
 it('shows progress and keeps navigation usable if a page download fails', async () => {

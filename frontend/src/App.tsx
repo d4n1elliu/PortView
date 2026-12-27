@@ -6,9 +6,13 @@ import HomeRedirect from './components/HomeRedirect'
 import RequireAi from './components/RequireAi'
 import RequireAuth from './components/RequireAuth'
 import SessionGate from './components/SessionGate'
+import Button from './components/ui/Button'
+import ErrorBoundary from './components/ui/ErrorBoundary'
+import { APP_NAME } from './config'
+import { TEXT_LINK } from './lib/styles'
 import LoginPage from './pages/LoginPage'
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecovery'
-import { ROUTES } from './routes'
+import { HOME, ROUTES } from './routes'
 
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const AllocationPage = lazy(() => import('./pages/AllocationPage'))
@@ -27,7 +31,7 @@ const StatementPage = lazy(() => import('./pages/StatementPage'))
 const TradesPage = lazy(() => import('./pages/TradesPage'))
 const WatchlistPage = lazy(() => import('./pages/WatchlistPage'))
 
-function App() {
+function AppRouter() {
   return (
     <BrowserRouter>
       <AuthProvider>
@@ -64,4 +68,35 @@ function App() {
   )
 }
 
-export default App
+function AppFailure() {
+  return (
+    <main className="grid min-h-screen place-items-center bg-slate-50 px-4 text-slate-900">
+      <section className="w-full max-w-md space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+        <div className="flex items-center gap-2 font-semibold">
+          <img src="/favicon.svg" alt="" className="size-7" />
+          {APP_NAME}
+        </div>
+        <div role="alert">
+          <h1 className="text-xl font-semibold">This page couldn’t open</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Reload the page to try again, or return to your dashboard.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <Button onClick={() => window.location.reload()}>Reload page</Button>
+          <a href={HOME} className={TEXT_LINK}>
+            Go to dashboard
+          </a>
+        </div>
+      </section>
+    </main>
+  )
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary fallback={<AppFailure />}>
+      <AppRouter />
+    </ErrorBoundary>
+  )
+}

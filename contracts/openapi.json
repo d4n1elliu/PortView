@@ -2297,6 +2297,37 @@
         "title": "NewSecurity",
         "type": "object"
       },
+      "OtherSession": {
+        "properties": {
+          "client_label": {
+            "title": "Client Label",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "reference": {
+            "format": "uuid",
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_label",
+          "created_at",
+          "expires_at",
+          "reference"
+        ],
+        "title": "OtherSession",
+        "type": "object"
+      },
       "OversoldAlert": {
         "properties": {
           "currency": {
@@ -4092,6 +4123,56 @@
           "currency"
         ],
         "title": "SecurityRead",
+        "type": "object"
+      },
+      "SessionDetails": {
+        "properties": {
+          "client_label": {
+            "title": "Client Label",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_label",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "SessionDetails",
+        "type": "object"
+      },
+      "SessionOverview": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "current": {
+            "$ref": "#/components/schemas/SessionDetails"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/OtherSession"
+            },
+            "title": "Others",
+            "type": "array"
+          }
+        },
+        "required": [
+          "current",
+          "others",
+          "can_manage"
+        ],
+        "title": "SessionOverview",
         "type": "object"
       },
       "ShortfallAlert": {
@@ -6075,6 +6156,152 @@
           }
         },
         "summary": "Reset Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/sessions": {
+      "get": {
+        "description": "Show this sign-in and the account's other active sessions, newest first.",
+        "operationId": "read_sessions_auth_sessions_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Sessions",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/sessions/others": {
+      "delete": {
+        "description": "Sign out everywhere except this session.",
+        "operationId": "revoke_all_other_sessions_auth_sessions_others_delete",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke All Other Sessions",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/sessions/others/{reference}": {
+      "delete": {
+        "description": "End another active session belonging to this account.",
+        "operationId": "revoke_other_session_auth_sessions_others__reference__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Reference",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Other Session",
         "tags": [
           "auth"
         ]

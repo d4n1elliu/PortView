@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from math import ceil
+from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
@@ -19,6 +20,7 @@ from app.schemas.user import (
     PasswordChange,
     PasswordResetAccepted,
     ResetPassword,
+    SessionOverview,
     UserRead,
 )
 from app.services import password_recovery
@@ -87,6 +89,50 @@ def logout(
     if session is not None:
         user_sessions_service.end_session(db, session, datetime.now(UTC))
     response.delete_cookie(SESSION_COOKIE, **COOKIE_SETTINGS)
+
+
+@router.get("/sessions", response_model=SessionOverview)
+def read_sessions(
+    response: Response,
+    session: UserSession = Depends(get_current_session),
+    db: Session = Depends(get_db),
+):
+    """Show this sign-in and the account's other active sessions, newest first."""
+    response.headers["Cache-Control"] = "no-store"
+    can_manage = not users_service.password_is_locked(session.user)
+    others = (
+        user_sessions_service.other_sessions(db, session, datetime.now(UTC)) if can_manage else []
+    )
+    return {"current": session, "others": others, "can_manage": can_manage}
+
+
+def _revoke_sessions(db: Session, session: UserSession, reference: UUID | None) -> None:
+    if users_service.password_is_locked(session.user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account cannot manage other sessions.")
+    count = user_sessions_service.revoke_other_sessions(db, session, reference)
+    if count is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
+    if reference is not None and count == 0:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "This session is no longer available.")
+
+
+@router.delete("/sessions/others", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_all_other_sessions(
+    session: UserSession = Depends(get_current_session),
+    db: Session = Depends(get_db),
+):
+    """Sign out everywhere except this session."""
+    _revoke_sessions(db, session, None)
+
+
+@router.delete("/sessions/others/{reference}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_other_session(
+    reference: UUID,
+    session: UserSession = Depends(get_current_session),
+    db: Session = Depends(get_db),
+):
+    """End another active session belonging to this account."""
+    _revoke_sessions(db, session, reference)
 
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)

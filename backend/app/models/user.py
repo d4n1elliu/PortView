@@ -1,6 +1,7 @@
 from datetime import datetime
+from uuid import UUID
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, String, false, true
+from sqlalchemy import Boolean, CheckConstraint, DateTime, String, false, func, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -20,6 +21,7 @@ class User(CreatedAtMixin, Base):
     email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(100))
     password_hash: Mapped[str] = mapped_column(String(255))
+    passkey_handle: Mapped[UUID] = mapped_column(unique=True, server_default=func.gen_random_uuid())
     reset_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
     reset_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     role: Mapped[str] = mapped_column(String(20))

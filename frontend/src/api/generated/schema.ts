@@ -432,6 +432,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboard/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_layout_dashboard_layout_get"];
+        put: operations["save_layout_dashboard_layout_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1466,6 +1482,25 @@ export interface components {
             as_of: string;
             decline_pct: string;
             peak_date: string;
+        };
+        DashboardChart: "value_history" | "performance" | "holdings_history" | "sector_allocation" | "unrealised_pnl";
+        DashboardLayoutRead: {
+            can_manage: boolean;
+            charts: components["schemas"]["DashboardChart"][];
+            pin_limit: number;
+            pinned_ids: string[];
+            revision: number;
+            views: components["schemas"]["DashboardView"][];
+        };
+        DashboardLayoutUpdate: {
+            charts: components["schemas"]["DashboardChart"][];
+            pinned_ids: string[];
+            revision: number;
+        };
+        DashboardView: {
+            id: string;
+            name: string;
+            page: "holdings" | "trades";
         };
         DeliveryHistory: {
             items: components["schemas"]["DeliveryRead"][];
@@ -3315,6 +3350,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_layout_dashboard_layout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardLayoutRead"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_layout_dashboard_layout_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardLayoutUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardLayoutRead"];
+                };
             };
             422: {
                 headers: {

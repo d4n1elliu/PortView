@@ -90,6 +90,9 @@ describe('Header navigation', () => {
     renderPage({ status })
     expect(screen.queryByRole('navigation')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Search PortView/ })).toBeNull()
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
   })
 

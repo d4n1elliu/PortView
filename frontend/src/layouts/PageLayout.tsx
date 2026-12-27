@@ -1,11 +1,15 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { useLocation, useNavigationType } from 'react-router'
+import { lazy, useEffect, useRef, type ReactNode } from 'react'
+import { Link, useLocation, useNavigationType } from 'react-router'
 
+import LazyContent from '../components/ui/LazyContent'
 import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
 import NotificationBell from '../features/notifications/NotificationBell'
+import SearchIcon from '../features/search/SearchIcon'
 import { useAuth } from '../lib/auth'
+import { ROUTES } from '../routes'
 import NavBar from './NavBar'
 
+const GlobalSearch = lazy(() => import('../features/search/GlobalSearch'))
 const PAGE_WIDTH = 'mx-auto max-w-7xl'
 
 interface PageLayoutProps {
@@ -46,22 +50,36 @@ function PageLayout({ title, children }: PageLayoutProps) {
       )}
       <header className="relative border-b border-slate-200 bg-white">
         <div
-          className={`${PAGE_WIDTH} flex items-center justify-between gap-4 px-4 py-3 sm:px-8 lg:gap-6 lg:py-4`}
+          className={`${PAGE_WIDTH} flex items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-8 lg:py-4`}
         >
-          <div className="min-w-0">
+          <div className="@container min-w-0 flex-1">
             <p className="flex items-center gap-2 text-lg font-semibold sm:text-base">
-              <img src="/favicon.svg" alt="" className="size-7 sm:hidden" />
+              <img src="/favicon.svg" alt="" className="size-7 sm:hidden @max-[7.5rem]:hidden" />
               {APP_NAME}
             </p>
             <p
-              className={`text-balance text-xs text-slate-500 ${signedIn ? 'hidden sm:block' : ''}`}
+              className={`text-balance text-xs text-slate-500 ${signedIn ? 'hidden sm:@3xs:block' : ''}`}
             >
               {APP_TAGLINE}
             </p>
           </div>
           {signedIn && (
-            <div key={key} className="flex shrink-0 items-center gap-2 print:hidden">
+            <div key={key} className="flex shrink-0 items-center gap-1 sm:gap-2 print:hidden">
               <NavBar user={state.user} />
+              <LazyContent
+                loading={<span className="size-11 sm:w-48 xl:w-20" />}
+                error={
+                  <Link
+                    to={ROUTES.catalogue}
+                    className="grid size-11 place-items-center"
+                    aria-label="Search the security catalogue"
+                  >
+                    <SearchIcon />
+                  </Link>
+                }
+              >
+                <GlobalSearch user={state.user} />
+              </LazyContent>
               <NotificationBell />
             </div>
           )}

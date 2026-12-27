@@ -28,6 +28,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Return contributions.** See how each holding and sector affected the portfolio return, including sales, fees and recorded income.
 - **Risk and drawdown.** Compare volatility and declines with the benchmark. Check when the largest decline started, where it bottomed out and whether the portfolio recovered.
 - **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
+- **Two-factor authentication.** Add a passkey in Account and save single-use recovery codes for when your device is unavailable.
 - **Active sessions.** Check which browsers are signed in and end other sessions from Account.
 - **AI assistant.** Ask questions about the portfolio in plain English. Answers stream in, show which tools were used, and conversations are saved.
 - **Research.** Upload research notes as PDF, Markdown or text. The assistant searches them and cites the passages it uses.
@@ -124,6 +125,18 @@ The authenticated, read-only `GET /portfolio/value-history` endpoint accepts `cu
 | Analyst           | Yes             | No                                    | No                          | Yes             | No                      |
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
+
+### Two-factor authentication
+
+Passkeys are optional. Open **Account → Two-factor authentication → Set up a passkey** on a personal account. Name the device, confirm your password and follow the browser prompt. Save all eight recovery codes somewhere you can access if you lose your device. PortView shows them once and stores only their hashes. The shared demo accounts and accounts in `PASSWORD_LOCKED_EMAILS` cannot manage passkeys.
+
+On your next sign-in, enter your password and select **Verify passkey**. If your device is unavailable, choose **Use a recovery code**. Save the replacement code PortView gives you after sign-in. The code you just used no longer works.
+
+- **Add a backup device** while you have your current passkey. To add another passkey or remove one, confirm your password and verify an existing passkey.
+- **Lost your only device?** After signing in with a code, use your password and another code to turn off two-factor authentication in Account. Set up a new passkey and save the new codes. A password reset keeps two-factor authentication enabled. Without a passkey or a recovery code there is no self-service way back in.
+- **Lost your list of codes?** Select **Replace recovery codes**. Confirm your password and verify a passkey or a remaining code. The new list replaces every previous code.
+
+Changes to passkeys or recovery codes in Account end your other sessions. If SMTP is configured, PortView emails you about these changes and any sign-in using a recovery code. These emails never include recovery codes.
 
 ### Active sessions
 
@@ -325,6 +338,7 @@ portview/
 │   │   ├── modules/
 │   │   │   ├── cash/     Transfers, balances and cash history
 │   │   │   ├── income/   Payments and income analytics
+│   │   │   ├── passkeys/ WebAuthn verification and recovery codes
 │   │   │   └── watchlist/  Watchlists, price alerts and email delivery
 │   │   ├── routes/       Other endpoints, request dependencies and error handlers
 │   │   ├── schemas/      Shared types and payloads for routes/
@@ -363,7 +377,7 @@ portview/
 
 Keep shared rules and value types in `app/domain/` independent of the database and HTTP layer. Schemas can use these types directly. Use `TYPE_CHECKING` for service types used only in method annotations.
 
-Cash, Income and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Watchlist also groups price alert evaluation and email delivery with the alert preferences they use.
+Cash, Income, Passkeys and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Watchlist also groups price alert evaluation and email delivery with the alert preferences they use.
 
 Reuse the module queries for other features. For example, cash history, holdings and total returns use `income/repository.py` to exclude voided payments and apply date filters.
 
@@ -494,6 +508,8 @@ Playwright starts the production web and API images with a separate PostgreSQL d
 
 The suite covers sign-in and recovery, permissions, trade imports and rollback, cash transfers, charts, failed page downloads and mobile navigation. To run one file, use `npm --prefix frontend run test:e2e -- ledger.spec.ts`. For a failed test, open its trace from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
 
+Run `npm --prefix frontend run test:e2e -- passkeys.spec.ts` to test enrolment, sign-in, device changes and single-use recovery with Chromium's virtual authenticator on `localhost`. These tests disable traces and screenshots to keep recovery codes out of recordings.
+
 Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
 
 CI runs the same suite on pull requests and pushes to `main`. Download the `playwright-failures` artifact for traces and screenshots within seven days of a failure.
@@ -521,6 +537,10 @@ Revision `74a021f816de` adds a nullable `trades.voided_at` timestamp. Existing t
 Revision `4626e1b04635` adds `revision` and `archived_at` to `securities`. Existing securities start active at revision 1. Restore archived tickers before downgrading. No new environment settings are required.
 
 Revision `dec89461aee2` adds a unique `reference` and a `client_label` to `user_sessions`. Existing sessions keep their sign-in and expiry times and appear as **Unknown browser**. Only new sign-ins receive browser labels. No new environment settings are required.
+
+Revision `d699a71ee63d` adds a random WebAuthn user handle to each account and tables for passkeys, five-minute challenges and recovery code hashes. Existing passwords and sessions remain valid. Once anyone enrols, keep the backend on a version that enforces two-factor authentication. Older versions accept a password alone. The migration blocks a schema downgrade while passkeys exist.
+
+Passkeys use the first `CORS_ORIGINS` entry as the exact browser origin and its hostname as the relying party ID. Production Compose already sets this to the HTTPS site from `SITE_DOMAIN`. Keep the hostname stable. For local testing, open `http://localhost:5173`. No new environment variables are required.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 

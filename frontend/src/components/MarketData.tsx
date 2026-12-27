@@ -29,9 +29,23 @@ function CoverageBadge({ coverage }: { coverage: PriceCoverage }) {
   return <Badge tone="positive">Up to date</Badge>
 }
 
-function MarketData({ coverage }: { coverage: PriceCoverage }) {
+function MarketData({ coverage, compact = false }: { coverage: PriceCoverage; compact?: boolean }) {
   const { total, current, stale, missing, priced, dates, partial } = coverage
   if (!total) return null
+  if (compact && current === total) {
+    return (
+      <section
+        aria-label="Market data"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-sm text-slate-600"
+      >
+        <CoverageBadge coverage={coverage} />
+        <span className="max-sm:sr-only">
+          {formatCount(current, 'position', 'positions')} priced
+        </span>
+        <span className="ml-auto">{dates}</span>
+      </section>
+    )
+  }
 
   const segments = [
     { label: 'Current', count: current, colour: 'bg-emerald-600' },

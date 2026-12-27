@@ -9,6 +9,7 @@ test('wide positions scroll and sort by keyboard without moving the page sideway
 }) => {
   await page.goto('/holdings')
   await signIn()
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
   const name = 'Portfolio positions'
   const region = page.getByRole('region', { name })
   const table = page.getByRole('table', { name })

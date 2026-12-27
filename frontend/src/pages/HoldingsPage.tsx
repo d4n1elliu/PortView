@@ -4,22 +4,26 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import { listHoldings } from '../api/holdings'
 import AsOfNotice from '../components/AsOfNotice'
 import Button from '../components/ui/Button'
-import Card from '../components/ui/Card'
+import ViewSwitch from '../components/ui/ViewSwitch'
 import HoldingsFilters from '../components/HoldingsFilters'
 import HoldingsSummary from '../components/HoldingsSummary'
 import HoldingsTable from '../components/HoldingsTable'
 import LoadError from '../components/ui/LoadError'
 import MarketData from '../components/MarketData'
 import OversoldWarning from '../components/OversoldWarning'
+import ColumnPicker from '../features/holdings/ColumnPicker'
+import { HOLDING_COLUMNS } from '../features/holdings/columns'
+import PositionCards from '../features/holdings/PositionCards'
+import { LAYOUTS, usePositionLayout } from '../features/holdings/usePositionLayout'
 import SetupLink from '../features/onboarding/SetupLink'
-import type { SavedView } from '../features/savedViews/api'
+import type { HoldingSort, SavedView } from '../features/savedViews/api'
 import SavedViewPage from '../features/savedViews/SavedViewPage'
 import SavedViews from '../features/savedViews/SavedViews'
 import { holdingsView } from '../features/savedViews/settings'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useToday } from '../hooks/useToday'
 import PageLayout from '../layouts/PageLayout'
-import { formatCount, formatDate } from '../lib/format'
+import { formatDate } from '../lib/format'
 import {
   NO_FILTERS,
   assetClassesOf,
@@ -29,8 +33,8 @@ import {
   sectorsOf,
   selectByStatus,
 } from '../lib/holdings'
-import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
-import { nextSort } from '../lib/sorting'
+import { MUTED_TEXT } from '../lib/styles'
+import { nextSort, type SortDirection } from '../lib/sorting'
 import { priceCoverage } from '../lib/valuation'
 import { ROUTES } from '../routes'
 
@@ -50,7 +54,25 @@ function Positions({ view }: { view?: SavedView }) {
   const showClosed = view ? settings.show_closed : searchParams.get('closed') === '1'
   const asOf = settings.as_of ?? ''
   const sort = settings.sort ? { key: settings.sort, direction: settings.direction } : null
+  const [layout, setLayout] = usePositionLayout()
+  const columns = HOLDING_COLUMNS.filter(
+    ({ sortKey }) => !settings.hidden_columns.includes(sortKey),
+  )
   const today = useToday()
+
+  function setSort(key: HoldingSort, direction: SortDirection = nextSort(sort, key).direction) {
+    setSettings({ ...settings, sort: key, direction })
+  }
+
+  function applyColumns(hidden: HoldingSort[]) {
+    const reset = settings.sort && hidden.includes(settings.sort)
+    setSettings({
+      ...settings,
+      hidden_columns: hidden,
+      sort: reset ? null : settings.sort,
+      direction: reset ? 'ascending' : settings.direction,
+    })
+  }
 
   const loadAllHoldings = useCallback(
     (signal: AbortSignal) => listHoldings({ includeClosed: true, asOf }, signal),
@@ -84,30 +106,71 @@ function Positions({ view }: { view?: SavedView }) {
 
   return (
     <PageLayout>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-sm:mb-4">
         <h1 className="text-2xl font-semibold">Holdings</h1>
-        <Link className={TEXT_LINK + ' text-sm'} to={ROUTES.catalogue}>
+        <Link
+          className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 max-sm:min-h-11"
+          to={ROUTES.catalogue}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          >
+            <rect x="2.5" y="2.5" width="15" height="15" rx="2" />
+            <path d="M6 7h8M6 10h8M6 13h5" />
+          </svg>
           Security catalogue
         </Link>
       </div>
       {asOf !== '' && <AsOfNotice asOf={asOf} onBackToToday={() => setAsOf('')} />}
-      {holdings && <OversoldWarning holdings={holdings} />}
-      <MarketData coverage={coverage} />
-      {holdings && <HoldingsSummary holdings={shown} coverage={coverage} />}
+      {holdings && holdings.length > 0 && (
+        <div className="space-y-3 empty:hidden max-sm:mb-4 sm:space-y-4">
+          <OversoldWarning holdings={holdings} />
+          <HoldingsSummary holdings={shown} />
+          <MarketData coverage={coverage} compact />
+        </div>
+      )}
 
-      <Card
-        title="Positions"
-        padded={false}
-        aside={
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {holdings && positionCount(shown.length, listed.length)}
-            <SavedViews
-              active={view}
-              current={{ ...settings, show_closed: showClosed, search: filters.search.trim() }}
+      <section className="min-w-0 rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center gap-2 px-3 py-3 text-sm sm:gap-3 sm:px-6 sm:py-4">
+          <div className="mr-auto flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold">Positions</h2>
+            {holdings && (
+              <span
+                aria-live="polite"
+                aria-atomic="true"
+                className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium tabular-nums text-slate-600"
+              >
+                {shown.length === listed.length
+                  ? shown.length
+                  : shown.length + ' of ' + listed.length}
+                <span className="sr-only"> positions shown</span>
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 max-md:order-last max-md:w-full">
+            <ViewSwitch
+              label="Positions layout"
+              options={LAYOUTS}
+              value={layout}
+              onChange={setLayout}
+            />
+            <ColumnPicker
+              hidden={settings.hidden_columns}
+              sort={settings.sort}
+              onApply={applyColumns}
             />
           </div>
-        }
-      >
+          <SavedViews
+            active={view}
+            current={{ ...settings, show_closed: showClosed, search: filters.search.trim() }}
+          />
+        </div>
         <HoldingsFilters
           filters={filters}
           sectors={holdings ? sectorsOf(holdings) : []}
@@ -142,9 +205,12 @@ function Positions({ view }: { view?: SavedView }) {
         )}
 
         {holdings && holdings.length > 0 && listed.length === 0 && (
-          <p className={`px-6 pb-6 ${MUTED_TEXT}`}>
-            No open positions. Tick "Show closed positions" to see the ones that have been sold.
-          </p>
+          <div className="flex flex-wrap items-center gap-3 px-4 pb-4 sm:px-6">
+            <p className={MUTED_TEXT}>No open positions.</p>
+            <Button variant="secondary" onClick={() => setShowClosed(true)}>
+              View closed positions
+            </Button>
+          </div>
         )}
 
         {listed.length > 0 && shown.length === 0 && (
@@ -159,24 +225,30 @@ function Positions({ view }: { view?: SavedView }) {
         )}
 
         {shown.length > 0 && (
-          <HoldingsTable
-            holdings={shown}
-            sort={sort}
-            onSort={(key) => {
-              const { direction } = nextSort(sort, key)
-              setSettings({ ...settings, sort: key, direction })
-            }}
-          />
+          <>
+            {layout === 'Cards' ? (
+              <PositionCards holdings={shown} columns={columns} sort={sort} onSort={setSort} />
+            ) : (
+              <HoldingsTable holdings={shown} columns={columns} sort={sort} onSort={setSort} />
+            )}
+            <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-3 text-xs text-slate-600 empty:hidden sm:px-6">
+              {!settings.hidden_columns.includes('day_change') && (
+                <p>
+                  Day change compares the latest close with the previous weekday, adjusted for
+                  splits.
+                </p>
+              )}
+              {!settings.hidden_columns.includes('weight') && (
+                <p>
+                  Weights use all priced holdings in each currency before filters, excluding cash.
+                </p>
+              )}
+            </div>
+          </>
         )}
-      </Card>
+      </section>
     </PageLayout>
   )
-}
-
-/** "10 positions", or "3 of 10 positions" when filters hide some. */
-function positionCount(shown: number, total: number): string {
-  const count = formatCount(total, 'position', 'positions')
-  return shown === total ? count : `${shown} of ${count}`
 }
 
 export default HoldingsPage

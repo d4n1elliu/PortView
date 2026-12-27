@@ -15,9 +15,9 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Personal dashboard.** Choose which charts to see, change their order and pin up to four saved views for quick access on any device.
 - **Security catalogue.** Search securities, check price coverage and review archived tickers. Operations can add ASX securities, edit their details and archive or restore unused entries.
 - **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
-- **Cash.** Record transfers or import a CSV. Review duplicates and projected cash balances by currency before confirming. Trace individual entries and roll back a file from import history.
+- **Cash.** Record transfers individually or import and export them as CSV. Review duplicates and projected cash balances by currency before confirming. Trace individual entries and roll back a file from import history.
 - **Money-weighted returns.** See how the timing and size of transfers affect your return and compare it with the time-weighted return including cash.
-- **Income.** Record dividends and distributions individually or import a CSV. Preview duplicates and net income by currency, compare monthly receipts with the previous year and see each holding's yield on cost.
+- **Income.** Record dividends and distributions individually or import and export them as CSV. Preview duplicates and net income by currency, compare monthly receipts with the previous year and see each holding's yield on cost.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
 - **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
 - **Price scenarios.** Compare how the same market, sector and holding price changes would affect the current portfolio and a rebalance preview.
@@ -133,6 +133,15 @@ Select **Preview transfers** to see each currency's starting and projected balan
 
 In **Cash → Import history**, select a filename to review its saved rows. Operations can enter a reason and choose **Confirm rollback** to void all remaining active transfers together. PortView checks for later shortfalls, keeps the audit history and releases the file for reimport only after rollback. Renaming the file alone does not bypass the duplicate check.
 
+**Cash and income exports.** Operations and Portfolio Managers can open **Cash** or **Income**, select **Export CSV**, check the inclusive dates and currency, then select **Download CSV**. Changing the export filters leaves the page filters unchanged. Both downloads include active entries from every page, oldest first. Voided entries, rolled-back rows and operator names are excluded. If nothing matches, adjust the filters in the dialog.
+
+- **Cash** downloads deposits and withdrawals with their references. The amount is positive for both, and `kind` identifies the direction. The **As of** date caps historical exports. Trades, fees and income stay out of this file to avoid double-counting.
+- **Income** downloads net dividends and distributions in each security's currency. The dialog starts with the selected ticker and year. In **Analytics**, it uses the displayed currency and period, excluding the prior-year comparison.
+
+Both files use the columns from the UTF-8 import templates. PortView follows [OWASP’s CSV guidance for Excel](https://owasp.org/www-community/attacks/CSV_Injection) by prefixing formula-like references with a tab inside the quoted field. Import preview trims this tab. When reimporting a large export, split it into files within the import limits (1 MiB and 5,000 data rows by default), each with the same header. Duplicate checks still apply.
+
+The API accepts optional `date_from`, `date_to` and `currency` filters on `GET /cash/export` and `GET /income/export`. Income also accepts `ticker`. Both return a CSV attachment or HTTP 204 when no entries match.
+
 **Running balances.** Each day starts with deposits, followed by trades in execution order, net income on the payment date and withdrawals. Purchases include fees and sale proceeds are net of fees. Each trade’s cash movement rounds to cents once. Splits do not move cash. Choose **As of** for a read-only view through a past date. **Transfers only** hides trades and income from the list while keeping them in the balances. The assistant can read totals by currency and date without transfer references or operator names.
 
 **Corrections.** Void a transfer with a reason and record its replacement. If reducing a deposit would leave a shortfall, record the correct funding first. PortView rejects withdrawals and deposit voids that would leave a negative closing balance on the effective date or any later day. Trade imports, corrections, rollbacks and income changes update cash automatically. A negative daily close or oversold position prompts a review. Cash shows net movement until the history is corrected.
@@ -153,11 +162,11 @@ The authenticated, read-only `GET /portfolio/value-history` endpoint accepts `cu
 
 **Each role has its own permissions.**
 
-| Role              | View portfolio  | Export trades and statement positions | Manage trades and catalogue | Upload research | Save allocation targets |
-| ----------------- | --------------- | ------------------------------------- | --------------------------- | --------------- | ----------------------- |
-| Operations        | Yes             | Yes                                   | Yes                         | Yes             | Yes                     |
-| Portfolio Manager | Yes             | Yes                                   | No                          | No              | Yes                     |
-| Analyst           | Yes             | No                                    | No                          | Yes             | No                      |
+| Role              | View portfolio  | Export CSVs for trades, positions, cash and income | Manage trades and catalogue | Upload research | Save allocation targets |
+| ----------------- | --------------- | ------------------------------------------------- | --------------------------- | --------------- | ----------------------- |
+| Operations        | Yes             | Yes                                               | Yes                         | Yes             | Yes                     |
+| Portfolio Manager | Yes             | Yes                                               | No                          | No              | Yes                     |
+| Analyst           | Yes             | No                                                | No                          | Yes             | No                      |
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
 
@@ -470,10 +479,10 @@ portview/
 │   │   ├── domain/       Pricing rules, permissions, trade types and import errors
 │   │   ├── models/       SQLAlchemy tables registered with Alembic
 │   │   ├── modules/
-│   │   │   ├── cash/     Transfers, balances and cash history
+│   │   │   ├── cash/     Transfers, CSV imports and exports, balances and cash history
 │   │   │   ├── dashboard/  Personal chart layouts and saved view pins
 │   │   │   ├── health_alerts/  Personal limits, alert history and email delivery
-│   │   │   ├── income/   Payments, CSV imports and income analytics
+│   │   │   ├── income/   Payments, CSV imports and exports, and income analytics
 │   │   │   ├── notifications/  Per-account inbox, bell preferences and read status
 │   │   │   ├── passkeys/ WebAuthn verification and recovery codes
 │   │   │   ├── saved_views/  Account-specific Holdings and Trades settings
@@ -503,7 +512,7 @@ portview/
 │       │   ├── dashboard/  Chart order, layout editor and pinned shortcuts
 │       │   ├── dataQuality/  Cash, trade and closing price checks
 │       │   ├── health/   Live checks, alert history and personal settings
-│       │   ├── imports/  Shared cash and income previews, history and rollback
+│       │   ├── imports/  Cash and income CSV previews, exports, history and rollback
 │       │   ├── income/   Payment form, history and analytics
 │       │   ├── notifications/  Header bell, inbox and notification preferences
 │       │   ├── onboarding/  Welcome prompt and portfolio setup checks
@@ -654,6 +663,8 @@ make test-e2e
 Playwright starts the production web and API images with a separate PostgreSQL database using `docker-compose.e2e.yml`. Keep `127.0.0.1:4173` free. The test API runs migrations, seeds a small portfolio and captures reset emails inside its container. It uses temporary credentials and needs no local environment files, running development servers or SMTP account. The stack is removed after the run.
 
 The suite covers sign-in and recovery, permissions, trade, cash and income imports, duplicate detection, rollback, charts, failed page downloads and mobile navigation. Run `npm --prefix frontend run test:e2e -- cash-import.spec.ts income-import.spec.ts` to check both statement imports and simultaneous confirmations. When a failed test has a trace, open it from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
+
+Run `npm --prefix frontend run test:e2e -- ledger-exports.spec.ts` to check export permissions, the historical cash cutoff and both downloads against their templates and import previews.
 
 Run `npm --prefix frontend run test:e2e -- passkeys.spec.ts` to test enrolment, sign-in, device changes and single-use recovery with Chromium's virtual authenticator on `localhost`. These tests disable traces and screenshots to keep recovery codes out of recordings.
 

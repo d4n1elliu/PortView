@@ -1,20 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
-import type { Locator, Page } from '@playwright/test'
+import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
 import { expect, test } from './fixtures.ts'
 
 test.use({ viewport: { width: 320, height: 740 }, reducedMotion: 'reduce' })
-
-async function expectNoHorizontalOverflow(container: Locator) {
-  await expect.poll(() => container.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)
-}
-
-async function checkAccessibility(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze()
-  const issues = violations.flatMap(({ id, nodes }) =>
-    nodes.map(({ target, failureSummary }) => ({ id, target, failureSummary })),
-  )
-  expect(issues).toEqual([])
-}
 
 test('wide positions scroll and sort by keyboard without moving the page sideways', async ({
   page,

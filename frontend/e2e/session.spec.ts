@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
 import { expect, test } from './fixtures.ts'
 
 test('a failed session check shows the API reference and retries the original page', async ({
@@ -61,6 +62,62 @@ test('sign-in restores the saved report and sign-out ends the session', async ({
   expect((await page.request.get('/api/auth/me')).status()).toBe(401)
   await page.goto(report)
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+})
+
+test('Account can sign out one browser or all others while keeping this session', async ({
+  browser,
+  page,
+  request,
+  signIn,
+  stack,
+}) => {
+  const other = await browser.newContext({
+    baseURL: stack.url,
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0) Firefox/130.0',
+  })
+  try {
+    const data = { email: 'analyst@example.com', password: stack.password }
+    await expect(await other.request.post('/api/auth/login', { data })).toBeOK()
+    const remote = await other.newPage()
+    await remote.goto('/account')
+    await expect(remote.getByText('This session')).toBeVisible()
+
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto('/account')
+    await signIn('analyst')
+    const end = page.getByRole('button', { name: /^Sign out of Firefox on Windows/ })
+    await expect(end).toBeVisible()
+    await expectNoHorizontalOverflow(page.locator('html'))
+    await checkAccessibility(page)
+    await end.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('You’ll stay signed in here.')
+    await expectNoHorizontalOverflow(dialog)
+    await checkAccessibility(page)
+    await page.keyboard.press('Escape')
+    await expect(end).toBeFocused()
+    await expect(await other.request.get('/api/auth/me')).toBeOK()
+    await end.click()
+    await dialog.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page.getByText('Signed out of Firefox on Windows.')).toBeVisible()
+    const refresh = page.getByRole('button', { name: 'Refresh sessions' })
+    await expect(refresh).toBeFocused()
+    await remote.getByRole('button', { name: 'Refresh sessions' }).click()
+    await expect(remote).toHaveURL('/login')
+    await expect(remote.getByText(/Your session has ended/)).toBeVisible()
+
+    await expect(await other.request.post('/api/auth/login', { data })).toBeOK()
+    await expect(await request.post('/api/auth/login', { data })).toBeOK()
+    await refresh.click()
+    await page.getByRole('button', { name: 'Sign out all other sessions' }).click()
+    await dialog.getByRole('button', { name: 'Sign out all others' }).click()
+    await expect(page.getByText('No other active sessions.')).toBeVisible()
+    expect((await other.request.get('/api/auth/me')).status()).toBe(401)
+    expect((await request.get('/api/auth/me')).status()).toBe(401)
+    await expect(await page.request.get('/api/auth/me')).toBeOK()
+  } finally {
+    await other.close()
+  }
 })
 
 test('a reset link works once and signs out other sessions', async ({

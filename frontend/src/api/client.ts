@@ -26,7 +26,13 @@ export class ApiError extends Error {
 
 export const NOT_SIGNED_IN = 401
 const NOT_FOUND = 404
-const AUTH_PATHS = '/auth/'
+const SIGNED_OUT_PATHS = new Set([
+  '/auth/login',
+  '/auth/me',
+  '/auth/logout',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+])
 
 let onSessionExpired: (() => void) | null = null
 
@@ -45,9 +51,7 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
     throw new ApiError('Could not reach PortView. Check your connection and try again.', 0)
   }
 
-  // A 401 from a data endpoint means the session ended while the page was open.
-  // The sign in endpoints answer 401 for their own reasons.
-  if (response.status === NOT_SIGNED_IN && !path.startsWith(AUTH_PATHS)) onSessionExpired?.()
+  if (response.status === NOT_SIGNED_IN && !SIGNED_OUT_PATHS.has(path)) onSessionExpired?.()
   if (!response.ok) {
     // An error response may have no JSON body.
     const body: unknown = await response.json().catch(() => null)

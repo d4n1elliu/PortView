@@ -43,7 +43,14 @@ const COLUMNS: Column<ResearchDocument>[] = [
 ]
 
 function ResearchTable({ documents }: { documents: ResearchDocument[] }) {
-  return <DataTable columns={COLUMNS} rows={documents} getRowKey={(document) => document.id} />
+  return (
+    <DataTable
+      label="Research documents"
+      columns={COLUMNS}
+      rows={documents}
+      getRowKey={(document) => document.id}
+    />
+  )
 }
 
 export default ResearchTable

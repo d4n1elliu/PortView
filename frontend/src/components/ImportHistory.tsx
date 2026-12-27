@@ -128,7 +128,12 @@ export default function ImportHistory(props: Props) {
       >
         {(data) => (
           <>
-            <DataTable columns={columns} rows={data.items} getRowKey={(r) => r.id} />
+            <DataTable
+              label="Trade imports"
+              columns={columns}
+              rows={data.items}
+              getRowKey={(r) => r.id}
+            />
             <Pagination
               offset={offset}
               pageSize={data.limit}

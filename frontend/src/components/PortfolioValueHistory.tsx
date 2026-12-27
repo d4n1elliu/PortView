@@ -17,6 +17,7 @@ import Alert from './ui/Alert'
 import Card from './ui/Card'
 import LoadState from './ui/LoadState'
 import Pagination from './ui/Pagination'
+import ScrollableTable from './ui/ScrollableTable'
 import Profit from './Profit'
 import ReturnComparison from './ReturnComparison'
 import TimeSeriesChart from './ui/TimeSeriesChart'
@@ -242,9 +243,11 @@ function ValueTable({ points, currency }: SeriesProps) {
       <summary className={'cursor-pointer font-medium ' + FOCUS_OUTLINE}>
         Valuations by date
       </summary>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-right whitespace-nowrap tabular-nums">
-          <caption className="sr-only">Portfolio values and daily transfers in {currency}</caption>
+      <div className="mt-3">
+        <ScrollableTable
+          label={`Portfolio values and daily transfers in ${currency}`}
+          className="w-full text-right whitespace-nowrap tabular-nums"
+        >
           <thead className="text-xs text-slate-600">
             <tr>
               <th scope="col" className="py-2 text-left">
@@ -275,7 +278,7 @@ function ValueTable({ points, currency }: SeriesProps) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ScrollableTable>
       </div>
       <Pagination offset={offset} pageSize={PAGE_SIZE} total={points.length} onChange={setOffset} />
     </details>

@@ -6,6 +6,7 @@ import { formatDate, formatProfit, NO_VALUE } from '../lib/format'
 import { profitColour } from '../lib/profit'
 import { FOCUS_OUTLINE, MUTED_TEXT } from '../lib/styles'
 import Pagination from './ui/Pagination'
+import ScrollableTable from './ui/ScrollableTable'
 
 const percent = new Intl.NumberFormat(LOCALE, {
   style: 'percent',
@@ -60,9 +61,11 @@ function InvestorFlows({ flows, currency }: { flows: InvestorFlow[]; currency: s
         received or still held (+). Flows on the same date are combined. Trades, fees and income
         already affect the account value.
       </p>
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full whitespace-nowrap text-left tabular-nums">
-          <caption className="sr-only">Investor cash flows in {currency}</caption>
+      <div className="mt-2">
+        <ScrollableTable
+          label={`Investor cash flows in ${currency}`}
+          className="w-full whitespace-nowrap text-left tabular-nums"
+        >
           <thead className="text-xs text-slate-600">
             <tr>
               <th scope="col" className="py-2">
@@ -89,7 +92,7 @@ function InvestorFlows({ flows, currency }: { flows: InvestorFlow[]; currency: s
               </tr>
             ))}
           </tbody>
-        </table>
+        </ScrollableTable>
       </div>
       <Pagination offset={offset} pageSize={PAGE_SIZE} total={flows.length} onChange={setOffset} />
     </details>

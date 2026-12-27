@@ -198,6 +198,7 @@ function TradeImport({ tickers, onImported }: Props) {
       {preview && (
         <>
           <DataTable
+            label="Trade import preview"
             columns={columns}
             rows={rows.slice(offset, offset + 10)}
             getRowKey={(r) => r.trade.row_number}

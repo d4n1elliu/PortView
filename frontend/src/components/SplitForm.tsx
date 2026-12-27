@@ -8,6 +8,7 @@ import { formatCount, formatCurrency, formatDate, formatQuantity, NO_VALUE } fro
 import { MUTED_TEXT, TEXT_INPUT } from '../lib/styles'
 import Alert from './ui/Alert'
 import Button from './ui/Button'
+import ScrollableTable from './ui/ScrollableTable'
 import ReviewDialog from './ReviewDialog'
 
 interface Props {
@@ -38,29 +39,40 @@ function Impact({ input, preview }: Review) {
         {input.new_units > input.old_units ? 'split' : 'consolidation'} before trading on{' '}
         {formatDate(input.effective_date)}.
       </p>
-      <div className="overflow-x-auto">
-        <table className="w-full text-right tabular-nums">
-          <thead>
-            <tr className="text-slate-500">
-              <th className="text-left font-medium">Position</th>
-              <th className="font-medium">Before</th>
-              <th className="font-medium">After</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200">
-            <tr>
-              <th className="py-2 text-left font-medium">Units</th>
-              <td>{formatQuantity(preview.units_before)}</td>
-              <td>{formatQuantity(preview.units_after)}</td>
-            </tr>
-            <tr>
-              <th className="py-2 text-left font-medium">Average cost</th>
-              <td>{cost(preview.average_cost_before)}</td>
-              <td>{cost(preview.average_cost_after)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <ScrollableTable
+        label="Position before and after the split"
+        className="w-full text-right tabular-nums"
+      >
+        <thead>
+          <tr className="text-slate-500">
+            <th scope="col" className="text-left font-medium">
+              Position
+            </th>
+            <th scope="col" className="font-medium">
+              Before
+            </th>
+            <th scope="col" className="font-medium">
+              After
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-200">
+          <tr>
+            <th scope="row" className="py-2 text-left font-medium">
+              Units
+            </th>
+            <td>{formatQuantity(preview.units_before)}</td>
+            <td>{formatQuantity(preview.units_after)}</td>
+          </tr>
+          <tr>
+            <th scope="row" className="py-2 text-left font-medium">
+              Average cost
+            </th>
+            <td>{cost(preview.average_cost_before)}</td>
+            <td>{cost(preview.average_cost_after)}</td>
+          </tr>
+        </tbody>
+      </ScrollableTable>
       <p className="rounded-md bg-slate-50 p-3">
         Cost basis stays at {preview.currency}{' '}
         {formatCurrency(preview.cost_basis, preview.currency)}. The split creates no cash flow.

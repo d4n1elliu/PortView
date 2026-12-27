@@ -231,7 +231,12 @@ export default function CataloguePage() {
           ))}
         </div>
         {rows.length ? (
-          <DataTable rows={rows} columns={fields} getRowKey={(row) => row.id} />
+          <DataTable
+            label="Securities in the catalogue"
+            rows={rows}
+            columns={fields}
+            getRowKey={(row) => row.id}
+          />
         ) : (
           <p className={'px-6 pb-6 ' + MUTED_TEXT}>
             {!all.length

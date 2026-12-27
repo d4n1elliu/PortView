@@ -105,6 +105,7 @@ export default function IncomeAnalytics({ report, preferredCurrency, onCurrencyC
             </summary>
             <div className="mt-3">
               <DataTable<IncomeMonth>
+                label={`Monthly income in ${currency} for ${year} and ${priorYear}`}
                 rows={comparison.months}
                 getRowKey={(m) => m.month}
                 columns={[
@@ -267,6 +268,7 @@ function IncomeSources({ comparison, asOf }: { comparison: IncomeComparison; asO
       {group === 'Holding' ? (
         <>
           <DataTable<HoldingIncome>
+            label={`Income by holding in ${currency}`}
             rows={holdings}
             getRowKey={(row) => row.ticker}
             columns={[
@@ -298,6 +300,7 @@ function IncomeSources({ comparison, asOf }: { comparison: IncomeComparison; asO
         </>
       ) : (
         <DataTable<SectorIncome>
+          label={`Income by sector in ${currency}`}
           rows={sectors}
           getRowKey={(row) => row.sector}
           columns={[

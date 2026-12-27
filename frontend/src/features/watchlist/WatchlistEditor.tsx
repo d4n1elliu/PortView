@@ -1,12 +1,12 @@
 import { useState } from 'react'
 
-import type { Security } from '../api/types'
-import { saveWatch } from '../api/watchlist'
-import type { Direction, WatchlistItem } from '../api/watchlist'
-import { formatCurrency } from '../lib/format'
-import { MUTED_TEXT, TEXT_INPUT } from '../lib/styles'
-import Alert from './ui/Alert'
-import ReviewDialog from './ReviewDialog'
+import type { Security } from '../../api/types'
+import ReviewDialog from '../../components/ReviewDialog'
+import Alert from '../../components/ui/Alert'
+import { formatCurrency } from '../../lib/format'
+import { MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
+import { saveWatch } from './api'
+import type { Direction, WatchlistItem } from './api'
 
 interface Props {
   item?: WatchlistItem

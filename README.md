@@ -314,7 +314,9 @@ portview/
 │   │   ├── domain/       Pricing rules, permissions, trade types and import errors
 │   │   ├── models/       SQLAlchemy tables registered with Alembic
 │   │   ├── modules/
-│   │   │   └── income/   Payment endpoints, schemas, queries, services and analytics
+│   │   │   ├── cash/     Transfers, balances and cash history
+│   │   │   ├── income/   Payments and income analytics
+│   │   │   └── watchlist/  Watchlists, price alerts and email delivery
 │   │   ├── routes/       Other endpoints, request dependencies and error handlers
 │   │   ├── schemas/      Shared types and payloads for routes/
 │   │   ├── services/     Portfolio calculations and other business logic
@@ -333,7 +335,9 @@ portview/
 │       ├── components/   App-specific components such as TickerLink and ReviewDialog
 │       │   └── ui/       Reusable controls, cards, tables and charts
 │       ├── features/
-│       │   └── income/   Income screen, payment form, history, analytics and requests
+│       │   ├── cash/     Cash activity, transfers and dashboard balances
+│       │   ├── income/   Payment form, history and analytics
+│       │   └── watchlist/  Watchlist, alert history and email preferences
 │       ├── hooks/        Shared hooks
 │       ├── layouts/      PageLayout, AuthLayout and header navigation
 │       ├── lib/          Helpers such as formatting
@@ -347,7 +351,9 @@ portview/
 
 Keep shared rules and value types in `app/domain/` independent of the database and HTTP layer. Schemas can use these types directly. Use `TYPE_CHECKING` for service types used only in method annotations.
 
-Income is the first feature grouped under `app/modules/`. Its `router.py` handles HTTP requests, `schemas.py` defines the payloads and `service.py` validates changes and commits each payment with its audit entry. The payment history, income analytics, cash, holdings and total returns all use `repository.py` to exclude voided payments and apply date filters.
+Cash, Income and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Watchlist also groups price alert evaluation and email delivery with the alert preferences they use.
+
+Reuse the module queries for other features. For example, cash history, holdings and total returns use `income/repository.py` to exclude voided payments and apply date filters.
 
 Register routers in `app/main.py` and keep SQLAlchemy models registered in `app/models/__init__.py` so Alembic can discover every table without loading the API.
 
@@ -355,7 +361,7 @@ Register routers in `app/main.py` and keep SQLAlchemy models registered in `app/
 
 Route entries in `pages/` choose a layout from `layouts/`. For example, `pages/IncomePage.tsx` renders `features/income/IncomeScreen.tsx` inside `PageLayout`. Sign-in and password recovery share `AuthLayout`.
 
-Group each new screen with its feature-specific components and requests in `features/<name>/`. Income requests in `features/income/api.ts` use the shared HTTP client and generated types in `api/`.
+Group each new screen with its feature-specific components and requests in `features/<name>/`. The `api.ts` files in Cash, Income and Watchlist use the shared HTTP client in `api/client.ts` and derive types from `api/generated/schema.ts`.
 
 Use `components/ui/` for components that work independently of portfolio data and account permissions. For example, `DataTable` handles sorting and rendering, while `components/TradeTable.tsx` defines the trade columns.
 

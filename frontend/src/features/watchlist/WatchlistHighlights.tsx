@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
 
-import type { WatchlistItem } from '../api/watchlist'
-import type { QueryState } from '../hooks/useApiQuery'
-import { formatCount } from '../lib/format'
-import { TEXT_LINK } from '../lib/styles'
-import { ROUTES } from '../routes'
-import Alert from './ui/Alert'
+import Alert from '../../components/ui/Alert'
+import type { QueryState } from '../../hooks/useApiQuery'
+import { formatCount } from '../../lib/format'
+import { TEXT_LINK } from '../../lib/styles'
+import { ROUTES } from '../../routes'
+import type { WatchlistItem } from './api'
 
 export default function WatchlistHighlights({ state }: { state: QueryState<WatchlistItem[]> }) {
   if (state.status === 'loading') return null

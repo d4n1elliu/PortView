@@ -42,9 +42,10 @@ def test_reading_from_another_site_is_not_refused_here(client_with_users):
     assert response.status_code == 200
 
 
-def test_the_app_may_read_how_long_to_wait(client_with_users):
+def test_the_app_may_read_retry_and_request_headers(client_with_users):
     client = client_with_users(make_user())
 
     response = client.post("/auth/login", json=CREDENTIALS, headers={"origin": ALLOWED_SITE})
 
-    assert response.headers["access-control-expose-headers"] == "Retry-After"
+    exposed = response.headers["access-control-expose-headers"].split(", ")
+    assert set(exposed) == {"Retry-After", "X-Request-ID"}

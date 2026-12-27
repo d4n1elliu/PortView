@@ -17,7 +17,8 @@ from app.modules.cash.router import router as cash_router
 from app.modules.income.router import router as income_router
 from app.modules.watchlist import price_alert_mail
 from app.modules.watchlist.router import router as watchlist_router
-from app.request_log import LOG_FORMAT, log_request
+from app.observability import configure_logging, log_event
+from app.request_log import REQUEST_ID_HEADER, RequestLogMiddleware
 from app.routes import (
     ai,
     allocation,
@@ -33,8 +34,7 @@ from app.routes.dependencies import get_current_user
 from app.routes.errors import register_error_handlers
 from app.services import mail, report_schedule
 
-logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
-logger = logging.getLogger(__name__)
+configure_logging()
 
 
 @asynccontextmanager
@@ -44,10 +44,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
         try:
             create_checkpoint_tables()
-        except Exception:
-            logger.exception("Could not prepare the tables that hold conversations")
+        except Exception as error:  # noqa: BLE001 - AI startup must not block portfolio access.
+            log_event("conversation_setup_failed", level=logging.ERROR, error=error)
         if AI_TRACING:
-            logger.info("Tracing is on: each answer's model and tool calls are sent to LangSmith")
+            log_event("langsmith_tracing_enabled")
     stop = asyncio.Event()
     senders = [
         asyncio.create_task(mail.run_sender(deliver, settings, stop))
@@ -66,16 +66,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="PortView API", lifespan=lifespan)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    # Lets the page read how long a locked-out visitor must wait.
-    expose_headers=["Retry-After"],
-)
-
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
@@ -91,7 +81,15 @@ async def reject_cross_site_changes(request: Request, call_next):
     return await call_next(request)
 
 
-app.middleware("http")(log_request)
+app.add_middleware(RequestLogMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["Retry-After", REQUEST_ID_HEADER],
+)
 
 register_error_handlers(app)
 
@@ -124,8 +122,7 @@ def health_db(db: Session = Depends(get_db)) -> dict[str, str]:
     try:
         db.execute(text("SELECT 1"))
     except SQLAlchemyError as error:
-        # Database errors can contain the host name.
-        logger.error("Database health check failed: %s", type(error).__name__)
+        log_event("database_unreachable", level=logging.WARNING, error=error)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database is unreachable",

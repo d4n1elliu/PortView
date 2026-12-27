@@ -18,6 +18,7 @@ from app.modules.cash.router import router as cash_router
 from app.modules.health_alerts import delivery as health_alert_mail
 from app.modules.health_alerts.router import router as health_alerts_router
 from app.modules.income.router import router as income_router
+from app.modules.notifications.router import router as notifications_router
 from app.modules.passkeys.router import router as passkeys_router
 from app.modules.security_activity.router import router as activity_router
 from app.modules.security_activity.service import run_cleanup
@@ -113,6 +114,7 @@ for router in (
     corporate_actions.router,
     holdings.router,
     income_router,
+    notifications_router,
     portfolio.router,
     research.router,
     securities.router,

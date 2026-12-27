@@ -1958,6 +1958,74 @@
         "title": "HealthAlertRead",
         "type": "object"
       },
+      "HealthNotification": {
+        "properties": {
+          "awaiting_data": {
+            "title": "Awaiting Data",
+            "type": "boolean"
+          },
+          "category": {
+            "const": "health",
+            "title": "Category",
+            "type": "string"
+          },
+          "details": {
+            "discriminator": {
+              "mapping": {
+                "cash_shortfall": "#/components/schemas/ShortfallAlert",
+                "concentration": "#/components/schemas/ConcentrationAlert",
+                "drawdown": "#/components/schemas/DrawdownAlert",
+                "drift": "#/components/schemas/DriftAlert",
+                "missing_price": "#/components/schemas/PriceAlert",
+                "oversold": "#/components/schemas/OversoldAlert",
+                "stale_price": "#/components/schemas/PriceAlert"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PriceAlert"
+              },
+              {
+                "$ref": "#/components/schemas/ShortfallAlert"
+              },
+              {
+                "$ref": "#/components/schemas/OversoldAlert"
+              },
+              {
+                "$ref": "#/components/schemas/DriftAlert"
+              },
+              {
+                "$ref": "#/components/schemas/ConcentrationAlert"
+              },
+              {
+                "$ref": "#/components/schemas/DrawdownAlert"
+              }
+            ],
+            "title": "Details"
+          },
+          "resolved_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved On"
+          }
+        },
+        "required": [
+          "category",
+          "details",
+          "resolved_on",
+          "awaiting_data"
+        ],
+        "title": "HealthNotification",
+        "type": "object"
+      },
       "HealthOverview": {
         "properties": {
           "alerts": {
@@ -2773,6 +2841,38 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MarkAllRead": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "health",
+                  "watchlist",
+                  "reports",
+                  "security"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "through": {
+            "format": "date-time",
+            "title": "Through",
+            "type": "string"
+          }
+        },
+        "required": [
+          "through"
+        ],
+        "title": "MarkAllRead",
+        "type": "object"
+      },
       "NewSecurity": {
         "additionalProperties": false,
         "properties": {
@@ -2813,6 +2913,106 @@
           "ticker"
         ],
         "title": "NewSecurity",
+        "type": "object"
+      },
+      "Notification": {
+        "properties": {
+          "event": {
+            "discriminator": {
+              "mapping": {
+                "health": "#/components/schemas/HealthNotification",
+                "reports": "#/components/schemas/ReportNotification",
+                "security": "#/components/schemas/SecurityNotification",
+                "watchlist": "#/components/schemas/WatchlistNotification"
+              },
+              "propertyName": "category"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HealthNotification"
+              },
+              {
+                "$ref": "#/components/schemas/WatchlistNotification"
+              },
+              {
+                "$ref": "#/components/schemas/ReportNotification"
+              },
+              {
+                "$ref": "#/components/schemas/SecurityNotification"
+              }
+            ],
+            "title": "Event"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_read": {
+            "title": "Is Read",
+            "type": "boolean"
+          },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred At"
+          }
+        },
+        "required": [
+          "id",
+          "occurred_at",
+          "is_read",
+          "event"
+        ],
+        "title": "Notification",
+        "type": "object"
+      },
+      "NotificationPage": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "unread",
+          "as_of"
+        ],
+        "title": "NotificationPage",
         "type": "object"
       },
       "OtherSession": {
@@ -3926,6 +4126,20 @@
         "title": "ReadAlerts",
         "type": "object"
       },
+      "ReadChange": {
+        "additionalProperties": false,
+        "properties": {
+          "is_read": {
+            "title": "Is Read",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_read"
+        ],
+        "title": "ReadChange",
+        "type": "object"
+      },
       "RegisterPasskey": {
         "properties": {
           "challenge_id": {
@@ -4002,6 +4216,45 @@
           "registration_options"
         ],
         "title": "RegistrationChallenge",
+        "type": "object"
+      },
+      "ReportNotification": {
+        "properties": {
+          "category": {
+            "const": "reports",
+            "title": "Category",
+            "type": "string"
+          },
+          "date_from": {
+            "format": "date",
+            "title": "Date From",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "title": "Date To",
+            "type": "string"
+          },
+          "frequency": {
+            "enum": [
+              "weekly",
+              "monthly"
+            ],
+            "title": "Frequency",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeliveryStatus"
+          }
+        },
+        "required": [
+          "category",
+          "frequency",
+          "date_from",
+          "date_to",
+          "status"
+        ],
+        "title": "ReportNotification",
         "type": "object"
       },
       "ReportPreference": {
@@ -4783,6 +5036,50 @@
           "new_browser"
         ],
         "title": "SecurityEventRead",
+        "type": "object"
+      },
+      "SecurityNotification": {
+        "properties": {
+          "category": {
+            "const": "security",
+            "title": "Category",
+            "type": "string"
+          },
+          "client_label": {
+            "title": "Client Label",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ActivityKind"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new_browser": {
+            "title": "New Browser",
+            "type": "boolean"
+          },
+          "sessions_ended": {
+            "title": "Sessions Ended",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "kind",
+          "method",
+          "client_label",
+          "sessions_ended",
+          "new_browser"
+        ],
+        "title": "SecurityNotification",
         "type": "object"
       },
       "SecurityRead": {
@@ -5872,6 +6169,19 @@
         "title": "TransferRead",
         "type": "object"
       },
+      "UnreadCount": {
+        "properties": {
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread"
+        ],
+        "title": "UnreadCount",
+        "type": "object"
+      },
       "UserRead": {
         "description": "The signed-in user. The password hash is never returned.",
         "properties": {
@@ -6216,6 +6526,55 @@
           "move_to_target"
         ],
         "title": "WatchlistItem",
+        "type": "object"
+      },
+      "WatchlistNotification": {
+        "properties": {
+          "category": {
+            "const": "watchlist",
+            "title": "Category",
+            "type": "string"
+          },
+          "close": {
+            "title": "Close",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "at_or_above",
+              "at_or_below"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "price_date": {
+            "format": "date",
+            "title": "Price Date",
+            "type": "string"
+          },
+          "target_price": {
+            "title": "Target Price",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "ticker",
+          "price_date",
+          "currency",
+          "close",
+          "target_price",
+          "direction"
+        ],
+        "title": "WatchlistNotification",
         "type": "object"
       }
     }
@@ -8535,6 +8894,276 @@
         "summary": "Cancel",
         "tags": [
           "income"
+        ]
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "list_notifications_notifications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "health",
+                    "watchlist",
+                    "reports",
+                    "security"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unread_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Unread Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Items per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Items per page.",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Items to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Items to skip.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/notifications/read-all": {
+      "post": {
+        "operationId": "mark_all_read_notifications_read_all_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkAllRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark All Read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/notifications/unread": {
+      "get": {
+        "operationId": "count_unread_notifications_unread_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Count Unread",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/notifications/{notification_id}": {
+      "patch": {
+        "operationId": "set_read_status_notifications__notification_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notification_id",
+            "required": true,
+            "schema": {
+              "title": "Notification Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Read Status",
+        "tags": [
+          "notifications"
         ]
       }
     },

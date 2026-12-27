@@ -51,5 +51,6 @@ class SecurityEvent(Base):
     method: Mapped[str | None] = mapped_column(String(16))
     client_label: Mapped[str] = mapped_column(String(48))
     sessions_ended: Mapped[int] = mapped_column(server_default="0")
+    is_read: Mapped[bool] = mapped_column(server_default=false())
     new_browser: Mapped[bool] = mapped_column(server_default=false())
     browser_digest: Mapped[bytes | None]

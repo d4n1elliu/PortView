@@ -7,8 +7,15 @@ from alembic.operations import Operations
 from alembic.script import ScriptDirectory
 from sqlalchemy import inspect
 
-from app.models import ActivityKind, HealthAlertPreference, PortfolioAlert, SecurityEvent
-from factories import make_user
+from app.models import (
+    ActivityKind,
+    HealthAlertPreference,
+    PortfolioAlert,
+    PriceAlert,
+    ReportDelivery,
+    SecurityEvent,
+)
+from factories import make_security, make_user
 
 APP_TABLES = {
     "ai_usage",
@@ -43,6 +50,69 @@ APP_TABLES = {
 
 def test_models_match_the_migrations(migrated_engine, alembic):
     alembic("check")
+
+
+def test_notification_upgrade_preserves_read_prices_and_quiets_older_history(db, save):
+    now = datetime.now(UTC)
+    owner, security = save(make_user(), make_security("BHP"))
+    save(HealthAlertPreference(user_id=owner.id))
+    existing = save(
+        SecurityEvent(
+            user_id=owner.id,
+            created_at=now,
+            kind=ActivityKind.PASSWORD_CHANGED,
+            client_label="Chrome",
+        ),
+        PortfolioAlert(
+            user_id=owner.id,
+            alert_key="drawdown",
+            details={},
+            opened_on=now.date(),
+            last_seen_on=now.date(),
+        ),
+        ReportDelivery(
+            user_id=owner.id,
+            date_from=now.date(),
+            date_to=now.date(),
+            frequency="weekly",
+            status="sent",
+            attempts=1,
+            updated_at=now,
+        ),
+    )
+    prices = save(
+        *[
+            PriceAlert(
+                user_id=owner.id,
+                security_id=security.id,
+                price_date=now.date(),
+                currency="AUD",
+                direction="at_or_above",
+                target_price=5,
+                close=6,
+                is_read=read,
+            )
+            for read in (False, True)
+        ]
+    )
+    scripts = ScriptDirectory(str(Path(__file__).resolve().parents[2] / "alembic"))
+    revision = scripts.get_revision("6ee75a31099c")
+    with Operations.context(MigrationContext.configure(db.connection())):
+        revision.module.downgrade()
+        revision.module.upgrade()
+    db.expire_all()
+    assert all(row.is_read for row in existing)
+    assert [row.is_read for row in prices] == [False, True]
+    assert all(row.created_at is None for row in prices)
+    event = save(
+        SecurityEvent(
+            user_id=owner.id,
+            created_at=now,
+            kind=ActivityKind.PASSWORD_RESET,
+            client_label="Chrome",
+        )
+    )
+    assert not event.is_read
 
 
 @pytest.mark.parametrize("custom_limit", [True, False])

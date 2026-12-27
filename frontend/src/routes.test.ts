@@ -3,11 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { ROUTES, pagesFor, researchDocumentPath, returnPage, securityPath } from './routes'
 
 describe('returnPage', () => {
-  it('keeps the health settings link through sign-in and drops unknown fragments', () => {
+  it('keeps recognised account links through sign-in and drops unknown fragments', () => {
     expect(returnPage({ from: ROUTES.account, hash: '#health-alerts' })?.path).toBe(
       '/account#health-alerts',
     )
     expect(returnPage({ from: ROUTES.account, hash: '#other' })?.path).toBe('/account')
+    expect(returnPage({ from: ROUTES.account, hash: '#security-activity' })?.path).toBe(
+      '/account#security-activity',
+    )
+    expect(returnPage({ from: ROUTES.notifications, search: '?next=//example.com' })).toEqual({
+      path: '/notifications',
+      label: 'Notifications',
+    })
   })
 
   it('accepts a page of this app', () => {

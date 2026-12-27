@@ -437,6 +437,10 @@ def test_retries_have_a_stable_key_and_a_limit(db, subscription, success, accoun
                 assert item["status"] == "retrying"
                 assert item["attempts"] == (1 if minute < 5 else 2)
                 assert datetime.fromisoformat(item["next_retry_at"]) == subscription.next_attempt_at
+                if minute == 24:
+                    # Simulate a pending delivery marked read by the notification migration.
+                    db.scalars(select(ReportDelivery)).one().is_read = True
+                    db.flush()
     assert send.call_count == 3
     assert len({call.kwargs["idempotency_key"] for call in send.call_args_list}) == 1
     assert subscription.attempts == 0 and subscription.next_attempt_at == DUE + timedelta(days=7)
@@ -444,6 +448,7 @@ def test_retries_have_a_stable_key_and_a_limit(db, subscription, success, accoun
     (final,) = client.get(HISTORY).json()["items"]
     assert final["status"] == ("sent" if success else "failed")
     assert final["attempts"] == 3 and final["next_retry_at"] is None
+    assert client.get("/notifications?category=reports").json()["unread"] == 1
     deliveries = app_events("mail_delivery")
     assert [entry["outcome"] for entry in deliveries] == ["retrying", "retrying", final["status"]]
     assert [entry["attempts"] for entry in deliveries] == [1, 2, 3]

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
 
 import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
+import NotificationBell from '../features/notifications/NotificationBell'
 import { useAuth } from '../lib/auth'
 import NavBar from './NavBar'
 
@@ -58,7 +59,12 @@ function PageLayout({ title, children }: PageLayoutProps) {
               {APP_TAGLINE}
             </p>
           </div>
-          {signedIn && <NavBar key={key} user={state.user} />}
+          {signedIn && (
+            <div key={key} className="flex shrink-0 items-center gap-2 print:hidden">
+              <NavBar user={state.user} />
+              <NotificationBell />
+            </div>
+          )}
         </div>
       </header>
       <main

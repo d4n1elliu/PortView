@@ -1,7 +1,7 @@
 """Test-only entry point mounted into the disposable API container."""
 
 import os
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -10,7 +10,17 @@ from sqlalchemy import select
 
 from app.database import SessionLocal, engine
 from app.main import app
-from app.models import CashTransfer, IncomePayment, Price, Security, Trade, User
+from app.models import (
+    CashTransfer,
+    DeliveryStatus,
+    IncomePayment,
+    Price,
+    PriceAlert,
+    ReportDelivery,
+    Security,
+    Trade,
+    User,
+)
 from app.modules.health_alerts.service import record_health_alerts
 from app.services import mail
 from scripts.seed import SECURITIES, seed_securities
@@ -36,6 +46,7 @@ def seed() -> None:
             ("passkeys@example.org", "Passkey tester"),
             ("activity@example.org", "Security activity tester"),
             ("health@example.org", "Health alerts tester"),
+            ("inbox@example.org", "Notification tester"),
         ):
             db.add(User(email=email, name=name, role="analyst", password_hash=owner.password_hash))
         db.add(
@@ -69,6 +80,29 @@ def seed() -> None:
             )
         )
         db.flush()
+        recipient = db.scalar(select(User).where(User.email == "inbox@example.org"))
+        db.add(
+            PriceAlert(
+                user_id=recipient.id,
+                security_id=bhp.id,
+                price_date=date(2025, 2, 3),
+                currency="AUD",
+                direction="at_or_above",
+                target_price=44,
+                close=45,
+            )
+        )
+        db.add(
+            ReportDelivery(
+                user_id=recipient.id,
+                date_from=date(2025, 2, 3),
+                date_to=date(2025, 2, 9),
+                frequency="weekly",
+                status=DeliveryStatus.SENT,
+                attempts=1,
+                updated_at=datetime.now(UTC),
+            )
+        )
         for check in (date(2025, 1, 6), date(2025, 2, 4), date(2025, 2, 10)):
             record_health_alerts(db, check)
             db.commit()

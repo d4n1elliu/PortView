@@ -10,6 +10,7 @@ import { formatCount, formatDateTime, formatRange } from '../../lib/format'
 import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
 import { getSecurityActivity } from './api'
 import type { ActivityFilter, SecurityActivityPage, SecurityEvent } from './api'
+import { describeSecurityEvent } from './securityEvent'
 
 const PAGE_SIZE = 5
 const FILTERS: Record<ActivityFilter, string> = {
@@ -21,43 +22,16 @@ const FILTERS: Record<ActivityFilter, string> = {
   sessions: 'Sessions',
 }
 
-const ACTIONS: Record<Exclude<SecurityEvent['kind'], 'sessions_revoked'>, string> = {
-  signed_in: 'Signed in',
-  sign_in_failed: 'Sign-in failed',
-  signed_out: 'Signed out',
-  password_changed: 'Password changed',
-  password_reset: 'Password reset',
-  passkey_added: 'Passkey added',
-  passkey_removed: 'Passkey removed',
-  recovery_codes_replaced: 'Recovery codes replaced',
-  two_factor_disabled: 'Two-factor authentication turned off',
-}
-
-const METHODS = {
-  password: 'Password',
-  passkey: 'Passkey',
-  recovery_code: 'Recovery code',
-}
-
 function EventRow({ event }: { event: SecurityEvent }) {
-  const { kind, sessions_ended: ended } = event
-  const revoked = kind === 'sessions_revoked'
-  const title = revoked
-    ? 'Signed out of ' + formatCount(ended, 'other session', 'other sessions')
-    : ACTIONS[kind]
+  const { title, detail } = describeSecurityEvent(event)
   return (
     <li className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:justify-between sm:gap-4">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2 font-medium">
-          <span className={kind === 'sign_in_failed' ? 'text-red-700' : ''}>{title}</span>
+          <span className={event.kind === 'sign_in_failed' ? 'text-red-700' : ''}>{title}</span>
           {event.new_browser && <Badge tone="warning">New browser</Badge>}
         </div>
-        <p className="text-slate-600">
-          {revoked && 'Requested from '}
-          {event.client_label}
-          {event.method && ' · ' + METHODS[event.method]}
-          {!revoked && ended > 0 && ' · ' + formatCount(ended, 'session ended', 'sessions ended')}
-        </p>
+        <p className="text-slate-600">{detail}</p>
       </div>
       <time className="shrink-0 text-slate-600" dateTime={event.created_at}>
         {formatDateTime(event.created_at)}
@@ -123,63 +97,70 @@ function SecurityActivity() {
   }
 
   return (
-    <Card
-      title="Security activity"
-      padded={false}
-      aside={
-        <Button
-          variant="secondary"
-          aria-label="Refresh security activity"
-          onClick={() => (offset ? setOffset(0) : reload())}
-        >
-          Refresh
-        </Button>
-      }
-    >
-      <div className="px-4 pb-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-          <select
-            ref={filter}
-            aria-label="Filter security activity"
-            className={`${TEXT_INPUT} ${FOCUS_OUTLINE} sm:w-auto`}
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value as ActivityFilter | '')
-              setOffset(0)
-            }}
+    <div id="security-activity" tabIndex={-1} className="scroll-mt-4 rounded-lg">
+      <Card
+        title="Security activity"
+        padded={false}
+        aside={
+          <Button
+            variant="secondary"
+            aria-label="Refresh security activity"
+            onClick={() => (offset ? setOffset(0) : reload())}
           >
-            <option value="">All activity</option>
-            {Object.entries(FILTERS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <p className={MUTED_TEXT}>Last 90 days · Local time</p>
-        </div>
-        {state.status === 'loading' && (
-          <p role="status" className={MUTED_TEXT}>
-            Loading activity…
-          </p>
-        )}
-        {state.status === 'error' && <LoadError message={state.message} onRetry={reload} />}
-        {page && page.items.length > 0 && <EventList page={page} />}
-        {page &&
-          page.items.length === 0 &&
-          (offset > 0 ? (
-            <Button variant="secondary" onClick={() => changePage(0)}>
-              Return to first page
-            </Button>
-          ) : (
+            Refresh
+          </Button>
+        }
+      >
+        <div className="px-4 pb-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+            <select
+              ref={filter}
+              aria-label="Filter security activity"
+              className={`${TEXT_INPUT} ${FOCUS_OUTLINE} sm:w-auto`}
+              value={category}
+              onChange={(event) => {
+                setCategory(event.target.value as ActivityFilter | '')
+                setOffset(0)
+              }}
+            >
+              <option value="">All activity</option>
+              {Object.entries(FILTERS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <p className={MUTED_TEXT}>Last 90 days · Local time</p>
+          </div>
+          {state.status === 'loading' && (
             <p role="status" className={MUTED_TEXT}>
-              {category ? 'No activity matches this filter.' : 'No security activity yet.'}
+              Loading activity…
             </p>
-          ))}
-      </div>
-      {page && (
-        <Pagination pageSize={PAGE_SIZE} offset={offset} total={page.total} onChange={changePage} />
-      )}
-    </Card>
+          )}
+          {state.status === 'error' && <LoadError message={state.message} onRetry={reload} />}
+          {page && page.items.length > 0 && <EventList page={page} />}
+          {page &&
+            page.items.length === 0 &&
+            (offset > 0 ? (
+              <Button variant="secondary" onClick={() => changePage(0)}>
+                Return to first page
+              </Button>
+            ) : (
+              <p role="status" className={MUTED_TEXT}>
+                {category ? 'No activity matches this filter.' : 'No security activity yet.'}
+              </p>
+            ))}
+        </div>
+        {page && (
+          <Pagination
+            pageSize={PAGE_SIZE}
+            offset={offset}
+            total={page.total}
+            onChange={changePage}
+          />
+        )}
+      </Card>
+    </div>
   )
 }
 

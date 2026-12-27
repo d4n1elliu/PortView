@@ -544,6 +544,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_notifications_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["mark_all_read_notifications_read_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["count_unread_notifications_unread_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/{notification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["set_read_status_notifications__notification_id__patch"];
+        trace?: never;
+    };
     "/portfolio/contributions": {
         parameters: {
             query?: never;
@@ -1449,6 +1513,12 @@ export interface components {
             opened_on: string;
             resolved_on: string | null;
         };
+        HealthNotification: {
+            awaiting_data: boolean;
+            category: "health";
+            details: components["schemas"]["PriceAlert"] | components["schemas"]["ShortfallAlert"] | components["schemas"]["OversoldAlert"] | components["schemas"]["DriftAlert"] | components["schemas"]["ConcentrationAlert"] | components["schemas"]["DrawdownAlert"];
+            resolved_on: string | null;
+        };
         HealthOverview: {
             alerts: (components["schemas"]["PriceAlert"] | components["schemas"]["ShortfallAlert"] | components["schemas"]["OversoldAlert"] | components["schemas"]["DriftAlert"] | components["schemas"]["ConcentrationAlert"])[];
             as_of: string;
@@ -1573,12 +1643,30 @@ export interface components {
             email: string;
             password: string;
         };
+        MarkAllRead: {
+            category?: ("health" | "watchlist" | "reports" | "security") | null;
+            through: string;
+        };
         NewSecurity: {
             asset_class: string;
             currency?: "AUD";
             name: string;
             sector: string;
             ticker: string;
+        };
+        Notification: {
+            event: components["schemas"]["HealthNotification"] | components["schemas"]["WatchlistNotification"] | components["schemas"]["ReportNotification"] | components["schemas"]["SecurityNotification"];
+            id: string;
+            is_read: boolean;
+            occurred_at: string | null;
+        };
+        NotificationPage: {
+            as_of: string;
+            items: components["schemas"]["Notification"][];
+            limit: number;
+            offset: number;
+            total: number;
+            unread: number;
         };
         OtherSession: {
             client_label: string;
@@ -1758,6 +1846,9 @@ export interface components {
         ReadAlerts: {
             ids: number[];
         };
+        ReadChange: {
+            is_read: boolean;
+        };
         RegisterPasskey: {
             challenge_id: string;
             credential: components["schemas"]["Registration"];
@@ -1774,6 +1865,13 @@ export interface components {
             registration_options: {
                 [key: string]: unknown;
             };
+        };
+        ReportNotification: {
+            category: "reports";
+            date_from: string;
+            date_to: string;
+            frequency: "weekly" | "monthly";
+            status: components["schemas"]["DeliveryStatus"];
         };
         ReportPreference: {
             enabled: boolean;
@@ -1891,6 +1989,14 @@ export interface components {
             client_label: string;
             created_at: string;
             id: string;
+            kind: components["schemas"]["ActivityKind"];
+            method: components["schemas"]["AuthMethod"] | null;
+            new_browser: boolean;
+            sessions_ended: number;
+        };
+        SecurityNotification: {
+            category: "security";
+            client_label: string;
             kind: components["schemas"]["ActivityKind"];
             method: components["schemas"]["AuthMethod"] | null;
             new_browser: boolean;
@@ -2074,6 +2180,9 @@ export interface components {
             recorded_by: string;
             reference: string;
         };
+        UnreadCount: {
+            unread: number;
+        };
         UserRead: {
             ai_enabled: boolean;
             email: string;
@@ -2130,6 +2239,15 @@ export interface components {
             price_status: "current" | "stale" | "missing";
             status: "watching" | "pending" | "reached" | "review" | "unavailable";
             target: components["schemas"]["PriceTarget-Output"] | null;
+            ticker: string;
+        };
+        WatchlistNotification: {
+            category: "watchlist";
+            close: string;
+            currency: string;
+            direction: "at_or_above" | "at_or_below";
+            price_date: string;
+            target_price: string;
             ticker: string;
         };
     };
@@ -3324,6 +3442,133 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VoidPayment"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notifications_notifications_get: {
+        parameters: {
+            query?: {
+                category?: ("health" | "watchlist" | "reports" | "security") | null;
+                unread_only?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_all_read_notifications_read_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkAllRead"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_unread_notifications_unread_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_read_status_notifications__notification_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notification_id: string;
+            };
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadChange"];
             };
         };
         responses: {

@@ -1,3 +1,6 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router'
+
 import AiUsageCard from '../components/AiUsageCard'
 import Card from '../components/ui/Card'
 import DetailsList from '../components/ui/DetailsList'
@@ -11,6 +14,29 @@ import { ROLE_LABELS, allowedActions } from '../lib/roles'
 
 function AccountPage() {
   const { state } = useAuth()
+  const { hash, key } = useLocation()
+  useEffect(() => {
+    if (hash !== '#security-activity') return
+    const activity = document.getElementById('security-activity')
+    const main = activity?.closest('main')
+    if (!activity || !main) return
+    activity.focus({ preventScroll: true })
+    const align = () => activity.scrollIntoView({ block: 'start' })
+    align()
+    // Earlier account cards expand independently. Follow the target until the user takes over.
+    const observer = new ResizeObserver(align)
+    observer.observe(main)
+    const controller = new AbortController()
+    function stop() {
+      observer.disconnect()
+      controller.abort()
+    }
+    for (const event of ['keydown', 'pointerdown', 'wheel', 'touchstart']) {
+      window.addEventListener(event, stop, { signal: controller.signal, passive: true })
+    }
+    activity.addEventListener('blur', stop, { signal: controller.signal })
+    return stop
+  }, [hash, key])
   if (state.status !== 'signedIn') return null
   const { user } = state
 

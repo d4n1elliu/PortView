@@ -75,6 +75,7 @@ class PortfolioAlert(CreatedAtMixin, Base):
     opened_on: Mapped[date]
     last_seen_on: Mapped[date]
     resolved_on: Mapped[date | None]
+    is_read: Mapped[bool] = mapped_column(server_default=false())
     awaiting_data: Mapped[bool] = mapped_column(server_default=false())
     email_status: Mapped[str] = mapped_column(String(12), server_default="off")
     batch_id: Mapped[UUID | None]

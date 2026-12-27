@@ -92,6 +92,8 @@ def _record(db: Session, row: ReportSubscription, status: DeliveryStatus, now: d
             user_id=row.user_id, date_from=start, date_to=end, frequency=row.frequency
         )
         db.add(delivery)
+    if delivery.status == DeliveryStatus.RETRYING and status != DeliveryStatus.RETRYING:
+        delivery.is_read = False
     delivery.status = status
     delivery.attempts = row.attempts
     delivery.updated_at = now

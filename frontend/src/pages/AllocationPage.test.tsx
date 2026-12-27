@@ -117,6 +117,27 @@ const draft: AllocationReport = {
   },
 }
 
+const rounded = {
+  ...draft,
+  simulation: {
+    ...draft.simulation!,
+    trades: [
+      draft.simulation!.trades[0],
+      {
+        ...draft.simulation!.trades[1],
+        price: '59',
+        units: '5',
+        amount: '295',
+        projected_value: '295',
+        projected_pct: '29.50',
+      },
+    ],
+    projected_cash: '105',
+    purchases: '295',
+    projected_cash_pct: '10.50',
+  },
+}
+
 function setup(manager = true, data = initial, path = '/allocation') {
   const user: User = {
     name: 'Test',
@@ -165,6 +186,72 @@ async function previewTargets() {
   await click('Preview rebalance')
   await screen.findByText('Unsaved preview')
 }
+
+it('compares target and projected weights without changing the current balance or saving', async () => {
+  const fetch = setup(false)
+  fetch.mockResolvedValueOnce(Response.json(rounded))
+  const overview = within(await screen.findByRole('region', { name: 'AUD allocation summary' }))
+  expect(overview.queryByRole('button', { name: 'Projected' })).toBeNull()
+  await previewTargets()
+  const mix = within(overview.getByRole('group', { name: 'Portfolio mix' }))
+  fireEvent.click(mix.getByRole('button', { name: 'Target' }))
+  const target = overview.getByRole('button', { name: /VAS/ })
+  expect(target.textContent).toContain('30%')
+  fireEvent.click(target)
+  fireEvent.click(mix.getByRole('button', { name: 'Projected' }))
+  expect(overview.getByRole('button', { name: /VAS/ }).getAttribute('aria-pressed')).toBe('true')
+  expect(overview.getByRole('button', { name: /VAS/ }).textContent).toContain('29.5%')
+  expect(overview.getByRole('button', { name: /Cash/ }).textContent).toContain('10.5%')
+  expect(overview.getByText('$200.00')).toBeTruthy()
+  await click('Discard preview')
+  expect(overview.queryByRole('group', { name: 'Projected weights' })).toBeNull()
+  expect(overview.getByRole('group', { name: 'Current weights' }).textContent).toContain('80%')
+  expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+it('groups small positions together and keeps cash separate in the mix', async () => {
+  setup(true, {
+    ...initial,
+    rows: [
+      ...[30, 20, 15, 8, 7].map((weight, index) => ({
+        ...initial.rows[0],
+        ticker: 'ABC' + index,
+        weight_pct: String(weight),
+        value: String(weight * 10),
+      })),
+      initial.rows[1],
+    ],
+  })
+  const mix = within(await screen.findByRole('group', { name: 'Current weights' }))
+  expect(mix.getAllByRole('button')).toHaveLength(5)
+  expect(mix.getByRole('button', { name: /Other \(2\)/ }).textContent).toContain('15%')
+  expect(mix.getByRole('button', { name: /Cash/ }).textContent).toContain('20%')
+  expect(screen.getByRole('link', { name: 'ABC4' })).toBeTruthy()
+})
+
+it('withholds the current mix when a holding is unpriced and keeps known cash visible', async () => {
+  setup(true, {
+    ...initial,
+    total_value: null,
+    rows: [
+      {
+        ...initial.rows[0],
+        price_status: 'missing',
+        price: null,
+        value: null,
+        weight_pct: null,
+        concentrated: false,
+      },
+      { ...initial.rows[1], weight_pct: null },
+    ],
+    warnings: ['Refresh missing prices for BHP.'],
+  })
+  const overview = within(await screen.findByRole('region', { name: 'AUD allocation summary' }))
+  expect(overview.queryByRole('group', { name: 'Current weights' })).toBeNull()
+  expect(overview.getByText(/Current weights need/)).toBeTruthy()
+  expect(overview.getByText('$200.00')).toBeTruthy()
+  expect(screen.getByText('Missing price')).toBeTruthy()
+})
 
 it('previews drift and cash before saving exactly the reviewed targets', async () => {
   const fetch = setup()
@@ -323,26 +410,6 @@ it('compares the same price changes before and after an analyst previews targets
 })
 
 it('uses whole-unit trade values and keeps price changes out of saved targets', async () => {
-  const rounded = {
-    ...draft,
-    simulation: {
-      ...draft.simulation!,
-      trades: [
-        draft.simulation!.trades[0],
-        {
-          ...draft.simulation!.trades[1],
-          price: '59',
-          units: '5',
-          amount: '295',
-          projected_value: '295',
-          projected_pct: '29.50',
-        },
-      ],
-      projected_cash: '105',
-      purchases: '295',
-      projected_cash_pct: '10.50',
-    },
-  }
   const fetch = setup()
   fetch
     .mockResolvedValueOnce(Response.json(rounded))

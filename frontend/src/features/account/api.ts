@@ -1,5 +1,6 @@
-import { request } from '../../api/client'
-import type { paths } from '../../api/generated/schema'
+import type { RegistrationChallenge, VerificationChallenge, VerifyFactor } from '../../api/auth'
+import { postJson, request } from '../../api/client'
+import type { components, paths } from '../../api/generated/schema'
 
 const SESSIONS = '/auth/sessions'
 const OTHERS = '/auth/sessions/others'
@@ -18,4 +19,25 @@ export function revokeSession(reference: OtherSession['reference']) {
 
 export function revokeAllOtherSessions() {
   return request<void>(OTHERS, { method: 'DELETE' })
+}
+
+export type PasskeyOverview = components['schemas']['PasskeyOverview']
+export type Passkey = components['schemas']['PasskeyDetails']
+export type BeginChange = components['schemas']['BeginChange']
+export type PasskeyChange = components['schemas']['PasskeyChange']
+
+export function getPasskeys(signal: AbortSignal) {
+  return request<PasskeyOverview>('/auth/passkeys', { signal })
+}
+
+export function beginChange(change: BeginChange) {
+  return postJson<VerificationChallenge | RegistrationChallenge>('/auth/passkeys/options', change)
+}
+
+export function verifyChange(proof: VerifyFactor) {
+  return postJson<RegistrationChallenge | PasskeyChange>('/auth/passkeys/verify', proof)
+}
+
+export function registerPasskey(data: components['schemas']['RegisterPasskey']) {
+  return postJson<PasskeyChange>('/auth/passkeys/register', data)
 }

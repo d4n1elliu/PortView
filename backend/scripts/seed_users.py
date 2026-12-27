@@ -20,16 +20,11 @@ from collections.abc import Mapping
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
+from app.domain.demo_accounts import DEMO_ACCOUNTS
 from app.domain.permissions import Role
 from app.models import User
 from app.services.inserts import insert_missing
 from app.services.passwords import MIN_PASSWORD_LENGTH, hash_password
-
-DEMO_ACCOUNTS = [
-    {"email": "operations@example.com", "name": "Demo Operations", "role": Role.OPERATIONS},
-    {"email": "pm@example.com", "name": "Demo Portfolio Manager", "role": Role.PORTFOLIO_MANAGER},
-    {"email": "analyst@example.com", "name": "Demo Analyst", "role": Role.ANALYST},
-]
 
 
 class SeedError(Exception):

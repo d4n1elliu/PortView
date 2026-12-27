@@ -20,7 +20,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://portfolio:portfolio@db:5432/portview_e2e_test
-      CORS_ORIGINS: http://127.0.0.1:${E2E_PORT:?Start the stack with make test-e2e}
+      CORS_ORIGINS: http://localhost:${E2E_PORT:?Start the stack with make test-e2e}
       JWT_SECRET: ${E2E_JWT_SECRET:?Start the stack with make test-e2e}
       DEMO_PASSWORD_OPERATIONS: ${E2E_PASSWORD:?Start the stack with make test-e2e}
       DEMO_PASSWORD_PORTFOLIO_MANAGER: ${E2E_PASSWORD}

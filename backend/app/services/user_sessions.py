@@ -80,11 +80,13 @@ def other_sessions(db: Session, session: UserSession, now: datetime) -> list[Use
     return list(db.scalars(statement))
 
 
-def revoke_other_sessions(db: Session, session: UserSession, reference: UUID | None) -> int | None:
-    """Return the count revoked, or None if the caller lost access while waiting."""
-    # Serialise with sign-ins, password changes and competing revocations for this account.
+def lock_current_account(db: Session, session: UserSession) -> User | None:
+    # Lock the account first, then recheck the session in case it ended while waiting.
     account = db.scalar(
-        select(User.id).where(User.id == session.user_id, User.is_active).with_for_update()
+        select(User)
+        .where(User.id == session.user_id, User.is_active)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     now = datetime.now(UTC)
     current = (
@@ -97,9 +99,15 @@ def revoke_other_sessions(db: Session, session: UserSession, reference: UUID | N
         )
         .with_for_update()
     )
-    if account is None or db.scalar(current) is None:
+    return account if account is not None and db.scalar(current) is not None else None
+
+
+def revoke_other_sessions(db: Session, session: UserSession, reference: UUID | None) -> int | None:
+    """Return the count revoked, or None if the caller lost access while waiting."""
+    if lock_current_account(db, session) is None:
         return None
 
+    now = datetime.now(UTC)
     statement = update(UserSession).where(_active_elsewhere(session, now))
     if reference is not None:
         statement = statement.where(UserSession.reference == reference)
@@ -114,7 +122,7 @@ def end_session(db: Session, session: UserSession, now: datetime) -> None:
 
 
 def end_user_sessions(db: Session, user_id: int, now: datetime, keep_id: str | None = None) -> None:
-    """The caller commits revocation with the password change."""
+    """The caller commits revocation with the account change."""
     statement = update(UserSession).where(
         UserSession.user_id == user_id, UserSession.ended_at.is_(None)
     )

@@ -6,6 +6,8 @@ import Alert from '../components/ui/Alert'
 import Button from '../components/ui/Button'
 import PasswordField from '../components/ui/PasswordField'
 import TextField from '../components/ui/TextField'
+import FactorPrompt from '../features/account/FactorPrompt'
+import RecoveryCodes from '../features/account/RecoveryCodes'
 import { useSignInAttempt } from '../hooks/useSignInAttempt'
 import AuthLayout from '../layouts/AuthLayout'
 import { useAuth } from '../lib/auth'
@@ -24,13 +26,33 @@ function LoginPage() {
 
   if (state.status === 'signedIn') return <Navigate to={cameFrom?.path ?? HOME} replace />
 
+  if (signIn.replacement) {
+    return (
+      <AuthLayout title="Save your new recovery code">
+        <RecoveryCodes codes={[signIn.replacement]} onDone={signIn.continueAfterRecovery} />
+      </AuthLayout>
+    )
+  }
+
+  if (signIn.challenge) {
+    return (
+      <AuthLayout title="Verify your sign-in">
+        <FactorPrompt
+          busy={signIn.submitting}
+          error={signIn.error}
+          cancelLabel="Back to sign in"
+          onCancel={signIn.restart}
+          onVerify={signIn.verify}
+        />
+      </AuthLayout>
+    )
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    const signedIn = await signIn.attempt(email, password)
-    if (signedIn === false) {
-      setPassword('')
-      passwordBox.current?.focus()
-    }
+    const accepted = await signIn.attempt(email, password)
+    if (accepted !== null) setPassword('')
+    if (accepted === false) passwordBox.current?.focus()
   }
 
   return (

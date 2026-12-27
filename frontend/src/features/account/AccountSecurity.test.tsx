@@ -31,7 +31,13 @@ afterEach(() => {
 
 function show(overview: SessionOverview) {
   const fetch = vi.fn().mockResolvedValueOnce(Response.json(overview))
-  vi.stubGlobal('fetch', fetch)
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+    url.endsWith('/auth/passkeys')
+      ? Promise.resolve(
+          Response.json({ can_manage: false, passkeys: [], recovery_codes_remaining: 0 }),
+        )
+      : fetch(url, init),
+  )
   render(<AccountSecurity />)
   return fetch
 }

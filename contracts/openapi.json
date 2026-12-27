@@ -333,6 +333,70 @@
         "title": "AllocationRow",
         "type": "object"
       },
+      "Assertion": {
+        "properties": {
+          "authenticatorData": {
+            "maxLength": 65536,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Authenticatordata",
+            "type": "string"
+          },
+          "clientDataJSON": {
+            "maxLength": 65536,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Clientdatajson",
+            "type": "string"
+          },
+          "signature": {
+            "maxLength": 65536,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Signature",
+            "type": "string"
+          },
+          "userHandle": {
+            "anyOf": [
+              {
+                "maxLength": 65536,
+                "pattern": "^[A-Za-z0-9_-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Userhandle"
+          }
+        },
+        "required": [
+          "clientDataJSON",
+          "authenticatorData",
+          "signature"
+        ],
+        "title": "Assertion",
+        "type": "object"
+      },
+      "Attestation": {
+        "properties": {
+          "attestationObject": {
+            "maxLength": 65536,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Attestationobject",
+            "type": "string"
+          },
+          "clientDataJSON": {
+            "maxLength": 65536,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Clientdatajson",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientDataJSON",
+          "attestationObject"
+        ],
+        "title": "Attestation",
+        "type": "object"
+      },
       "AttributionRead": {
         "properties": {
           "cash_income": {
@@ -354,6 +418,76 @@
           "cash_income"
         ],
         "title": "AttributionRead",
+        "type": "object"
+      },
+      "Authentication": {
+        "properties": {
+          "id": {
+            "maxLength": 1364,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Id",
+            "type": "string"
+          },
+          "rawId": {
+            "maxLength": 1364,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Rawid",
+            "type": "string"
+          },
+          "response": {
+            "$ref": "#/components/schemas/Assertion"
+          },
+          "type": {
+            "const": "public-key",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rawId",
+          "type",
+          "response"
+        ],
+        "title": "Authentication",
+        "type": "object"
+      },
+      "BeginChange": {
+        "properties": {
+          "action": {
+            "enum": [
+              "add",
+              "remove",
+              "regenerate",
+              "disable"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "current_password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Current Password",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          }
+        },
+        "required": [
+          "current_password",
+          "action"
+        ],
+        "title": "BeginChange",
         "type": "object"
       },
       "Body_import_trades_trades_import_post": {
@@ -2481,6 +2615,86 @@
         "title": "Page[TradeRead]",
         "type": "object"
       },
+      "PasskeyChange": {
+        "properties": {
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recovery Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recovery_codes"
+        ],
+        "title": "PasskeyChange",
+        "type": "object"
+      },
+      "PasskeyDetails": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "reference": {
+            "format": "uuid",
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "label",
+          "created_at",
+          "last_used_at"
+        ],
+        "title": "PasskeyDetails",
+        "type": "object"
+      },
+      "PasskeyOverview": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "passkeys": {
+            "items": {
+              "$ref": "#/components/schemas/PasskeyDetails"
+            },
+            "title": "Passkeys",
+            "type": "array"
+          },
+          "recovery_codes_remaining": {
+            "title": "Recovery Codes Remaining",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "can_manage",
+          "passkeys",
+          "recovery_codes_remaining"
+        ],
+        "title": "PasskeyOverview",
+        "type": "object"
+      },
       "PasswordChange": {
         "properties": {
           "current_password": {
@@ -3400,6 +3614,84 @@
         "title": "ReadAlerts",
         "type": "object"
       },
+      "RegisterPasskey": {
+        "properties": {
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "credential": {
+            "$ref": "#/components/schemas/Registration"
+          },
+          "label": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\p{C}]+$",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "label",
+          "credential"
+        ],
+        "title": "RegisterPasskey",
+        "type": "object"
+      },
+      "Registration": {
+        "properties": {
+          "id": {
+            "maxLength": 1364,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Id",
+            "type": "string"
+          },
+          "rawId": {
+            "maxLength": 1364,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Rawid",
+            "type": "string"
+          },
+          "response": {
+            "$ref": "#/components/schemas/Attestation"
+          },
+          "type": {
+            "const": "public-key",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rawId",
+          "type",
+          "response"
+        ],
+        "title": "Registration",
+        "type": "object"
+      },
+      "RegistrationChallenge": {
+        "properties": {
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "registration_options": {
+            "additionalProperties": true,
+            "title": "Registration Options",
+            "type": "object"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "registration_options"
+        ],
+        "title": "RegistrationChallenge",
+        "type": "object"
+      },
       "ReportPreference": {
         "additionalProperties": false,
         "properties": {
@@ -4038,6 +4330,15 @@
         ],
         "title": "RiskReport",
         "type": "object"
+      },
+      "Role": {
+        "enum": [
+          "operations",
+          "portfolio_manager",
+          "analyst"
+        ],
+        "title": "Role",
+        "type": "string"
       },
       "RowError": {
         "description": "One problem found in a row. The header is row 1.",
@@ -5196,8 +5497,7 @@
             "type": "array"
           },
           "role": {
-            "title": "Role",
-            "type": "string"
+            "$ref": "#/components/schemas/Role"
           }
         },
         "required": [
@@ -5292,6 +5592,87 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VerificationChallenge": {
+        "properties": {
+          "authentication_options": {
+            "additionalProperties": true,
+            "title": "Authentication Options",
+            "type": "object"
+          },
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "authentication_options"
+        ],
+        "title": "VerificationChallenge",
+        "type": "object"
+      },
+      "VerifiedLogin": {
+        "properties": {
+          "replacement_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement Code"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserRead"
+          }
+        },
+        "required": [
+          "user",
+          "replacement_code"
+        ],
+        "title": "VerifiedLogin",
+        "type": "object"
+      },
+      "VerifyFactor": {
+        "properties": {
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "credential": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Authentication"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recovery_code": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Code"
+          }
+        },
+        "required": [
+          "challenge_id"
+        ],
+        "title": "VerifyFactor",
         "type": "object"
       },
       "VoidPayment": {
@@ -5940,7 +6321,7 @@
     },
     "/auth/login": {
       "post": {
-        "description": "Sign in with an email and password. Sets the session cookie.",
+        "description": "Check the password and request a second factor for enrolled accounts.",
         "operationId": "login_auth_login_post",
         "requestBody": {
           "content": {
@@ -5957,7 +6338,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserRead"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UserRead"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VerificationChallenge"
+                    }
+                  ],
+                  "title": "Response Login Auth Login Post"
                 }
               }
             },
@@ -5975,6 +6364,48 @@
           }
         },
         "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/login/verify": {
+      "post": {
+        "description": "Start a session after a verified passkey or a single-use recovery code.",
+        "operationId": "verify_login_auth_login_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyFactor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifiedLogin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Login",
         "tags": [
           "auth"
         ]
@@ -6068,6 +6499,251 @@
           }
         },
         "summary": "Read Current User",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/passkeys": {
+      "get": {
+        "operationId": "read_passkeys_auth_passkeys_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Passkeys",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/passkeys/options": {
+      "post": {
+        "description": "Check the password and bind a passkey change to this sign-in.",
+        "operationId": "begin_change_auth_passkeys_options_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeginChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/VerificationChallenge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RegistrationChallenge"
+                    }
+                  ],
+                  "title": "Response Begin Change Auth Passkeys Options Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Begin Change",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/passkeys/register": {
+      "post": {
+        "description": "Verify the new passkey and return recovery codes on first enrolment.",
+        "operationId": "register_passkey_auth_passkeys_register_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPasskey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyChange"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Passkey",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/passkeys/verify": {
+      "post": {
+        "description": "Verify the existing factor before making the requested change.",
+        "operationId": "verify_change_auth_passkeys_verify_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyFactor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RegistrationChallenge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PasskeyChange"
+                    }
+                  ],
+                  "title": "Response Verify Change Auth Passkeys Verify Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Change",
         "tags": [
           "auth"
         ]

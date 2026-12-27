@@ -1,4 +1,4 @@
-// Keep these types in sync with backend/app/schemas.
+import type { components } from './generated/schema'
 
 /** One page of a list. */
 export interface Page<T> {
@@ -205,23 +205,9 @@ export interface PortfolioPerformance {
   growth: GrowthPoint[]
 }
 
-export type Role = 'operations' | 'portfolio_manager' | 'analyst'
-
-export type Permission =
-  | 'import_trades'
-  | 'export_trades'
-  | 'upload_research'
-  | 'manage_targets'
-  | 'export_statements'
-  | 'manage_securities'
-
-export interface User {
-  email: string
-  name: string
-  role: Role
-  permissions: Permission[]
-  ai_enabled: boolean
-}
+export type Role = components['schemas']['Role']
+export type Permission = components['schemas']['Permission']
+export type User = components['schemas']['UserRead']
 
 export interface AiUsage {
   requests_used: number

@@ -16,6 +16,7 @@ from app.database import get_db
 from app.error_reporting import error_reporting
 from app.modules.cash.router import router as cash_router
 from app.modules.income.router import router as income_router
+from app.modules.passkeys.router import router as passkeys_router
 from app.modules.watchlist import price_alert_mail
 from app.modules.watchlist.router import router as watchlist_router
 from app.observability import configure_logging, log_event
@@ -96,6 +97,7 @@ app.add_middleware(
 register_error_handlers(app)
 
 app.include_router(auth.router)
+app.include_router(passkeys_router)
 for router in (
     ai.router,
     allocation.router,

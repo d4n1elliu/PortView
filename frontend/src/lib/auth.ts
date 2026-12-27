@@ -11,7 +11,7 @@ export type AuthState =
 
 interface Auth {
   state: AuthState
-  signIn: (email: string, password: string) => Promise<void>
+  signIn: (user: User) => void
   signOut: () => Promise<void>
   resetPassword: (token: string, newPassword: string) => Promise<void>
 }

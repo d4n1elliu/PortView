@@ -11,6 +11,7 @@ import LoadError from '../../components/ui/LoadError'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatDateTime } from '../../lib/format'
 import { MUTED_TEXT } from '../../lib/styles'
+import PasskeySettings from './PasskeySettings'
 import { getSessions, revokeAllOtherSessions, revokeSession } from './api'
 import type { OtherSession, SessionOverview } from './api'
 
@@ -124,6 +125,7 @@ function AccountSecurity() {
 
   return (
     <>
+      <PasskeySettings onChanged={refresh} />
       <Card
         title="Active sessions"
         aside={

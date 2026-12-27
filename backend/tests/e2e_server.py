@@ -32,6 +32,14 @@ def seed() -> None:
         bhp = db.scalar(select(Security).where(Security.ticker == "BHP"))
         owner = db.scalar(select(User).where(User.email == "operations@example.com"))
         db.add(
+            User(
+                email="passkeys@example.org",
+                name="Passkey tester",
+                role="analyst",
+                password_hash=owner.password_hash,
+            )
+        )
+        db.add(
             CashTransfer(
                 kind="deposit",
                 effective_date=date(2025, 1, 2),
@@ -64,7 +72,7 @@ def seed() -> None:
         db.commit()
 
 
-def capture_mail(settings, recipient, subject, text):
+def capture_mail(settings, recipient, subject, text, **kwargs):
     if recipient == "pm@example.com" and "/reset-password#token=" in text:
         INBOX.write_text(text)
     return True

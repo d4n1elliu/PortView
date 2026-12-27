@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from math import ceil
 from uuid import UUID
@@ -8,6 +9,9 @@ from sqlalchemy.orm import Session
 from app.config import AI_ENABLED, COOKIE_SECURE, SESSION_MINUTES, mail_settings
 from app.database import get_db
 from app.models import User, UserSession
+from app.modules.passkeys import service as passkeys
+from app.modules.passkeys.schemas import VerificationChallenge, VerifiedLogin, VerifyFactor
+from app.routes.auth_checks import checked_attempt, client_address, notify_security_change
 from app.routes.dependencies import (
     SESSION_COOKIE,
     find_current_session,
@@ -35,38 +39,51 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 COOKIE_SETTINGS = {"httponly": True, "secure": COOKIE_SECURE, "samesite": "lax", "path": "/"}
 
-_login_limiter = LoginLimiter()
 _recovery_limiter = LoginLimiter()
 _email_limiter = LoginLimiter(max_failures=3, window=timedelta(hours=1))
 
 
-def get_login_limiter() -> LoginLimiter:
-    return _login_limiter
-
-
-@router.post("/login", response_model=UserRead)
+@router.post("/login", response_model=UserRead | VerificationChallenge)
 def login(
     credentials: LoginRequest,
     request: Request,
     response: Response,
     db: Session = Depends(get_db),
-    limiter: LoginLimiter = Depends(get_login_limiter),
+    record_failure: Callable[[], None] = Depends(checked_attempt),
 ):
-    """Sign in with an email and password. Sets the session cookie."""
-    now = datetime.now(UTC)
-    address = _client_address(request)
-
-    wait = limiter.retry_after(address, now)
-    if wait is not None:
-        raise _too_many_failures(wait)
-
+    """Check the password and request a second factor for enrolled accounts."""
     found = users_service.find_by_email(db, credentials.email, for_update=True)
     user = users_service.check_credentials(found, credentials.password)
     if user is None:
-        limiter.record_failure(address, now)
-        # Keep unknown and incorrect credentials indistinguishable.
+        record_failure()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password.")
 
+    challenge = passkeys.begin_login(db, user)
+    if challenge is not None:
+        return challenge
+    return _sign_in(db, user, request, response)
+
+
+@router.post("/login/verify", response_model=VerifiedLogin, dependencies=[Depends(checked_attempt)])
+def verify_login(
+    proof: VerifyFactor,
+    request: Request,
+    response: Response,
+    tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    """Start a session after a verified passkey or a single-use recovery code."""
+    user, replacement = passkeys.verify_login(db, proof)
+    signed_in = _sign_in(db, user, request, response)
+    if replacement is not None:
+        notify_security_change(
+            tasks, user.email, "A recovery code was used to sign in to PortView."
+        )
+    return VerifiedLogin(user=signed_in, replacement_code=replacement)
+
+
+def _sign_in(db: Session, user: User, request: Request, response: Response) -> UserRead:
+    now = datetime.now(UTC)
     session = user_sessions_service.start_session(
         db, user, now, user_agent=request.headers.get("user-agent", "")
     )
@@ -142,8 +159,10 @@ def change_password(
     db: Session = Depends(get_db),
 ):
     """Set a new password, and sign the user out everywhere else."""
-    user = users_service.find_by_email(db, session.user.email, for_update=True)
-    if user is None or user.id != session.user.id or users_service.password_is_locked(user):
+    user = user_sessions_service.lock_current_account(db, session)
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
+    if users_service.password_is_locked(user):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "The password of this account cannot be changed."
         )
@@ -158,7 +177,7 @@ def change_password(
 
 def _limit_recovery(request: Request) -> None:
     # Link requests must not exhaust the reset limit.
-    key = f"{request.url.path}:{_client_address(request)}"
+    key = f"{request.url.path}:{client_address(request)}"
     wait = _recovery_limiter.acquire(key, datetime.now(UTC))
     if wait is not None:
         raise HTTPException(
@@ -215,22 +234,3 @@ def reset_password(
 def read_current_user(user: User = Depends(get_current_user)):
     """Return the signed-in user."""
     return UserRead.from_user(user, AI_ENABLED)
-
-
-def _too_many_failures(wait: timedelta) -> HTTPException:
-    seconds = ceil(wait.total_seconds())
-    minutes = ceil(seconds / 60)
-    return HTTPException(
-        status.HTTP_429_TOO_MANY_REQUESTS,
-        f"Too many failed sign-ins. Try again in {minutes} "
-        f"{'minute' if minutes == 1 else 'minutes'}.",
-        headers={"Retry-After": str(seconds)},
-    )
-
-
-def _client_address(request: Request) -> str:
-    # Caddy appends the client address to the forwarded chain.
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[-1].strip()
-    return request.client.host if request.client else "unknown"

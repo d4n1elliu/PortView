@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { expect, test } from './fixtures.ts'
 
 test('sign-in restores the saved report and sign-out ends the session', async ({
@@ -44,7 +45,8 @@ test('a reset link works once and signs out other sessions', async ({
     .inbox()
     .split('\n')
     .find((line) => line.startsWith(prefix))!
-  const password = 'new-' + stack.password
+  const password = randomUUID()
+
   async function submitReset() {
     await page.goto(link)
     await expect(page).toHaveURL('/reset-password')

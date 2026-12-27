@@ -4,7 +4,8 @@ from unittest.mock import patch
 import pytest
 
 from app import config
-from app.services import mail, price_alert_mail
+from app.modules.watchlist import price_alert_mail
+from app.services import mail
 
 
 def test_email_needs_a_trusted_origin_and_complete_settings(configured_mail, monkeypatch):

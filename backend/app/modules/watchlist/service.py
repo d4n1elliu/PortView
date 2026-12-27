@@ -1,12 +1,11 @@
 from datetime import date, timedelta
 
-from sqlalchemy import delete, select
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session, contains_eager
+from sqlalchemy.orm import Session
 
 from app.domain.pricing import price_status
-from app.models import Price, Security, StockSplit, WatchlistEntry
-from app.schemas.watchlist import PriceTarget, WatchlistItem
+from app.models import Price, StockSplit, WatchlistEntry
+from app.modules.watchlist import repository
+from app.modules.watchlist.schemas import PriceTarget, WatchlistItem
 from app.services.market_time import market_today
 from app.services.prices import latest_prices
 from app.services.securities import lock_securities
@@ -33,31 +32,17 @@ def save_entry(db: Session, user_id: int, security_id: int, target: PriceTarget 
         "checked_through": checked_through,
         "was_reached": was_reached,
     }
-    statement = insert(WatchlistEntry).values(user_id=user_id, security_id=security_id, **values)
-    db.execute(
-        statement.on_conflict_do_update(index_elements=["user_id", "security_id"], set_=values)
-    )
+    repository.upsert_entry(db, user_id, security_id, values)
     db.commit()
 
 
 def remove_entry(db: Session, user_id: int, security_id: int) -> None:
-    db.execute(
-        delete(WatchlistEntry).where(
-            WatchlistEntry.user_id == user_id, WatchlistEntry.security_id == security_id
-        )
-    )
+    repository.delete_entry(db, user_id, security_id)
     db.commit()
 
 
 def watchlist(db: Session, user_id: int) -> list[WatchlistItem]:
-    query = (
-        select(WatchlistEntry)
-        .join(WatchlistEntry.security)
-        .options(contains_eager(WatchlistEntry.security))
-        .where(WatchlistEntry.user_id == user_id)
-        .order_by(Security.ticker)
-    )
-    entries = list(db.scalars(query))
+    entries = repository.entries_for_user(db, user_id)
     if not entries:
         return []
 

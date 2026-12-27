@@ -5,7 +5,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.main import app
-from app.services import price_alert_mail, report_schedule
+from app.modules.watchlist import price_alert_mail
+from app.services import report_schedule
 
 
 @pytest.mark.parametrize(

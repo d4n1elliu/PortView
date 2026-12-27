@@ -1,29 +1,19 @@
 from collections import defaultdict
 from datetime import date, timedelta
 
-from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session, contains_eager
+from sqlalchemy.orm import Session
 
 from app import config
 from app.domain.pricing import price_status
-from app.models import Price, PriceAlert, PriceAlertEmail, Security, User, WatchlistEntry
-from app.schemas.watchlist import AlertEmailSettings, AlertPage, PriceAlertRead, PriceTarget
+from app.models import PriceAlert, PriceAlertEmail, User
+from app.modules.watchlist import repository
+from app.modules.watchlist.schemas import AlertEmailSettings, AlertPage, PriceAlertRead, PriceTarget
 from app.services import users
 from app.services.splits import active_splits, by_ticker, price_in_units
 
 
 def record_price_alerts(db: Session, today: date, previous_dates: dict[int, date]) -> None:
-    # Serialise new deliveries with opt-outs and concurrent refreshes.
-    query = (
-        select(WatchlistEntry, User.price_alert_emails)
-        .join(WatchlistEntry.security)
-        .join(User, User.id == WatchlistEntry.user_id)
-        .options(contains_eager(WatchlistEntry.security))
-        .where(WatchlistEntry.target_price.is_not(None), User.is_active)
-        .order_by(WatchlistEntry.user_id, WatchlistEntry.security_id)
-        .with_for_update(of=(WatchlistEntry, User))
-    )
-    entries = db.execute(query.execution_options(populate_existing=True)).all()
+    entries = repository.lock_active_targets(db)
     if not entries:
         return
 
@@ -32,14 +22,8 @@ def record_price_alerts(db: Session, today: date, previous_dates: dict[int, date
     first = today
     while price_status(first - timedelta(days=1), today) == "current":
         first -= timedelta(days=1)
-    recent = (
-        select(Price)
-        .where(Price.security_id.in_(ids), Price.price_date.between(first, today))
-        .order_by(Price.price_date)
-        .execution_options(populate_existing=True)
-    )
     prices = defaultdict(list)
-    for price in db.scalars(recent):
+    for price in repository.prices_between(db, ids, first, today):
         prices[price.security_id].append(price)
 
     for entry, email_enabled in entries:
@@ -90,30 +74,13 @@ def set_email_preference(db: Session, user_id: int, enabled: bool) -> AlertEmail
         return None
     user.price_alert_emails = enabled
     if not enabled:
-        owned = select(PriceAlert.id).where(PriceAlert.user_id == user_id)
-        db.execute(
-            update(PriceAlertEmail)
-            .where(PriceAlertEmail.alert_id.in_(owned), PriceAlertEmail.status == "pending")
-            .values(status="cancelled")
-        )
+        repository.cancel_pending_emails(db, user_id)
     db.commit()
     return email_settings(user)
 
 
 def list_alerts(db: Session, user_id: int, unread_only: bool, limit: int, offset: int) -> AlertPage:
-    owned = PriceAlert.user_id == user_id
-    unread = PriceAlert.is_read.is_(False)
-    total, remaining = db.execute(
-        select(func.count(), func.count().filter(unread)).select_from(PriceAlert).where(owned)
-    ).one()
-    query = select(PriceAlert, Security.ticker).join(Security).where(owned)
-    if unread_only:
-        query = query.where(unread)
-    rows = db.execute(
-        query.order_by(PriceAlert.price_date.desc(), PriceAlert.id.desc())
-        .limit(limit)
-        .offset(offset)
-    )
+    rows, total, remaining = repository.alert_page(db, user_id, unread_only, limit, offset)
     return AlertPage(
         items=[
             PriceAlertRead(
@@ -135,9 +102,5 @@ def list_alerts(db: Session, user_id: int, unread_only: bool, limit: int, offset
 
 
 def mark_read(db: Session, user_id: int, ids: list[int]) -> None:
-    db.execute(
-        update(PriceAlert)
-        .where(PriceAlert.user_id == user_id, PriceAlert.id.in_(ids), PriceAlert.is_read.is_(False))
-        .values(is_read=True)
-    )
+    repository.mark_read(db, user_id, ids)
     db.commit()

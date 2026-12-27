@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app import config
 from app.domain.pricing import DailyClose
 from app.models import Price, PriceAlertEmail, Role, StockSplit, WatchlistEntry
-from app.services import price_alert_mail
+from app.modules.watchlist import price_alert_mail
 from app.services.price_refresh import refresh_prices
 from factories import closes, make_security, make_user, sign_in
 
@@ -40,7 +40,7 @@ def queued(account, db, mail_enabled):
 
 @pytest.fixture
 def account(db, save, client_with_session, monkeypatch):
-    monkeypatch.setattr("app.services.watchlist.market_today", lambda: START)
+    monkeypatch.setattr("app.modules.watchlist.service.market_today", lambda: START)
     user, stock = save(make_user(), make_security("BHP"))
     client = client_with_session(db)
     sign_in(client, Role.ANALYST)

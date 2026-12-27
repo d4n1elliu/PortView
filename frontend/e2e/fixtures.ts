@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test as base } from '@playwright/test'
 
 type SignIn = (account?: 'operations' | 'pm' | 'analyst', password?: string) => Promise<void>
-type Stack = { url: string; password: string; inbox: () => string }
+type Stack = { url: string; password: string; inbox: () => string; backendLogs: () => string }
 
 export const test = base.extend<{ signIn: SignIn }, { stack: Stack }>({
   stack: [
@@ -26,7 +26,7 @@ export const test = base.extend<{ signIn: SignIn }, { stack: Stack }>({
             cwd: import.meta.dirname,
             env,
             encoding: 'utf8',
-            stdio: args[0] === 'exec' ? 'pipe' : 'inherit',
+            stdio: ['exec', 'logs'].includes(args[0]) ? 'pipe' : 'inherit',
           },
         )
       }
@@ -37,9 +37,11 @@ export const test = base.extend<{ signIn: SignIn }, { stack: Stack }>({
           url: 'http://127.0.0.1:' + port,
           password,
           inbox: () => compose('exec', '-T', 'backend', 'cat', '/tmp/reset-email'),
+          backendLogs: () =>
+            compose('logs', '--no-log-prefix', '--no-color', '--tail', '100', 'backend'),
         })
       } catch (error) {
-        compose('logs', '--tail', '60')
+        process.stderr.write(compose('logs', '--tail', '60'))
         throw error
       } finally {
         compose('down', '--volumes', '--rmi', 'local')

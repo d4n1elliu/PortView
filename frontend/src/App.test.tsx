@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+
+import App from './App'
+import { ROUTES } from './routes'
+
+const loads = vi.hoisted(() => ({
+  reports: vi.fn(),
+  assistant: vi.fn(),
+  watchlist: vi.fn(),
+}))
+
+vi.mock('./pages/ReportsPage', () => {
+  loads.reports()
+  return { default: () => <h1>Reports</h1> }
+})
+vi.mock('./pages/AssistantPage', () => {
+  loads.assistant()
+  return { default: () => <h1>Assistant</h1> }
+})
+vi.mock('./pages/DashboardPage', () => ({ default: () => <h1>Dashboard</h1> }))
+vi.mock('./pages/WatchlistPage', async () => {
+  await loads.watchlist()
+  throw new Error('Missing page chunk')
+})
+
+afterEach(() => {
+  cleanup()
+  window.history.replaceState(null, '', '/')
+})
+
+function visit(path: string, signedIn = true) {
+  window.history.replaceState(null, '', path)
+  const user = { name: 'Test', role: 'analyst', permissions: [], ai_enabled: false }
+  vi.stubGlobal('fetch', async (url: string) =>
+    signedIn || url.endsWith('/auth/login')
+      ? Response.json(user)
+      : new Response(null, { status: 401 }),
+  )
+  render(<App />, { onCaughtError: vi.fn() })
+}
+
+it('preserves the report destination without loading the page before sign-in', async () => {
+  visit(ROUTES.reports + '?view=history', false)
+  expect(await screen.findByText('Sign in to view Portfolio reports.')).toBeTruthy()
+  expect(window.location.pathname).toBe(ROUTES.login)
+  expect(loads.reports).not.toHaveBeenCalled()
+
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'test@example.com' } })
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-password' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  expect(await screen.findByRole('heading', { name: 'Reports' })).toBeTruthy()
+  expect(window.location.pathname + window.location.search).toBe(ROUTES.reports + '?view=history')
+})
+
+it('redirects to the dashboard without loading disabled AI pages', async () => {
+  visit(ROUTES.assistant)
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy()
+  expect(loads.assistant).not.toHaveBeenCalled()
+})
+
+it('shows progress and keeps navigation usable if a page download fails', async () => {
+  let finish!: () => void
+  loads.watchlist.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finish = resolve
+    }),
+  )
+  visit(ROUTES.watchlist)
+  expect(await screen.findByText('Loading page…')).toBeTruthy()
+  finish()
+  expect((await screen.findByRole('alert')).textContent).toContain('reload PortView')
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }))
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})

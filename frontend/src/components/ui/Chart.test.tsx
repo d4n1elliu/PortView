@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+
+import Chart from './Chart'
+
+const initChart = vi.hoisted(() => vi.fn())
+vi.mock('../../lib/echarts', () => ({ initChart }))
+
+afterEach(() => {
+  cleanup()
+  initChart.mockReset()
+})
+
+it('updates and disposes the lazy chart without recreating it when data changes', async () => {
+  const chart = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() }
+  initChart.mockReturnValue(chart)
+  const observe = vi.fn()
+  const disconnect = vi.fn()
+  let resize!: () => void
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resize = callback
+      }
+      observe = observe
+      disconnect = disconnect
+    },
+  )
+
+  const { rerender, unmount } = render(<Chart label="Income" option={{}} height={180} />)
+  const canvas = await screen.findByRole('img', { name: 'Income' })
+  expect(canvas.style.height).toBe('180px')
+  expect(observe).toHaveBeenCalledWith(canvas)
+  resize()
+  expect(chart.resize).toHaveBeenCalledOnce()
+
+  const option = { series: [] }
+  rerender(<Chart label="Income" option={option} height={180} />)
+  expect(initChart).toHaveBeenCalledOnce()
+  expect(chart.setOption).toHaveBeenLastCalledWith(option, { notMerge: true })
+  unmount()
+  expect(disconnect).toHaveBeenCalledOnce()
+  expect(chart.dispose).toHaveBeenCalledOnce()
+})
+
+it('keeps the surrounding data visible when a chart fails', async () => {
+  initChart.mockImplementation(() => {
+    throw new Error('Renderer unavailable')
+  })
+  render(
+    <>
+      <p>Income total $35</p>
+      <Chart label="Monthly income" option={{}} />
+    </>,
+    { onCaughtError: vi.fn() },
+  )
+  expect(await screen.findByText(/Couldn’t load the chart for Monthly income/)).toBeTruthy()
+  expect(screen.getByText('Income total $35')).toBeTruthy()
+})

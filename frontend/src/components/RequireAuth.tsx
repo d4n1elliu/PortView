@@ -1,14 +1,41 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 
+import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
+import { MUTED_TEXT } from '../lib/styles'
 import { ROUTES } from '../routes'
 import type { LoginState } from '../routes'
+import LazyContent from './ui/LazyContent'
+import LoadError from './ui/LoadError'
 
 function RequireAuth() {
   const { state } = useAuth()
   const { pathname, search } = useLocation()
 
-  if (state.status === 'signedIn') return <Outlet />
+  if (state.status === 'signedIn') {
+    return (
+      <LazyContent
+        key={pathname}
+        loading={
+          <PageLayout>
+            <p role="status" className={MUTED_TEXT}>
+              Loading page…
+            </p>
+          </PageLayout>
+        }
+        error={
+          <PageLayout>
+            <LoadError
+              message="This page couldn’t load. Retrying will reload PortView."
+              onRetry={() => window.location.reload()}
+            />
+          </PageLayout>
+        }
+      >
+        <Outlet />
+      </LazyContent>
+    )
+  }
 
   // An explicit sign-out clears the return destination.
   const choseToSignOut = state.status === 'signedOut' && state.reason === 'choseTo'

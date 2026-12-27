@@ -1,7 +1,5 @@
-// The parts of ECharts the app uses. Register a new chart type here before using it.
-
-import { BarChart, LineChart, PieChart } from 'echarts/charts'
-import type { BarSeriesOption, LineSeriesOption, PieSeriesOption } from 'echarts/charts'
+import { BarChart, LineChart } from 'echarts/charts'
+import type { BarSeriesOption, LineSeriesOption } from 'echarts/charts'
 import {
   GridComponent,
   LegendComponent,
@@ -23,7 +21,6 @@ import { CanvasRenderer } from 'echarts/renderers'
 register([
   BarChart,
   LineChart,
-  PieChart,
   GridComponent,
   LegendComponent,
   MarkLineComponent,
@@ -35,7 +32,6 @@ register([
 export type ChartOption = ComposeOption<
   | BarSeriesOption
   | LineSeriesOption
-  | PieSeriesOption
   | GridComponentOption
   | LegendComponentOption
   | MarkLineComponentOption

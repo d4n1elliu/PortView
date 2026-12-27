@@ -1,42 +1,27 @@
-import { useEffect, useRef } from 'react'
+import { lazy } from 'react'
 
-import { initChart } from '../../lib/echarts'
-import type { ChartInstance, ChartOption } from '../../lib/echarts'
+import { MUTED_TEXT } from '../../lib/styles'
+import Alert from './Alert'
+import type { ChartProps } from './ChartCanvas'
+import LazyContent from './LazyContent'
 
-const REPLACE_PREVIOUS_OPTION = { notMerge: true }
+const ChartCanvas = lazy(() => import('./ChartCanvas'))
 
-interface ChartProps {
-  /** Wrap it in useMemo, so the chart is only redrawn when the data changes. */
-  option: ChartOption
-  label: string
-  height?: number
+export default function Chart({ option, label, height = 320 }: ChartProps) {
+  return (
+    <LazyContent
+      loading={
+        <div role="status" className={MUTED_TEXT} style={{ height }}>
+          Loading chart…
+        </div>
+      }
+      error={
+        <Alert variant="warning">
+          Couldn’t load the chart for {label}. Reload the page to try again.
+        </Alert>
+      }
+    >
+      <ChartCanvas option={option} label={label} height={height} />
+    </LazyContent>
+  )
 }
-
-function Chart({ option, label, height = 320 }: ChartProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const chartRef = useRef<ChartInstance | null>(null)
-
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-
-    const chart = initChart(container)
-    chartRef.current = chart
-    const observer = new ResizeObserver(() => chart.resize())
-    observer.observe(container)
-
-    return () => {
-      observer.disconnect()
-      chart.dispose()
-      chartRef.current = null
-    }
-  }, [])
-
-  useEffect(() => {
-    chartRef.current?.setOption(option, REPLACE_PREVIOUS_OPTION)
-  }, [option])
-
-  return <div ref={containerRef} role="img" aria-label={label} style={{ height }} />
-}
-
-export default Chart

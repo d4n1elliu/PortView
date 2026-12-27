@@ -27,6 +27,7 @@ afterEach(() => {
 
 const layout: dashboard.Layout = {
   can_manage: true,
+  welcome_dismissed: true,
   revision: 0,
   charts: defaultCharts,
   pin_limit: 4,

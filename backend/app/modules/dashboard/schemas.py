@@ -38,5 +38,6 @@ class DashboardLayoutUpdate(BaseModel):
 
 class DashboardLayoutRead(DashboardLayoutUpdate):
     can_manage: bool
+    welcome_dismissed: bool
     pin_limit: int
     views: list[DashboardView]

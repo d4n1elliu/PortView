@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from app.models import DashboardLayout, User
+from app.models import DashboardLayout, User, UserSession
 from app.modules.dashboard import repository
 from app.modules.dashboard.schemas import (
     PIN_LIMIT,
@@ -16,11 +16,20 @@ class LayoutConflict(Exception):
     pass
 
 
-def read_layout(db: Session, user: User) -> DashboardLayoutRead:
+def dismiss_welcome(db: Session, session: UserSession) -> None:
+    owner = session.user if is_personal_account(session.user) else session
+    if not owner.welcome_dismissed:
+        owner.welcome_dismissed = True
+        db.commit()
+
+
+def read_layout(db: Session, session: UserSession) -> DashboardLayoutRead:
+    user = session.user
     personal = is_personal_account(user)
     layout, views, pins = repository.snapshot(db, user.id) if personal else (None, [], [])
     return DashboardLayoutRead(
         can_manage=personal,
+        welcome_dismissed=user.welcome_dismissed if personal else session.welcome_dismissed,
         revision=layout.revision if layout else 0,
         charts=layout.charts if layout and layout.charts is not None else list(DashboardChart),
         pin_limit=PIN_LIMIT,
@@ -47,6 +56,7 @@ def update_layout(db: Session, user: User, change: DashboardLayoutUpdate) -> Das
     db.commit()
     return DashboardLayoutRead(
         can_manage=True,
+        welcome_dismissed=user.welcome_dismissed,
         revision=layout.revision,
         charts=change.charts,
         pin_limit=PIN_LIMIT,

@@ -29,15 +29,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function show(overview: SessionOverview) {
+function show(overview: SessionOverview, history = () => Response.json({ available: false })) {
   const fetch = vi.fn().mockResolvedValueOnce(Response.json(overview))
-  vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
-    url.endsWith('/auth/passkeys')
-      ? Promise.resolve(
-          Response.json({ can_manage: false, passkeys: [], recovery_codes_remaining: 0 }),
-        )
-      : fetch(url, init),
-  )
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+    if (url.includes('/auth/security-activity?')) return Promise.resolve(history())
+    if (url.endsWith('/auth/passkeys')) {
+      return Promise.resolve(
+        Response.json({ can_manage: false, passkeys: [], recovery_codes_remaining: 0 }),
+      )
+    }
+    return fetch(url, init)
+  })
   render(<AccountSecurity />)
   return fetch
 }
@@ -57,10 +59,12 @@ it('marks the current session and limits locked accounts to this browser', async
   ])
   expect(screen.getByText(/only view the current session/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Sign out/ })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Security activity' })).toBeNull()
 })
 
 it('lets the user cancel, retry a failed sign-out and refresh only after confirmation', async () => {
-  const fetch = show({ ...alone, others: [phone, tablet] })
+  const history = vi.fn(() => Response.json({ available: true, items: [], total: 0 }))
+  const fetch = show({ ...alone, others: [phone, tablet] }, history)
     .mockResolvedValueOnce(Response.json({ detail: 'Try later' }, { status: 503 }))
     .mockResolvedValueOnce(new Response(null, { status: 204 }))
     .mockResolvedValueOnce(Response.json({ ...alone, others: [tablet] }))
@@ -73,6 +77,7 @@ it('lets the user cancel, retry a failed sign-out and refresh only after confirm
   fireEvent.click(button)
   confirm()
   expect((await screen.findByRole('alert')).textContent).toBe('Try later')
+  expect(history).toHaveBeenCalledTimes(1)
   expect(screen.getByText(phone.client_label)).toBeTruthy()
   confirm()
 
@@ -86,6 +91,7 @@ it('lets the user cancel, retry a failed sign-out and refresh only after confirm
   )
   expect(fetch.mock.calls[2][1]).toMatchObject({ method: 'DELETE', credentials: 'include' })
   expect(fetch.mock.calls[3][0]).toMatch(/\/auth\/sessions$/)
+  expect(history).toHaveBeenCalledTimes(2)
 })
 
 it('refreshes a stale list if a session ends during confirmation', async () => {
@@ -126,8 +132,9 @@ it('sends a single bulk request and lets the user retry a failed refresh', async
   expect(fetch.mock.calls[3][0]).toMatch(/\/auth\/sessions$/)
 })
 
-it('reloads the list after changing the password', async () => {
-  const fetch = show({ ...alone, others: [phone] })
+it('reloads sessions and activity after changing the password', async () => {
+  const history = vi.fn(() => Response.json({ available: true, items: [], total: 0 }))
+  const fetch = show({ ...alone, others: [phone] }, history)
     .mockResolvedValueOnce(new Response(null, { status: 204 }))
     .mockResolvedValueOnce(Response.json(alone))
   expect(await screen.findByText(phone.client_label)).toBeTruthy()
@@ -143,4 +150,5 @@ it('reloads the list after changing the password', async () => {
   expect(fetch.mock.calls[1][0]).toMatch(/\/auth\/password$/)
   expect(fetch.mock.calls[2][0]).toMatch(/\/auth\/sessions$/)
   expect(await screen.findByText('No other active sessions.')).toBeTruthy()
+  expect(history).toHaveBeenCalledTimes(2)
 })

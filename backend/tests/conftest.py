@@ -113,7 +113,7 @@ def client_with_session(monkeypatch):
 
     from app.database import get_db
     from app.main import app
-    from app.routes.auth import get_login_limiter
+    from app.routes.auth_checks import get_login_limiter
     from app.routes.dependencies import get_current_user
     from app.services.login_limiter import LoginLimiter
 

@@ -128,6 +128,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/login/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verify_login_auth_login_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/logout": {
         parameters: {
             query?: never;
@@ -154,6 +170,70 @@ export interface paths {
         get: operations["read_current_user_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["read_passkeys_auth_passkeys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["begin_change_auth_passkeys_options_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["register_passkey_auth_passkeys_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verify_change_auth_passkeys_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1058,10 +1138,31 @@ export interface components {
             value: string | null;
             weight_pct?: string | null;
         };
+        Assertion: {
+            authenticatorData: string;
+            clientDataJSON: string;
+            signature: string;
+            userHandle?: string | null;
+        };
+        Attestation: {
+            attestationObject: string;
+            clientDataJSON: string;
+        };
         AttributionRead: {
             cash_income: string;
             income_contribution: string;
             price_return: string;
+        };
+        Authentication: {
+            id: string;
+            rawId: string;
+            response: components["schemas"]["Assertion"];
+            type: "public-key";
+        };
+        BeginChange: {
+            action: "add" | "remove" | "regenerate" | "disable";
+            current_password: string;
+            reference?: string | null;
         };
         Body_import_trades_trades_import_post: {
             file: string;
@@ -1421,6 +1522,20 @@ export interface components {
             offset: number;
             total: number;
         };
+        PasskeyChange: {
+            recovery_codes: string[];
+        };
+        PasskeyDetails: {
+            created_at: string;
+            label: string;
+            last_used_at: string | null;
+            reference: string;
+        };
+        PasskeyOverview: {
+            can_manage: boolean;
+            passkeys: components["schemas"]["PasskeyDetails"][];
+            recovery_codes_remaining: number;
+        };
         PasswordChange: {
             current_password: string;
             new_password: string;
@@ -1556,6 +1671,23 @@ export interface components {
         ReadAlerts: {
             ids: number[];
         };
+        RegisterPasskey: {
+            challenge_id: string;
+            credential: components["schemas"]["Registration"];
+            label: string;
+        };
+        Registration: {
+            id: string;
+            rawId: string;
+            response: components["schemas"]["Attestation"];
+            type: "public-key";
+        };
+        RegistrationChallenge: {
+            challenge_id: string;
+            registration_options: {
+                [key: string]: unknown;
+            };
+        };
         ReportPreference: {
             enabled: boolean;
             frequency: "weekly" | "monthly";
@@ -1650,6 +1782,7 @@ export interface components {
             sparse_history?: boolean;
             start_date: string | null;
         };
+        Role: "operations" | "portfolio_manager" | "analyst";
         RowError: {
             column: string;
             message: string;
@@ -1843,7 +1976,7 @@ export interface components {
             email: string;
             name: string;
             permissions: components["schemas"]["Permission"][];
-            role: string;
+            role: components["schemas"]["Role"];
         };
         ValidatedTrade: {
             fees: string;
@@ -1860,6 +1993,21 @@ export interface components {
             loc: (string | number)[];
             msg: string;
             type: string;
+        };
+        VerificationChallenge: {
+            authentication_options: {
+                [key: string]: unknown;
+            };
+            challenge_id: string;
+        };
+        VerifiedLogin: {
+            replacement_code: string | null;
+            user: components["schemas"]["UserRead"];
+        };
+        VerifyFactor: {
+            challenge_id: string;
+            credential?: components["schemas"]["Authentication"] | null;
+            recovery_code?: string | null;
         };
         VoidPayment: {
             reason: string;
@@ -2187,7 +2335,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserRead"];
+                    "application/json": components["schemas"]["UserRead"] | components["schemas"]["VerificationChallenge"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_login_auth_login_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyFactor"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifiedLogin"];
                 };
             };
             422: {
@@ -2244,6 +2423,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_passkeys_auth_passkeys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyOverview"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    begin_change_auth_passkeys_options_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BeginChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationChallenge"] | components["schemas"]["RegistrationChallenge"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_passkey_auth_passkeys_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterPasskey"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyChange"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_change_auth_passkeys_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyFactor"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationChallenge"] | components["schemas"]["PasskeyChange"];
                 };
             };
             422: {

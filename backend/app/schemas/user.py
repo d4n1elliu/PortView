@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domain.permissions import Permission, permissions_of
+from app.domain.permissions import Permission, Role, permissions_of
 from app.models import User
 
 
@@ -54,7 +54,7 @@ class UserRead(BaseModel):
 
     email: str
     name: str
-    role: str
+    role: Role
     permissions: list[Permission]
     ai_enabled: bool
 

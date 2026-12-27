@@ -21,6 +21,17 @@ class IncomePayment(CreatedAtMixin, Base):
     __table_args__ = (
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint(one_of("kind", IncomeKind), name="kind_valid"),
+        CheckConstraint(
+            "(import_batch_id IS NULL) = (import_row IS NULL) AND import_row >= 2",
+            name="import_source",
+        ),
+        Index(
+            "uq_income_import_row",
+            "import_batch_id",
+            "import_row",
+            unique=True,
+            postgresql_where=text("import_batch_id IS NOT NULL"),
+        ),
         Index(
             "uq_active_income_payment",
             "security_id",
@@ -33,6 +44,8 @@ class IncomePayment(CreatedAtMixin, Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    import_batch_id: Mapped[int | None] = mapped_column(ForeignKey("import_batches.id"))
+    import_row: Mapped[int | None]
     security_id: Mapped[int] = mapped_column(ForeignKey("securities.id"))
     security: Mapped[Security] = relationship()
     paid_on: Mapped[date]

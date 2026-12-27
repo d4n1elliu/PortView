@@ -19,6 +19,7 @@ FILE_NAME_LENGTH = 255
 class ImportKind(StrEnum):
     TRADES = "trades"
     CASH = "cash"
+    INCOME = "income"
 
 
 class ImportBatch(CreatedAtMixin, Base):

@@ -62,6 +62,14 @@ export function securityPath(ticker: string): string {
   return ROUTES.security.replace(':ticker', encodeURIComponent(ticker))
 }
 
+export function watchlistPath(ticker: string): string {
+  return ROUTES.watchlist + '?ticker=' + encodeURIComponent(ticker)
+}
+
+export function recordTradePath(ticker: string): string {
+  return ROUTES.trades + '?record=' + encodeURIComponent(ticker)
+}
+
 export function researchDocumentPath(id: number, chunkPosition?: number): string {
   const path = ROUTES.researchDocument.replace(':id', String(id))
   return chunkPosition === undefined ? path : `${path}#${chunkAnchor(chunkPosition)}`

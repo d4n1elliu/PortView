@@ -172,6 +172,63 @@ test.describe('mobile dashboard', () => {
   })
 })
 
+test('switches from assets to a holding with the keyboard on a narrow screen', async ({
+  page,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto('/dashboard')
+  await signIn('analyst')
+  const panel = page.getByRole('region', { name: 'AUD portfolio value' })
+  const assets = panel.getByRole('button', { name: 'Assets' })
+  const positions = panel.getByRole('button', { name: 'Positions' })
+  const mix = panel.getByRole('list', { name: 'AUD share of portfolio value' })
+  await expect(panel.getByText('$1,063.00')).toBeVisible()
+  await expect(mix.getByText('42.3%')).toBeVisible()
+  await expect(mix.getByText('57.7%')).toBeVisible()
+  await expect(assets).toHaveAttribute('aria-pressed', 'true')
+  await assets.focus()
+  await page.keyboard.press('Tab')
+  await expect(positions).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(positions).toHaveAttribute('aria-pressed', 'true')
+  await expect(mix.getByText('$450.00')).toBeVisible()
+  await expect(mix.getByText('$613.00')).toBeVisible()
+  await expectNoHorizontalOverflow(page.locator('html'))
+  await checkAccessibility(page)
+  await page.keyboard.press('Tab')
+  await expect(mix.getByRole('link', { name: 'BHP' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL('/securities/BHP')
+})
+
+test('keeps large currency amounts on one line on mobile', async ({ page, signIn }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.route('**/api/cash/balances', async (route) => {
+    const [cash] = await (await route.fetch()).json()
+    await route.fulfill({
+      json: [{ ...cash, currency: 'USD', balance: '123456.78', deposits: '123843.78' }],
+    })
+  })
+  await page.route('**/api/holdings?include_closed=true', async (route) => {
+    const [holding] = await (await route.fetch()).json()
+    await route.fulfill({ json: [{ ...holding, currency: 'USD' }] })
+  })
+  await page.goto('/dashboard')
+  await signIn()
+  const panel = page.getByRole('region', { name: 'USD portfolio value' })
+  await expect(panel.getByText('USD 123,906.78')).toBeVisible()
+  await expectNoHorizontalOverflow(page.locator('html'))
+  const lines = await panel.locator('dd').evaluateAll((amounts) =>
+    amounts.map((amount) => {
+      const range = amount.ownerDocument.createRange()
+      range.selectNodeContents(amount)
+      return range.getClientRects().length
+    }),
+  )
+  expect(lines).toEqual([1, 1, 1])
+})
+
 test('keeps a shared demo on the default dashboard', async ({ page, signIn }) => {
   await page.goto('/dashboard')
   await signIn()

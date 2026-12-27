@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.main import app
+from app.modules.health_alerts import delivery
 from app.modules.watchlist import price_alert_mail
 from app.services import report_schedule
 
@@ -13,6 +14,7 @@ from app.services import report_schedule
     "sender, flag, job",
     [
         (price_alert_mail, "PRICE_ALERT_EMAILS_ENABLED", "price_alert"),
+        (delivery, "HEALTH_ALERT_EMAILS_ENABLED", "health_alert"),
         (report_schedule, "PORTFOLIO_REPORTS_ENABLED", "portfolio_report"),
     ],
 )

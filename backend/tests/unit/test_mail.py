@@ -4,7 +4,6 @@ from unittest.mock import patch
 import pytest
 
 from app import config
-from app.modules.watchlist import price_alert_mail
 from app.services import mail
 
 
@@ -54,5 +53,5 @@ def test_smtp_disconnect_after_acceptance_does_not_trigger_retry(configured_mail
 
 
 def test_sender_checks_more_often_around_weekday_refresh():
-    assert price_alert_mail._idle_seconds(datetime(2026, 12, 14, 8, 23, tzinfo=UTC)) == 120
-    assert price_alert_mail._idle_seconds(datetime(2026, 12, 13, 8, 23, tzinfo=UTC)) == 37 * 60
+    assert mail.seconds_until_alert_check(datetime(2026, 12, 14, 8, 23, tzinfo=UTC)) == 120
+    assert mail.seconds_until_alert_check(datetime(2026, 12, 13, 8, 23, tzinfo=UTC)) == 37 * 60

@@ -1,6 +1,8 @@
 from collections.abc import Sequence
+from datetime import datetime
+from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import Row, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, load_only
 
@@ -51,3 +53,30 @@ def history(
         total = current if status == "active" else total - current
     rows = db.scalars(query.order_by(PortfolioAlert.id.desc()).offset(offset).limit(limit))
     return list(rows), total, current
+
+
+def lock_next_batch(db: Session) -> Row[HealthAlertPreference, User, UUID, datetime] | None:
+    return db.execute(
+        select(HealthAlertPreference, User, PortfolioAlert.batch_id, PortfolioAlert.next_attempt_at)
+        .select_from(HealthAlertPreference)
+        .join(User, User.id == HealthAlertPreference.user_id)
+        .join(PortfolioAlert, PortfolioAlert.user_id == User.id)
+        .where(PortfolioAlert.email_status == "pending")
+        .order_by(PortfolioAlert.next_attempt_at, PortfolioAlert.id)
+        .limit(1)
+        .with_for_update(of=HealthAlertPreference, skip_locked=True)
+        .execution_options(populate_existing=True)
+    ).one_or_none()
+
+
+def pending_batch(db: Session, user_id: int, batch_id: UUID) -> Sequence[PortfolioAlert]:
+    return db.scalars(
+        select(PortfolioAlert)
+        .where(
+            PortfolioAlert.user_id == user_id,
+            PortfolioAlert.batch_id == batch_id,
+            PortfolioAlert.email_status == "pending",
+        )
+        .order_by(PortfolioAlert.id)
+        .execution_options(populate_existing=True)
+    ).all()

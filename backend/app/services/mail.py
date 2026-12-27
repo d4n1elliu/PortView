@@ -16,6 +16,12 @@ RETRY_DELAYS = (timedelta(minutes=5), timedelta(minutes=20))
 MAX_AGE = timedelta(hours=24)
 
 
+def seconds_until_alert_check(now: datetime) -> int:
+    # The weekday price refresh starts at 08:23 UTC. Let Neon sleep between runs.
+    minutes = 5 if now.weekday() < 5 and 8 <= now.hour < 10 else 60
+    return (minutes - now.minute % minutes) * 60 - now.second
+
+
 async def run_sender(
     job: str,
     deliver_next: Callable[[Session, MailSettings, datetime], float],

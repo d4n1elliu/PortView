@@ -18,45 +18,47 @@ export default function NotificationBell() {
   const muted = counts?.muted_categories?.length ?? 0
   return (
     <div ref={container} className="shrink-0 sm:relative">
-      <button
-        ref={toggle}
-        type="button"
-        aria-label={
-          unread == null
-            ? 'Notifications'
-            : muted
-              ? `Notifications, ${unread} unread in bell, ${counts?.unread} in inbox`
-              : `Notifications, ${unread} unread`
-        }
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        className={`relative grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 aria-expanded:bg-slate-100 ${FOCUS_OUTLINE}`}
-        onClick={() => {
-          if (!open) refresh()
-          setOpen(!open)
-        }}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-6"
+      <div className="relative">
+        <button
+          ref={toggle}
+          type="button"
+          aria-label={
+            unread == null
+              ? 'Notifications'
+              : muted
+                ? `Notifications, ${unread} unread in bell, ${counts?.unread} in inbox`
+                : `Notifications, ${unread} unread`
+          }
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          className={`grid size-11 place-items-center rounded-full text-slate-700 hover:bg-slate-100 aria-expanded:bg-slate-100 ${FOCUS_OUTLINE}`}
+          onClick={() => {
+            if (!open) refresh()
+            setOpen(!open)
+          }}
         >
-          <path d="M6 9a6 6 0 0 1 12 0c0 4 1 6 2 7v1H4v-1c1-1 2-3 2-7ZM10 20a2.25 2.25 0 0 0 4 0" />
-        </svg>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-6"
+          >
+            <path d="M6 9a6 6 0 0 1 12 0c0 4 1 6 2 7v1H4v-1c1-1 2-3 2-7ZM10 20a2.25 2.25 0 0 0 4 0" />
+          </svg>
+        </button>
         {unread != null && unread > 0 && (
           <span
             aria-hidden="true"
-            className="absolute top-0 -right-0.5 min-w-5 rounded-full bg-blue-700 px-1 text-xs leading-5 font-semibold text-white ring-2 ring-white"
+            className="pointer-events-none absolute -top-1 -right-0.5 min-w-5 rounded-full bg-blue-700 px-1 text-center text-xs leading-5 font-semibold text-white ring-2 ring-white"
           >
             {unread > 99 ? '99+' : unread}
           </span>
         )}
-      </button>
+      </div>
       {open && (
         <section
           id={panelId}

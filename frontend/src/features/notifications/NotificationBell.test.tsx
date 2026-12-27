@@ -57,7 +57,7 @@ it('fetches details only when opened, reads nothing implicitly and clears the pa
   vi.stubGlobal('fetch', request)
   const { rerender } = render(bell('first'))
   const toggle = await screen.findByRole('button', { name: 'Notifications, 105 unread' })
-  expect(toggle.textContent).toBe('99+')
+  expect(screen.getByText('99+').getAttribute('aria-hidden')).toBe('true')
   expect(request).toHaveBeenCalledTimes(1)
   expect(request.mock.calls[0][0]).toMatch(/\/notifications\/unread$/)
   fireEvent.click(toggle)

@@ -11,9 +11,10 @@ import { LOCALE } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCurrency, formatDate, formatPoints, formatSignedPercent } from '../lib/format'
 import { profitColour } from '../lib/profit'
-import { FOCUS_OUTLINE, MUTED_TEXT } from '../lib/styles'
+import { MUTED_TEXT } from '../lib/styles'
 import Alert from './ui/Alert'
 import LoadState from './ui/LoadState'
+import ViewSwitch from './ui/ViewSwitch'
 import TickerLink from './TickerLink'
 
 export type Grouping = 'Holding' | 'Sector'
@@ -76,27 +77,12 @@ function Breakdown({ report, group, onGroup }: Controls & { report: Contribution
             </p>
           )}
         </div>
-        <div
-          role="group"
-          aria-label="Group contributions"
-          className="inline-flex rounded-lg bg-slate-100 p-1 text-sm font-medium"
-        >
-          {(['Holding', 'Sector'] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={group === name}
-              onClick={() => onGroup(name)}
-              className={
-                'rounded-md px-3 py-1.5 ' +
-                FOCUS_OUTLINE +
-                (group === name ? ' bg-white shadow-sm' : ' text-slate-600 hover:text-slate-900')
-              }
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+        <ViewSwitch
+          label="Group contributions"
+          options={['Holding', 'Sector'] as const}
+          value={group}
+          onChange={onGroup}
+        />
       </div>
       {report.unpriced.length > 0 && (
         <Alert variant="warning">

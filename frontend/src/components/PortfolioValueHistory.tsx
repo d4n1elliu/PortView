@@ -22,6 +22,7 @@ import Profit from './Profit'
 import ReturnComparison from './ReturnComparison'
 import TimeSeriesChart from './ui/TimeSeriesChart'
 import type { TimeSeriesLine } from './ui/TimeSeriesChart'
+import ViewSwitch from './ui/ViewSwitch'
 
 const PAGE_SIZE = 10
 const views = ['Value vs deposits', 'Holdings and cash'] as const
@@ -150,29 +151,7 @@ function ValueBreakdown({ history }: { history: History }) {
       {history.returns && <ReturnComparison returns={history.returns} currency={currency} />}
       {points.length > 1 && (
         <>
-          <div
-            role="group"
-            aria-label="Value history view"
-            className="inline-flex rounded-lg bg-slate-100 p-1 text-sm font-medium"
-          >
-            {views.map((name) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={view === name}
-                onClick={() => setView(name)}
-                className={
-                  'rounded-md px-3 py-1.5 ' +
-                  FOCUS_OUTLINE +
-                  (view === name
-                    ? ' bg-white text-slate-900 shadow-sm'
-                    : ' text-slate-600 hover:text-slate-900')
-                }
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          <ViewSwitch label="Value history view" options={views} value={view} onChange={setView} />
           <ValueChart points={points} currency={currency} breakdown={view === views[1]} />
           <p className={MUTED_TEXT}>
             {view === views[0]

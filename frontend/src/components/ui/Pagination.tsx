@@ -12,7 +12,7 @@ function Pagination({ offset, pageSize, total, onChange }: PaginationProps) {
   if (total <= pageSize) return null
 
   return (
-    <div className="flex justify-end gap-2 border-t border-slate-100 px-6 py-3">
+    <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-6">
       <Button
         variant="secondary"
         disabled={offset === 0}

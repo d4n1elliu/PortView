@@ -139,7 +139,7 @@ function TradeImport({ tickers, onImported }: Props) {
 
   return (
     <Card title="Import trades" padded={false} aside={preview && 'Preview · Nothing saved yet'}>
-      <div className="space-y-3 px-6 pb-4">
+      <div className="space-y-3 px-4 pb-4 sm:px-6">
         <details className={MUTED_TEXT}>
           <summary className="cursor-pointer">CSV format and supported tickers</summary>
           <p className="mt-2 break-words">
@@ -151,7 +151,7 @@ function TradeImport({ tickers, onImported }: Props) {
         <div className="flex flex-wrap items-center gap-3">
           <input
             ref={input}
-            className={FILE_INPUT + ' max-w-full'}
+            className={FILE_INPUT}
             aria-label="CSV file"
             type="file"
             accept=".csv,text/csv"

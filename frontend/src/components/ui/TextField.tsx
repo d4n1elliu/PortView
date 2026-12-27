@@ -33,7 +33,7 @@ function TextField(props: TextFieldProps) {
           autoFocus={autoFocus}
           required
           onChange={(event) => onChange(event.target.value)}
-          className={`${TEXT_INPUT} ${FOCUS_OUTLINE} ${trailing ? 'pr-10' : ''}`}
+          className={`${TEXT_INPUT} ${FOCUS_OUTLINE} ${trailing ? 'pr-12 sm:pr-10' : ''}`}
         />
         {trailing && <div className="absolute inset-y-0 right-0 flex items-center">{trailing}</div>}
       </div>

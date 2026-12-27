@@ -31,7 +31,7 @@ function HoldingsFilters({
   onShowClosedChange,
 }: HoldingsFiltersProps) {
   return (
-    <div className="flex flex-wrap items-center gap-3 px-6 pb-4">
+    <div className="flex flex-wrap items-center gap-3 px-4 pb-4 sm:px-6">
       <SearchInput
         label="Search by ticker or name"
         placeholder="Search ticker or name"

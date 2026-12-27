@@ -12,12 +12,14 @@ interface CardProps {
 
 function Card({ title, heading: Heading = 'h2', aside, padded = true, children }: CardProps) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-6 pt-5 pb-3">
+    <section className="min-w-0 rounded-lg border border-slate-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
         <Heading className="text-lg font-semibold wrap-anywhere">{title}</Heading>
-        {aside && <div className="text-sm text-slate-600">{aside}</div>}
+        {aside && (
+          <div className="min-w-0 max-w-full text-sm wrap-anywhere text-slate-600">{aside}</div>
+        )}
       </div>
-      <div className={padded ? 'px-6 pb-6' : ''}>{children}</div>
+      <div className={padded ? 'px-4 pb-4 sm:px-6 sm:pb-6' : ''}>{children}</div>
     </section>
   )
 }

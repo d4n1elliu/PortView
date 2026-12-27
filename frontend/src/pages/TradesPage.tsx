@@ -125,7 +125,7 @@ function TradesPage() {
         padded={false}
         aside={page && page.total > 0 && formatRange(page.offset, page.items.length, page.total)}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 sm:px-6">
           <TradeFilters
             filters={query.filters}
             tickers={tickers}

@@ -1,6 +1,11 @@
+import type { Locator } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 
 test.use({ viewport: { width: 320, height: 740 }, reducedMotion: 'reduce' })
+
+async function expectNoHorizontalOverflow(container: Locator) {
+  await expect.poll(() => container.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)
+}
 
 test('wide positions scroll by keyboard and drop the extra tab stop when they fit', async ({
   page,
@@ -13,6 +18,7 @@ test('wide positions scroll by keyboard and drop the extra tab stop when they fi
   const table = page.getByRole('table', { name })
   const sort = table.getByRole('button', { name: 'Security' })
   await expect(region).toHaveAccessibleDescription(/Scroll horizontally/)
+  await expectNoHorizontalOverflow(page.locator('html'))
   await sort.focus()
   await page.keyboard.press('Shift+Tab')
   await expect(region).toBeFocused()
@@ -42,8 +48,37 @@ test('expanding valuations makes a wide table reachable without a mouse', async 
   await page.keyboard.press('Enter')
   const region = page.getByRole('region', { name: 'Portfolio values and daily transfers in AUD' })
   await expect(region).toBeVisible()
+  await expectNoHorizontalOverflow(page.locator('html'))
   await page.keyboard.press('Tab')
   await expect(region).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await expect.poll(() => region.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0)
+})
+
+test.describe('touch controls on a short screen', () => {
+  test.use({ viewport: { width: 320, height: 400 }, isMobile: true, hasTouch: true })
+
+  test('sign-in and the cash form fit without hiding the final field or actions', async ({
+    page,
+    signIn,
+  }) => {
+    await page.goto('/cash')
+    const show = page.getByRole('button', { name: 'Show password' })
+    await expect(show).toHaveCSS('height', '44px')
+    await expect(page.getByLabel('Email')).toHaveCSS('font-size', '16px')
+    await expectNoHorizontalOverflow(page.locator('html'))
+    await signIn()
+    const record = page.getByRole('button', { name: 'Record transfer' })
+    await record.tap()
+    const dialog = page.getByRole('dialog', { name: 'Record transfer' })
+    await expectNoHorizontalOverflow(dialog)
+    const reference = dialog.getByLabel('Reference')
+    await reference.tap()
+    await expect(reference).toBeFocused()
+    await expect(reference).toBeInViewport({ ratio: 1 })
+    await dialog.getByRole('button', { name: 'Cancel' }).tap()
+    await expect(dialog).toHaveCount(0)
+    await expect(record).toBeFocused()
+    await expectNoHorizontalOverflow(page.locator('html'))
+  })
 })

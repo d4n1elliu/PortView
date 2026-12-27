@@ -12,7 +12,7 @@ function Checkbox({ label, checked, onChange, disabled = false, title }: Checkbo
   return (
     <label
       title={title}
-      className={`inline-flex h-10 items-center gap-2 px-3 text-sm select-none ${disabled ? 'cursor-not-allowed text-slate-400' : 'text-slate-700'}`}
+      className={`inline-flex min-h-11 items-center gap-2 text-sm select-none sm:min-h-10 sm:px-3 ${disabled ? 'cursor-not-allowed text-slate-500' : 'text-slate-700'}`}
     >
       <input
         type="checkbox"

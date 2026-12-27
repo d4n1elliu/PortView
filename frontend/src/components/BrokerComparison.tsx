@@ -232,7 +232,7 @@ export default function BrokerComparison({ report }: { report: Statement }) {
               type="file"
               accept=".csv,text/csv"
               disabled={busy}
-              className={FILE_INPUT + ' mt-1 h-10 w-full max-w-full font-normal'}
+              className={FILE_INPUT + ' mt-1 w-full font-normal sm:h-10'}
               onChange={(e) => {
                 clearResult()
                 setFile(e.target.files?.[0])

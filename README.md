@@ -19,7 +19,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Money-weighted returns.** See how the timing and size of transfers affect your return and compare it with the time-weighted return including cash.
 - **Income.** Record dividends and distributions individually or import and export them as CSV. Preview duplicates and net income by currency, compare monthly receipts with the previous year and see each holding's yield on cost.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
-- **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
+- **Allocation.** Compare current, target and projected weights by currency. Filter positions by drift, concentration or price issues and review simulated trades and cash.
 - **Price scenarios.** Compare how the same market, sector and holding price changes would affect the current portfolio and a rebalance preview.
 - **Holdings.** Compare market values, daily price changes and position weights in a configurable table or cards. Select a ticker to see its price history and trades.
 - **Watchlist.** Compare daily price changes and see which securities are closest to your targets, including securities you don’t hold.
@@ -372,7 +372,11 @@ The signed-in API provides `GET /notifications/unread` for the full `unread` cou
 
 ### Allocation and rebalancing
 
-Open **Allocation**, choose a currency and select **Preview targets** or **Edit targets**. The first preview starts from current weights where available. Add securities from the same currency, enter percentages and choose **Preview rebalance**. A zero target models a full exit. The remainder goes to cash.
+Open **Allocation** and choose a currency. The summary shows the value of your holdings and cash. Switch **Portfolio mix** between **Current**, **Target** and **Projected** to compare the latest valuation with the plan and the result of simulated trades. Select a chart segment or its legend entry to follow it across views. With more than four securities, the chart groups smaller positions under **Other** and always shows cash separately.
+
+In **Portfolio weights**, search by ticker or sector, filter by drift, concentration or price issues, and sort the table or cards. The bars show current weights and the markers show targets. Filters change the list only. The chart, simulations and price scenarios always use the full portfolio for the selected currency.
+
+Choose **Preview targets** or **Edit targets**. The first preview starts from current weights where available. Add securities in the same currency and enter percentages. A zero target models a full exit. The cash target updates as you type. **Use current weights** resets security weights while keeping your alert limits. Choose **Preview rebalance** to review trades and remaining cash before saving or discarding the draft.
 
 - **Weights** include cash and open holdings in the selected currency. PortView makes no currency conversions. A position at 35% with a 30% target has +5 percentage points of drift. By default, alerts flag absolute drift of at least 5 percentage points and individual securities above 25%. Both limits are editable and control highlighting and dashboard alerts.
 - **Simulation** values sales first, then uses available cash above the cash target to fund the largest shortfalls first. Trades round down to whole units except for full exits. Rounding can leave cash above or below target. Estimates use split-adjusted closing prices and exclude fees, tax and price changes. PortView never places orders, creates trades or moves cash from this page.
@@ -528,6 +532,7 @@ portview/
 │       │   └── ui/       Reusable controls, cards, tables and charts
 │       ├── features/
 │       │   ├── account/  Active sessions and account security
+│       │   ├── allocation/  Portfolio weights, targets, simulated trades and price scenarios
 │       │   ├── cash/     Cash activity, transfers and dashboard balances
 │       │   ├── dashboard/  Chart order, layout editor and pinned shortcuts
 │       │   ├── dataQuality/  Cash, trade and closing price checks
@@ -701,6 +706,8 @@ Run `npm --prefix frontend run test:e2e -- saved-views.spec.ts` to check bookmar
 Run `npm --prefix frontend run test:e2e -- dashboard-layout.spec.ts` to check chart order, pinning, cross-session conflicts, keyboard controls, mobile retries and shared demo defaults.
 
 Run `npm --prefix frontend run test:e2e -- watchlist.spec.ts` to check target editing, daily changes, sorting, responsive layouts, keyboard focus and the email settings link.
+
+Run `npm --prefix frontend run test:e2e -- allocation.spec.ts allocation-prices.spec.ts` to check mobile and desktop allocation views, whole-unit projections, price scenarios, stale price warnings and preview permissions.
 
 Run `npm --prefix frontend run test:e2e -- first-portfolio.spec.ts onboarding.spec.ts` to check the guide, permissions, dismissal and keyboard navigation. The phone walkthrough starts its own empty portfolio with a current test price and records a deposit, buy and sale through the forms.
 

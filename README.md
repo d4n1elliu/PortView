@@ -8,6 +8,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 ## Features
 
+- **Guided onboarding.** Open the setup guide from Dashboard, Account or search to check opening deposits, trades and market prices.
 - **Global search.** Find securities, pages and saved views from the header. Press `⌘ K` on Mac or `Ctrl K` on Windows and Linux.
 - **Saved views.** Save personal filters, dates and sort order for Holdings and Trades, then reopen them on any device.
 - **Personal dashboard.** Choose which charts to see, change their order and pin up to four saved views for quick access on any device.
@@ -196,6 +197,18 @@ On a personal account, open **Dashboard → Customise**. Shared demo accounts us
 3. Select **Save changes** to use the layout across devices. **Cancel** discards the draft. To start over, choose **Restore defaults** and save. This restores the original chart order and removes the pins while keeping your saved views.
 
 Charts appear when the underlying data is available. A drawdown link temporarily opens Performance even if you have hidden it. If another session saves a layout while you are editing, select **Reload latest** to discard the older draft and review the new layout.
+
+### Getting started
+
+Choose **Open setup guide** on the dashboard. The guide opens the first unfinished step. It reads the shared portfolio and never adds, edits or imports records for you.
+
+1. **Opening cash** checks for deposits in each traded currency and flags earlier cash shortfalls. In **Cash**, compare transfers with your broker statement. Operations can use **Record transfer → Deposit** for a missing deposit.
+2. **Trade history** includes closed positions and flags sales that exceed the units held. Operations can use **Record trade** or **Preview trades** to check a CSV for duplicates before confirming the import.
+3. **Market prices** checks open positions for stale or missing closes. See **Holdings → Market data** for affected tickers and dates. The guide reads stored prices. **Refresh checks** does not request new prices from the provider.
+
+Use **Back to setup guide** after each task to recheck the portfolio. Analysts and portfolio managers can review the records and ask Operations for changes. Passing these checks does not guarantee that every transaction matches your statement.
+
+Choose **Dismiss** on the dashboard at any time or **Finish guide** once all checks pass. Personal accounts remember this choice across devices. Demo and password-locked accounts remember it only for the current session. Reopen **Getting started** from **Account** or search for `onboarding`.
 
 ### Security catalogue
 
@@ -447,6 +460,7 @@ portview/
 │       │   ├── health/   Live checks, alert history and personal settings
 │       │   ├── income/   Payment form, history and analytics
 │       │   ├── notifications/  Header bell, inbox and notification preferences
+│       │   ├── onboarding/  Welcome prompt and portfolio setup checks
 │       │   ├── savedViews/  Personal filters, sorting and bookmarks
 │       │   ├── search/   Global search, quick links and ticker actions
 │       │   └── watchlist/  Watchlist, alert history and email preferences
@@ -609,6 +623,8 @@ Run `npm --prefix frontend run test:e2e -- saved-views.spec.ts` to check bookmar
 
 Run `npm --prefix frontend run test:e2e -- dashboard-layout.spec.ts` to check chart order, pinning, cross-session conflicts, keyboard controls, mobile retries and shared demo defaults.
 
+Run `npm --prefix frontend run test:e2e -- first-portfolio.spec.ts onboarding.spec.ts` to check the guide, permissions, dismissal and keyboard navigation. The phone walkthrough starts its own empty portfolio with a current test price and records a deposit, buy and sale through the forms.
+
 Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
 
 CI runs the same suite on pull requests and pushes to `main`. Download the `playwright-failures` artifact for traces and screenshots within seven days of a failure.
@@ -652,6 +668,8 @@ Revision `66e4386402b4` adds an empty `notification_mutes` table. All categories
 Revision `618f9ac5adf8` adds an empty `saved_views` table. It needs no new settings or scheduled jobs. The migration blocks a downgrade while any saved views exist.
 
 Revision `f500275e8eec` adds `dashboard_layouts` and `dashboard_pins`. Accounts use the default layout until they save changes. No additional settings or jobs are required. A downgrade is blocked until all accounts have restored the default charts and removed their pins.
+
+Revision `f69bf681ae25` adds `welcome_dismissed` to `users` and `user_sessions`. Existing accounts and sessions see the welcome prompt until dismissed. A downgrade removes these flags, so the prompt will reappear if you upgrade again.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 

@@ -11,6 +11,7 @@ from sqlalchemy import select
 from app.database import SessionLocal, engine
 from app.main import app
 from app.models import CashTransfer, IncomePayment, Price, Security, Trade, User
+from app.modules.health_alerts.service import record_health_alerts
 from app.services import mail
 from scripts.seed import SECURITIES, seed_securities
 from scripts.seed_users import build_demo_users, seed_users
@@ -34,6 +35,7 @@ def seed() -> None:
         for email, name in (
             ("passkeys@example.org", "Passkey tester"),
             ("activity@example.org", "Security activity tester"),
+            ("health@example.org", "Health alerts tester"),
         ):
             db.add(User(email=email, name=name, role="analyst", password_hash=owner.password_hash))
         db.add(
@@ -66,7 +68,10 @@ def seed() -> None:
                 recorded_by=owner,
             )
         )
-        db.commit()
+        db.flush()
+        for check in (date(2025, 1, 6), date(2025, 2, 4), date(2025, 2, 10)):
+            record_health_alerts(db, check)
+            db.commit()
 
 
 def capture_mail(settings, recipient, subject, text, **kwargs):

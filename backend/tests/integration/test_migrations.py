@@ -19,6 +19,7 @@ from app.models import (
     SavedView,
     SecurityEvent,
 )
+from app.services.user_sessions import find_active_session, start_session
 from factories import make_security, make_user
 
 APP_TABLES = {
@@ -58,6 +59,28 @@ APP_TABLES = {
 
 def test_models_match_the_migrations(migrated_engine, alembic):
     alembic("check")
+
+
+def test_welcome_upgrade_keeps_existing_sessions_and_dashboard_settings(db, save):
+    user = save(make_user())
+    layout = save(DashboardLayout(user_id=user.id, charts=["performance"], revision=3))
+    now = datetime.now(UTC)
+    session = start_session(db, user, now)
+    session_id = session.id
+    user.welcome_dismissed = session.welcome_dismissed = True
+    db.flush()
+
+    scripts = ScriptDirectory(str(Path(__file__).resolve().parents[2] / "alembic"))
+    revision = scripts.get_revision("f69bf681ae25")
+    with Operations.context(MigrationContext.configure(db.connection())):
+        revision.module.downgrade()
+        revision.module.upgrade()
+    db.expire_all()
+
+    assert find_active_session(db, session_id, now) is session
+    assert session.welcome_dismissed is user.welcome_dismissed is False
+    assert layout.revision == 3
+    assert layout.charts == ["performance"]
 
 
 @pytest.mark.parametrize("pins_only", [False, True])

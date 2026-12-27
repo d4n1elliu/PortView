@@ -13,6 +13,7 @@ export const ROUTES = {
   income: '/income',
   login: '/login',
   notifications: '/notifications',
+  notificationPreferences: '/notifications/preferences',
   reports: '/reports',
   research: '/research',
   researchDocument: '/research/:id',
@@ -95,6 +96,8 @@ export function returnPage(state: unknown): Page | undefined {
     return { path, label: 'Account' }
   }
   if (from === ROUTES.notifications) return { path: ROUTES.notifications, label: 'Notifications' }
+  if (from === ROUTES.notificationPreferences)
+    return { path: ROUTES.notificationPreferences, label: 'Notification preferences' }
   if (from === ROUTES.catalogue) return { path: ROUTES.catalogue, label: 'Security catalogue' }
   if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
   if (from === ROUTES.healthAlerts)

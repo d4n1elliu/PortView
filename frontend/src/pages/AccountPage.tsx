@@ -1,16 +1,16 @@
 import { useEffect } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import AiUsageCard from '../components/AiUsageCard'
 import Card from '../components/ui/Card'
 import DetailsList from '../components/ui/DetailsList'
-import PortfolioReportCard from '../components/PortfolioReportCard'
 import AccountSecurity from '../features/account/AccountSecurity'
-import HealthAlertSettings from '../features/health/HealthAlertSettings'
-import PriceAlertEmailCard from '../features/watchlist/PriceAlertEmailCard'
+import EmailPreferences from '../features/notifications/EmailPreferences'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
 import { ROLE_LABELS, allowedActions } from '../lib/roles'
+import { TEXT_LINK } from '../lib/styles'
+import { ROUTES } from '../routes'
 
 function AccountPage() {
   const { state } = useAuth()
@@ -42,7 +42,14 @@ function AccountPage() {
 
   return (
     <PageLayout title="Account">
-      <Card title="Your details">
+      <Card
+        title="Your details"
+        aside={
+          <Link className={TEXT_LINK} to={ROUTES.notificationPreferences}>
+            Notification preferences
+          </Link>
+        }
+      >
         <DetailsList
           details={[
             { label: 'Name', value: user.name },
@@ -52,9 +59,7 @@ function AccountPage() {
           ]}
         />
       </Card>
-      <PriceAlertEmailCard key={user.email} email={user.email} />
-      <HealthAlertSettings key={`health-${user.email}`} email={user.email} />
-      <PortfolioReportCard key={`reports-${user.email}`} email={user.email} />
+      <EmailPreferences key={user.email} email={user.email} />
       {user.ai_enabled && <AiUsageCard />}
       <AccountSecurity key={`security-${user.email}`} />
     </PageLayout>

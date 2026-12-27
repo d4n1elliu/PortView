@@ -1,12 +1,44 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
 from app.models import User
 from app.modules.notifications import repository
-from app.modules.notifications.schemas import Category, NotificationPage
+from app.modules.notifications.schemas import (
+    Category,
+    NotificationPage,
+    NotificationPreferenceChange,
+    NotificationPreferences,
+    UnreadCount,
+)
 from app.modules.security_activity.service import RETENTION
 from app.services.users import is_personal_account
+
+PAUSES = {f"pause_{hours}h": timedelta(hours=hours) for hours in (1, 8, 24)}
+
+
+def preferences(db: Session, user: User) -> NotificationPreferences:
+    personal = is_personal_account(user)
+    return NotificationPreferences(
+        can_manage=personal,
+        muted=repository.active_mutes(db, user.id, datetime.now(UTC)) if personal else [],
+    )
+
+
+def change_preferences(
+    db: Session, user: User, change: NotificationPreferenceChange
+) -> NotificationPreferences | None:
+    if not is_personal_account(user):
+        return None
+    now = datetime.now(UTC)
+    for category, action in sorted(change.changes.items()):
+        if action == "resume":
+            repository.resume(db, user.id, category)
+        else:
+            until = None if action == "mute" else now + PAUSES[action]
+            repository.mute(db, user.id, category, until)
+    db.commit()
+    return preferences(db, user)
 
 
 def _feeds(user: User, now: datetime, category: Category | None = None):
@@ -14,10 +46,20 @@ def _feeds(user: User, now: datetime, category: Category | None = None):
 
 
 def inbox(
-    db: Session, user: User, category: Category | None, unread_only: bool, limit: int, offset: int
+    db: Session,
+    user: User,
+    category: Category | None,
+    unread_only: bool,
+    limit: int,
+    offset: int,
+    *,
+    bell_only: bool = False,
 ) -> NotificationPage:
     now = datetime.now(UTC)
     feeds = _feeds(user, now, category)
+    if bell_only and is_personal_account(user):
+        muted = {row["category"] for row in repository.active_mutes(db, user.id, now)}
+        feeds = [source for source in feeds if source.category not in muted]
     total, unread = repository.counts(db, feeds)
     if unread_only:
         total = unread
@@ -27,9 +69,18 @@ def inbox(
     )
 
 
-def unread_count(db: Session, user: User) -> int:
-    _, unread = repository.counts(db, _feeds(user, datetime.now(UTC)))
-    return unread
+def unread_count(db: Session, user: User) -> UnreadCount:
+    now = datetime.now(UTC)
+    feeds = _feeds(user, now)
+    if not is_personal_account(user):
+        _, unread = repository.counts(db, feeds)
+        return UnreadCount(unread=unread, bell_unread=unread, muted_categories=[])
+    rows = repository.bell_counts(db, feeds, user.id, now)
+    return UnreadCount(
+        unread=sum(row.unread for row in rows),
+        bell_unread=sum(row.unread for row in rows if not row.muted),
+        muted_categories=[row.category for row in rows if row.muted],
+    )
 
 
 def set_read(db: Session, user: User, identifier: str, is_read: bool) -> bool:

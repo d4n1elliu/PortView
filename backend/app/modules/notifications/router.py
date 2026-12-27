@@ -8,6 +8,8 @@ from app.modules.notifications.schemas import (
     Category,
     MarkAllRead,
     NotificationPage,
+    NotificationPreferenceChange,
+    NotificationPreferences,
     ReadChange,
     UnreadCount,
 )
@@ -27,16 +29,39 @@ router = APIRouter(
 def list_notifications(
     category: Category | None = None,
     unread_only: bool = False,
+    bell_only: bool = False,
     page: PageParams = Depends(page_params),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return service.inbox(db, user, category, unread_only, page.limit, page.offset)
+    return service.inbox(
+        db, user, category, unread_only, page.limit, page.offset, bell_only=bell_only
+    )
 
 
 @router.get("/unread", response_model=UnreadCount)
 def count_unread(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return UnreadCount(unread=service.unread_count(db, user))
+    return service.unread_count(db, user)
+
+
+@router.get("/preferences", response_model=NotificationPreferences)
+def read_preferences(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return service.preferences(db, user)
+
+
+@router.patch("/preferences", response_model=NotificationPreferences)
+def change_preferences(
+    change: NotificationPreferenceChange,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    settings = service.change_preferences(db, user, change)
+    if settings is None:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Bell preferences are unavailable for this account.",
+        )
+    return settings
 
 
 @router.patch("/{notification_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -527,6 +527,37 @@
         "title": "BeginChange",
         "type": "object"
       },
+      "BellMute": {
+        "properties": {
+          "category": {
+            "enum": [
+              "health",
+              "watchlist",
+              "reports"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "muted_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Muted Until"
+          }
+        },
+        "required": [
+          "category",
+          "muted_until"
+        ],
+        "title": "BellMute",
+        "type": "object"
+      },
       "Body_import_trades_trades_import_post": {
         "properties": {
           "file": {
@@ -3013,6 +3044,59 @@
           "as_of"
         ],
         "title": "NotificationPage",
+        "type": "object"
+      },
+      "NotificationPreferenceChange": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "additionalProperties": {
+              "enum": [
+                "resume",
+                "pause_1h",
+                "pause_8h",
+                "pause_24h",
+                "mute"
+              ],
+              "type": "string"
+            },
+            "minProperties": 1,
+            "propertyNames": {
+              "enum": [
+                "health",
+                "watchlist",
+                "reports"
+              ]
+            },
+            "title": "Changes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "NotificationPreferenceChange",
+        "type": "object"
+      },
+      "NotificationPreferences": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "muted": {
+            "items": {
+              "$ref": "#/components/schemas/BellMute"
+            },
+            "title": "Muted",
+            "type": "array"
+          }
+        },
+        "required": [
+          "can_manage",
+          "muted"
+        ],
+        "title": "NotificationPreferences",
         "type": "object"
       },
       "OtherSession": {
@@ -6171,13 +6255,31 @@
       },
       "UnreadCount": {
         "properties": {
+          "bell_unread": {
+            "title": "Bell Unread",
+            "type": "integer"
+          },
+          "muted_categories": {
+            "items": {
+              "enum": [
+                "health",
+                "watchlist",
+                "reports"
+              ],
+              "type": "string"
+            },
+            "title": "Muted Categories",
+            "type": "array"
+          },
           "unread": {
             "title": "Unread",
             "type": "integer"
           }
         },
         "required": [
-          "unread"
+          "unread",
+          "bell_unread",
+          "muted_categories"
         ],
         "title": "UnreadCount",
         "type": "object"
@@ -8934,6 +9036,16 @@
             }
           },
           {
+            "in": "query",
+            "name": "bell_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Bell Only",
+              "type": "boolean"
+            }
+          },
+          {
             "description": "Items per page.",
             "in": "query",
             "name": "limit",
@@ -9000,6 +9112,112 @@
           }
         },
         "summary": "List Notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/notifications/preferences": {
+      "get": {
+        "operationId": "read_preferences_notifications_preferences_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Preferences",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "patch": {
+        "operationId": "change_preferences_notifications_preferences_patch",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferenceChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Preferences",
         "tags": [
           "notifications"
         ]

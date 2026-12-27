@@ -2,10 +2,10 @@ import { createContext, useCallback, useContext, useEffect } from 'react'
 
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { getNotifications } from './api'
-import type { Category } from './api'
+import type { NotificationFilters, UnreadCount } from './api'
 
 export const NotificationContext = createContext<{
-  unread: number | null
+  counts: UnreadCount | null
   refresh: () => void
 } | null>(null)
 
@@ -32,15 +32,17 @@ export function useVisibleRefresh(refresh: () => void) {
   }, [refresh])
 }
 
-export function useNotificationPage(
-  limit: number,
-  offset = 0,
-  category: Category | '' = '',
-  unreadOnly = false,
-) {
+export function useNotificationPage({
+  limit,
+  offset,
+  category,
+  unreadOnly,
+  bellOnly,
+}: NotificationFilters) {
   const load = useCallback(
-    (signal: AbortSignal) => getNotifications(category, unreadOnly, limit, offset, signal),
-    [category, unreadOnly, limit, offset],
+    (signal: AbortSignal) =>
+      getNotifications({ category, unreadOnly, limit, offset, bellOnly }, signal),
+    [category, unreadOnly, limit, offset, bellOnly],
   )
   const query = useApiQuery(load, { keepPreviousData: true })
   useVisibleRefresh(query.reload)

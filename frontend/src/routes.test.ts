@@ -15,6 +15,16 @@ describe('returnPage', () => {
       path: '/notifications',
       label: 'Notifications',
     })
+    expect(
+      returnPage({
+        from: ROUTES.notificationPreferences,
+        search: '?mute=security',
+        hash: '#other',
+      }),
+    ).toEqual({
+      path: '/notifications/preferences',
+      label: 'Notification preferences',
+    })
   })
 
   it('accepts a page of this app', () => {

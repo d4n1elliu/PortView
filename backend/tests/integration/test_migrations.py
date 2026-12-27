@@ -1,15 +1,16 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from alembic.script import ScriptDirectory
-from sqlalchemy import inspect
+from sqlalchemy import inspect, select
 
 from app.models import (
     ActivityKind,
     HealthAlertPreference,
+    NotificationMute,
     PortfolioAlert,
     PriceAlert,
     ReportDelivery,
@@ -27,6 +28,7 @@ APP_TABLES = {
     "import_batches",
     "income_payments",
     "ledger_events",
+    "notification_mutes",
     "passkey_challenges",
     "passkeys",
     "portfolio_alerts",
@@ -50,6 +52,30 @@ APP_TABLES = {
 
 def test_models_match_the_migrations(migrated_engine, alembic):
     alembic("check")
+
+
+@pytest.mark.parametrize("indefinite", [False, True])
+def test_notification_mutes_protect_active_settings_on_downgrade(db, save, indefinite):
+    now = datetime.now(UTC)
+    owner = save(make_user())
+    mute = save(
+        NotificationMute(
+            user_id=owner.id,
+            category="watchlist",
+            muted_until=None if indefinite else now + timedelta(hours=1),
+        )
+    )
+    scripts = ScriptDirectory(str(Path(__file__).resolve().parents[2] / "alembic"))
+    revision = scripts.get_revision("66e4386402b4")
+    with Operations.context(MigrationContext.configure(db.connection())):
+        with pytest.raises(RuntimeError, match="active notification mutes"):
+            revision.module.downgrade()
+        db.refresh(mute)
+        mute.muted_until = now - timedelta(minutes=5)
+        db.flush()
+        revision.module.downgrade()
+        revision.module.upgrade()
+    assert db.scalar(select(NotificationMute.user_id)) is None
 
 
 def test_notification_upgrade_preserves_read_prices_and_quiets_older_history(db, save):

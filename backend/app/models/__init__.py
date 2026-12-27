@@ -9,6 +9,7 @@ from app.models.health_alert import HealthAlertPreference, PortfolioAlert
 from app.models.import_batch import ImportBatch
 from app.models.income import IncomeKind, IncomePayment
 from app.models.ledger_event import LedgerEvent
+from app.models.notification import NotificationMute
 from app.models.passkey import Passkey, PasskeyChallenge, RecoveryCode
 from app.models.price import BenchmarkPrice, Price
 from app.models.report import DeliveryStatus, ReportDelivery, ReportSubscription
@@ -35,6 +36,7 @@ __all__ = [
     "IncomeKind",
     "IncomePayment",
     "LedgerEvent",
+    "NotificationMute",
     "Passkey",
     "PasskeyChallenge",
     "PortfolioAlert",

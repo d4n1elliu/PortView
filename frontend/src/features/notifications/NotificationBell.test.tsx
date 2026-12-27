@@ -121,3 +121,29 @@ it('skips background polling in hidden tabs and stops when signed out', async ()
   await vi.advanceTimersByTimeAsync(60_000)
   expect(request).toHaveBeenCalledTimes(3)
 })
+
+it('hides the badge when only muted notifications remain and requests just the bell preview', async () => {
+  vi.stubGlobal('matchMedia', () => new EventTarget())
+  const request = vi.fn(async (url: string, init: RequestInit) => {
+    if (init.method) throw new Error('Unexpected write')
+    return Response.json(
+      url.endsWith('/notifications/unread')
+        ? { unread: 3, bell_unread: 0, muted_categories: ['health'] }
+        : { items: [] },
+    )
+  })
+  vi.stubGlobal('fetch', request)
+  render(bell('first'))
+  const toggle = await screen.findByRole('button', {
+    name: 'Notifications, 0 unread in bell, 3 in inbox',
+  })
+  expect(toggle.textContent).toBe('')
+  fireEvent.click(toggle)
+  await screen.findByText('No recent notifications in the categories shown here.')
+  expect(screen.getByText('1 category muted · 3 unread in inbox')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Preferences' }).getAttribute('href')).toBe(
+    '/notifications/preferences',
+  )
+  expect(request.mock.calls.some(([url]) => url.includes('bell_only=true'))).toBe(true)
+  expect(request.mock.calls.every(([, init]) => !init.method)).toBe(true)
+})

@@ -14,6 +14,7 @@ describe('returnPage', () => {
     expect(returnPage({ from: ROUTES.account })?.label).toBe('Account')
     expect(returnPage({ from: ROUTES.catalogue })?.label).toBe('Security catalogue')
     expect(returnPage({ from: ROUTES.statement })?.label).toBe('Portfolio statement')
+    expect(returnPage({ from: ROUTES.healthAlerts })?.label).toBe('Portfolio health alerts')
     expect(returnPage({ from: ROUTES.priceAlerts })?.label).toBe('Price alerts')
     expect(returnPage({ from: ROUTES.holdings })?.label).toBe('Holdings')
   })

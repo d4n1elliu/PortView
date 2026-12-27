@@ -4,15 +4,14 @@ import { getPortfolioHealth } from '../api/health'
 import HealthSettingsForm from '../features/health/HealthSettingsForm'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCount, formatDate, formatQuantity } from '../lib/format'
-import { healthIssues, severities } from '../lib/health'
+import { healthIssues, healthTones, severities } from '../lib/health'
 import type { Severity } from '../lib/health'
 import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_LINK } from '../lib/styles'
-import { HEALTH_SETTINGS } from '../routes'
+import { HEALTH_SETTINGS, ROUTES } from '../routes'
 import Badge from './ui/Badge'
 import Button from './ui/Button'
 import LoadError from './ui/LoadError'
 
-const tones = { Critical: 'negative', Warning: 'warning', Review: 'neutral' } as const
 const dots = { Critical: 'bg-red-600', Warning: 'bg-amber-500', Review: 'bg-slate-500' }
 
 type Filter = Severity | 'All'
@@ -93,7 +92,7 @@ export default function PortfolioHealth({ onRefresh }: { onRefresh: () => void }
               <Badge
                 tone={
                   issues.length
-                    ? tones[issues[0].severity]
+                    ? healthTones[issues[0].severity]
                     : unavailable.length
                       ? 'neutral'
                       : 'positive'
@@ -103,12 +102,23 @@ export default function PortfolioHealth({ onRefresh }: { onRefresh: () => void }
               </Badge>
             )}
           </div>
-          <p className={MUTED_TEXT + ' mt-1 max-sm:text-xs'}>
-            {report.has_activity
-              ? 'As of ' + formatDate(report.as_of)
-              : 'Checks start with your first trade or cash entry.'}
-            {unavailable.length > 0 &&
-              ' · ' + formatCount(unavailable.length, 'check', 'checks') + ' unavailable'}
+          <p
+            className={
+              MUTED_TEXT + ' mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 max-sm:text-xs'
+            }
+          >
+            <span>
+              {report.has_activity
+                ? 'As of ' + formatDate(report.as_of)
+                : 'Checks start with your first trade or cash entry.'}
+              {unavailable.length > 0 &&
+                ' · ' + formatCount(unavailable.length, 'check', 'checks') + ' unavailable'}
+            </span>
+            {preferences.can_manage && (
+              <Link className={TEXT_LINK} to={ROUTES.healthAlerts}>
+                Health alert history
+              </Link>
+            )}
           </p>
         </div>
         {issues.length > 0 && (
@@ -169,7 +179,7 @@ export default function PortfolioHealth({ onRefresh }: { onRefresh: () => void }
                   className="flex flex-col items-start gap-2 py-3 sm:flex-row sm:items-center sm:gap-4"
                 >
                   <div className="sm:w-20">
-                    <Badge tone={tones[severity]}>{severity}</Badge>
+                    <Badge tone={healthTones[severity]}>{severity}</Badge>
                   </div>
                   <div className="flex-1">
                     <p className="font-medium">{title}</p>

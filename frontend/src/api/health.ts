@@ -5,7 +5,8 @@ type Schemas = components['schemas']
 export type HealthReport = Schemas['HealthOverview']
 export type HealthPreferences = Schemas['HealthPreferences']
 export type AlertKind = HealthPreferences['email_kinds'][number]
-export type HealthAlert = HealthReport['alerts'][number]
+export type HistoryAlert = Schemas['HealthAlertRead']
+export type AlertFilter = 'all' | 'active' | 'resolved'
 
 const path = '/portfolio/health'
 
@@ -23,4 +24,10 @@ export function saveHealthPreferences(change: Schemas['HealthPreferenceChange'])
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(change),
   })
+}
+
+export function getHealthAlerts(status: AlertFilter, offset: number, signal: AbortSignal) {
+  const query = new URLSearchParams({ limit: '10', offset: String(offset) })
+  if (status !== 'all') query.set('status', status)
+  return request<Schemas['HealthAlertPage']>(path + '/alerts?' + query, { signal })
 }

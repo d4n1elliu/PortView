@@ -20,6 +20,7 @@ const AssistantPage = lazy(() => import('./pages/AssistantPage'))
 const CashPage = lazy(() => import('./pages/CashPage'))
 const CataloguePage = lazy(() => import('./pages/CataloguePage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const HealthAlertsPage = lazy(() => import('./pages/HealthAlertsPage'))
 const HoldingsPage = lazy(() => import('./pages/HoldingsPage'))
 const IncomePage = lazy(() => import('./pages/IncomePage'))
 const PriceAlertsPage = lazy(() => import('./pages/PriceAlertsPage'))
@@ -46,6 +47,7 @@ function AppRouter() {
               <Route path={ROUTES.reports} element={<ReportsPage />} />
               <Route path={ROUTES.holdings} element={<HoldingsPage />} />
               <Route path={ROUTES.watchlist} element={<WatchlistPage />} />
+              <Route path={ROUTES.healthAlerts} element={<HealthAlertsPage />} />
               <Route path={ROUTES.priceAlerts} element={<PriceAlertsPage />} />
               <Route path={ROUTES.allocation} element={<AllocationPage />} />
               <Route path={ROUTES.cash} element={<CashPage />} />

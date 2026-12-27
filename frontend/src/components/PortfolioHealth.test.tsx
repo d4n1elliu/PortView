@@ -130,6 +130,7 @@ it('uses the account limit at equality and persists only the changed limit', asy
   const report = { ...base, drawdown: { ...base.drawdown!, decline_pct: '10.000000' } }
   const { fetch, unmount } = setup(report)
   await click('View alerts')
+  expect(href('Health alert history')).toBe('/portfolio/alerts')
   expect(href('View drawdown')).toBe('/dashboard#drawdown')
   expect(href('Manage health alert emails')).toBe('/account#health-alerts')
   const limit = screen.getByLabelText('Drawdown limit (%)')
@@ -191,6 +192,7 @@ it('keeps shared account changes temporary and hides personal controls', async (
   await click('Apply')
   expect(await screen.findByText('1 alert')).toBeTruthy()
   expect(screen.getByText(/until you leave/)).toBeTruthy()
+  expect(screen.queryByText('Health alert history')).toBeNull()
   expect(screen.queryByText('Manage health alert emails')).toBeNull()
   expect(fetch).toHaveBeenCalledOnce()
 })

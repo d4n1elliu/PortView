@@ -8,6 +8,7 @@ export const ROUTES = {
   cash: '/cash',
   dashboard: '/dashboard',
   forgotPassword: '/forgot-password',
+  healthAlerts: '/portfolio/alerts',
   holdings: '/holdings',
   income: '/income',
   login: '/login',
@@ -86,6 +87,8 @@ export function returnPage(state: unknown): Page | undefined {
     return { path: hash === '#health-alerts' ? HEALTH_SETTINGS : ROUTES.account, label: 'Account' }
   if (from === ROUTES.catalogue) return { path: ROUTES.catalogue, label: 'Security catalogue' }
   if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
+  if (from === ROUTES.healthAlerts)
+    return { path: ROUTES.healthAlerts, label: 'Portfolio health alerts' }
   if (from === ROUTES.priceAlerts) return { path: ROUTES.priceAlerts, label: 'Price alerts' }
   return PAGES.find((page) => page.path === from)
 }

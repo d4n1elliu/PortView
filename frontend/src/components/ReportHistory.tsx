@@ -2,29 +2,19 @@ import { useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { getReportHistory } from '../api/reports'
-import type { ReportDelivery } from '../api/reports'
 import { LOCALE } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCount, formatDate, formatRange } from '../lib/format'
+import { reportOutcomes } from '../lib/reportOutcomes'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { reportPath, ROUTES } from '../routes'
 import Badge from './ui/Badge'
-import type { BadgeTone } from './ui/Badge'
 import Button from './ui/Button'
 import Card from './ui/Card'
 import LoadError from './ui/LoadError'
 import Pagination from './ui/Pagination'
 
 const PAGE_SIZE = 10
-const outcomes: Record<ReportDelivery['status'], { tone: BadgeTone; label: string }> = {
-  sent: { tone: 'positive', label: 'Sent' },
-  retrying: { tone: 'warning', label: 'Retry scheduled' },
-  failed: { tone: 'negative', label: 'Sending failed' },
-  cancelled: { tone: 'neutral', label: 'Cancelled' },
-  expired: { tone: 'warning', label: 'Delivery window expired' },
-  empty: { tone: 'neutral', label: 'Skipped · No activity' },
-  invalid: { tone: 'negative', label: 'Report generation failed' },
-}
 
 export default function ReportHistory() {
   const [params, setParams] = useSearchParams()
@@ -92,7 +82,7 @@ export default function ReportHistory() {
               )}
               <ul className="divide-y divide-slate-100 border-t border-slate-200">
                 {page.items.map((item) => {
-                  const outcome = outcomes[item.status]
+                  const outcome = reportOutcomes[item.status]
                   const period = formatDate(item.date_from) + ' – ' + formatDate(item.date_to)
                   const label = item.frequency === 'weekly' ? 'Weekly' : 'Monthly'
                   return (

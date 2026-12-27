@@ -49,7 +49,35 @@ def test_holdings_at_a_past_date_ignore_what_happened_later(db, save):
     assert past[0].position.quantity == 100
     assert past[0].valuation.price_date == TUESDAY
     assert past[0].valuation.market_value == 4200
+    assert past[0].previous_price_date == MONDAY
+    assert past[0].day_change == Decimal("0.05")
     assert [holding.security.ticker for holding in current] == ["CBA"]
+
+
+def test_day_change_compares_the_last_two_closes_per_security(db, save, client_with_session):
+    bhp, cba, tls = save(*(make_security(ticker) for ticker in ("BHP", "CBA", "TLS")))
+    friday = date(2026, 11, 6)
+    save(*(buy(stock, "10", "40", on=friday) for stock in (bhp, cba, tls)))
+    save(*closes(bhp, {friday: "45", MONDAY: "40", TUESDAY: "42", WEDNESDAY: "44"}))
+    save(*closes(cba, {friday: "100", MONDAY: "100"}))
+    save(*closes(tls, {friday: "20", TUESDAY: "30"}))
+    client = client_with_session(db, save(make_user(Role.ANALYST)))
+
+    monday = client.get(f"/holdings?as_of={MONDAY}").json()
+    assert monday[0]["previous_price_date"] == friday.isoformat()
+    assert monday[0]["day_change"] == "-0.111111"
+    assert monday[1]["day_change"] == "0.000000"
+    assert monday[2]["day_change"] is None
+    tuesday = client.get(f"/holdings?as_of={TUESDAY}").json()
+    assert tuesday[0]["previous_price_date"] == MONDAY.isoformat()
+    assert tuesday[0]["day_change"] == "0.050000"
+    assert tuesday[1]["day_change"] == "0.000000"
+    assert tuesday[2]["day_change"] is None
+    assert tuesday[2]["previous_price_date"] is None
+    stale = client.get(f"/holdings?as_of={NEXT_SUNDAY}").json()[1]
+    assert stale["price_status"] == "stale"
+    assert stale["day_change"] is None
+    assert stale["previous_price_date"] is None
 
 
 def test_holdings_before_the_first_trade_are_empty(db, save):

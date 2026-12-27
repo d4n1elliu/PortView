@@ -21,7 +21,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
 - **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
 - **Price scenarios.** Compare how the same market, sector and holding price changes would affect the current portfolio and a rebalance preview.
-- **Holdings.** Positions reflect trades and corporate actions through the selected date. Each security has its own page with its position, price chart and trades.
+- **Holdings.** Compare market values, daily price changes and position weights in a configurable table or cards. Select a ticker to see its price history and trades.
 - **Watchlist.** Follow securities privately and see which price targets the latest daily closes have reached, even for securities you don’t hold.
 - **Price alerts.** Get optional emails for new watchlist target crossings, review alert history and mark alerts as read.
 - **Portfolio reports.** Preview and print completed weeks or months, schedule email summaries and review delivery history.
@@ -215,16 +215,26 @@ Use the up and down arrows to move through the first 12 matches. Press Enter to 
 
 PortView loads active securities and your saved views separately when you open search. It filters both in the browser, so typing sends no search terms to the server. If one list fails to load, you can still search pages and any available results. Select **Try again** to retry without clearing your search.
 
+### Reviewing holdings
+
+**Holdings** opens as a table on wide screens and as cards below 1280px. Switch between **Table** and **Cards** without losing your filters, selected date or sort order. Expand **Position details** on a card to see additional fields. Use **Filters** on smaller screens to change the sector, asset class, closed positions or **As at** date.
+
+Choose **Columns** to select fields for both layouts. Security stays visible. Hiding the sorted column restores ticker order. Choose **Show all** and **Apply columns** to restore every field.
+
+- The summary shows matching positions separately for each currency. Market value and unrealised P&L are marked partial when only some open positions have prices.
+- **Day change** compares the latest close through the selected date with the previous weekday’s close, adjusted for stock splits. Monday uses Friday. A dash means no comparison is available, including stale prices, closed positions and gaps such as market holidays.
+- **Weight** measures each position’s share of all priced holdings in its currency, excluding cash. Filtering the list leaves these weights unchanged.
+
 ### Personal saved views
 
 Filter and sort the table on **Holdings** or **Trades**, then select **Saved views → Save current view**. Give the view a unique name of up to 60 characters and select **Save view**. Each personal account can store 20 views across both pages. Shared demo accounts can still filter and sort the tables.
 
-- **Holdings** remembers your ticker or name search, sector, asset class, closed positions setting and **As at** date. Leave the date blank to see the latest positions.
+- **Holdings** remembers your column choices, ticker or name search, sector, asset class, closed positions setting and **As at** date. Leave the date blank to see the latest positions. The layout adapts to the screen when you reopen a view.
 - **Trades** remembers the ticker, side and date range. A saved view opens on the first page. CSV exports use the current filters and sort order across all matching trades.
 
 Open a view from **Saved views** on either page, a dashboard pin, global search or a browser bookmark. The link contains only the view ID and requires the same account. Each visit loads the latest records for the selected dates. Saving or deleting a view leaves the portfolio unchanged.
 
-When you change a filter or sort order, **Modified** appears. Choose **Reset** to restore the saved settings or **Exit view** to leave the view. In **Saved views**, choose **Update view** to rename it or save your changes, **Save as new** to keep a copy, or the bin icon to review and confirm deletion. If another session changed the view, reopen the latest version before updating it.
+When you change a filter, column or sort order, **Modified** appears. Choose **Reset** to restore the saved settings or **Exit view** to leave the view. In **Saved views**, choose **Update view** to rename it or save your changes, **Save as new** to keep a copy, or the bin icon to review and confirm deletion. If another session changed the view, reopen the latest version before updating it.
 
 ### Personal dashboard
 

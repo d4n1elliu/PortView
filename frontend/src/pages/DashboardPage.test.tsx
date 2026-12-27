@@ -462,13 +462,17 @@ describe('Dashboard valuations', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'View closed positions' }))
 
     expect(await screen.findByRole('link', { name: 'BHP' })).toBeTruthy()
-    expect(stat('Market value')).toBe('$0.00')
-    expect(stat('Realised P&L')).toBe('+$10.00')
+    const summary = within(screen.getByRole('region', { name: 'AUD holdings summary' }))
+    expect(summary.getByText('Market value').nextElementSibling?.textContent).toBe('$0.00')
+    expect(summary.getByText('Realised P&L').nextElementSibling?.textContent).toBe('+$10.00')
     const toggle = screen.getByRole('checkbox', { name: 'Show closed positions (1)' })
     expect(toggle).toHaveProperty('checked', true)
     fireEvent.click(toggle)
     expect(await screen.findByText(/No open positions\./)).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'BHP' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'View closed positions' }))
+    expect(await screen.findByRole('link', { name: 'BHP' })).toBeTruthy()
+    expect(toggle).toHaveProperty('checked', true)
   })
 
   it('leaves the valuation unknown when open positions are waiting for prices', async () => {
@@ -557,6 +561,7 @@ describe('Holdings price coverage', () => {
       [makeHolding({ ticker: 'TLS', price_date: '2026-11-06' })],
     )
     expect(await screen.findByText('Partial valuation')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Table' }))
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Stale')).toBeTruthy()
     expect(table.getByText('06 Nov 2026')).toBeTruthy()

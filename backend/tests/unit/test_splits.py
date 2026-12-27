@@ -62,6 +62,23 @@ def test_split_is_neutral_for_history_and_carried_prices(stored, through, legacy
     assert first.close == Decimal(stored)
 
 
+@pytest.mark.parametrize("stored,through", [("50", None), ("25", EX_DATE)])
+def test_day_change_uses_the_same_units_for_both_closes(stored, through):
+    stock = make_security("BHP")
+    first, last = closes(stock, {BEFORE: stored, EX_DATE: "26"})
+    first.adjusted_through = through
+    holding = build_holdings(
+        [buy(stock, "10", "45", on=BEFORE)],
+        False,
+        {"BHP": last},
+        previous_prices={"BHP": first},
+        as_of=EX_DATE,
+        splits=[split(stock)],
+    )[0]
+    assert holding.day_change == Decimal("0.04")
+    assert holding.previous_price_date == BEFORE
+
+
 def test_price_can_already_reflect_only_the_first_of_two_splits():
     stock = make_security("BHP")
     (close,) = closes(stock, {BEFORE: "25"})

@@ -97,6 +97,7 @@ def seed() -> None:
                 fees=2,
             )
         )
+        db.add(Price(security=bhp, price_date=date(2025, 1, 31), close=40))
         db.add(Price(security=bhp, price_date=date(2025, 2, 3), close=45))
         db.add(
             IncomePayment(

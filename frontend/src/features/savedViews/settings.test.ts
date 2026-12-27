@@ -39,6 +39,19 @@ describe('saved view settings', () => {
     expect(describeView(view)).toContain('Weight ascending')
   })
 
+  it('compares hidden columns by selection and describes a daily sort', () => {
+    const view = holdingsView({
+      page: 'holdings',
+      sort: 'day_change',
+      hidden_columns: ['average_cost', 'sector'],
+    })
+    expect(isModified(view, { ...view, hidden_columns: ['sector', 'average_cost'] })).toBe(false)
+    expect(isModified(view, { ...view, hidden_columns: ['sector', 'weight'] })).toBe(true)
+    expect(isModified(view, { ...view, hidden_columns: [] })).toBe(true)
+    expect(describeView(view)).toContain('Day change ascending · 2 hidden columns')
+    expect(holdingsView({ page: 'holdings' }).hidden_columns).toEqual([])
+  })
+
   it('restores trade filters and order for both a fresh page and a full CSV export', () => {
     const view: TradesView = {
       page: 'trades',

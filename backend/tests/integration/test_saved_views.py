@@ -16,6 +16,7 @@ HOLDINGS = {
     "as_of": "2025-03-31",
     "sort": "market_value",
     "direction": "descending",
+    "hidden_columns": ["sector", "average_cost"],
 }
 TRADES = {
     "page": "trades",
@@ -59,6 +60,19 @@ def test_create_reopen_and_delete(client, settings):
     assert client.delete(path, params={"revision": 1}).status_code == 204
     assert client.get(path).status_code == 404
     assert client.get(URL).json()["items"] == []
+
+
+def test_old_views_keep_all_columns_and_can_sort_by_daily_change(client, owner, save):
+    old = save(
+        SavedView(user_id=owner.id, name="Legacy", name_key="legacy", settings={"page": "holdings"})
+    )
+    path = URL + "/" + str(old.id)
+    view = client.get(path).json()
+    assert view["settings"]["hidden_columns"] == []
+    settings = {**view["settings"], "sort": "day_change", "hidden_columns": ["quantity"]}
+    update = {"name": view["name"], "revision": view["revision"], "settings": settings}
+    assert client.put(path, json=update).status_code == 200
+    assert client.get(path).json()["settings"] == settings
 
 
 def test_views_are_private_and_die_with_their_owner(client, db, owner, save, client_with_session):

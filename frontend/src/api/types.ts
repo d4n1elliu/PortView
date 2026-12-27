@@ -36,32 +36,7 @@ export interface SecurityPrice {
 }
 
 /** The position in one security. Decimals arrive as text, like Trade. */
-export interface Holding {
-  ticker: string
-  security_name: string
-  sector: string
-  asset_class: string
-  currency: string
-  quantity: string
-  /** Null when nothing is held. */
-  average_cost: string | null
-  cost_basis: string
-  realised_pnl: string
-  cash_income: string
-  /** Units sold that were never held. */
-  oversold_quantity: string
-  price_status: 'current' | 'stale' | 'missing' | null
-  // The fields below are null when the position is closed or has no stored price.
-  last_price: string | null
-  /** Date only, as "YYYY-MM-DD". */
-  price_date: string | null
-  market_value: string | null
-  unrealised_pnl: string | null
-  /** A fraction, such as "0.088552" for 8.86%. */
-  unrealised_return: string | null
-  /** Share of the market value of priced positions. */
-  weight: string | null
-}
+export type Holding = components['schemas']['HoldingRead']
 
 /** The value of the open positions at the end of one date. */
 export interface PortfolioHistoryPoint {

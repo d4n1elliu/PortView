@@ -128,6 +128,17 @@ def test_unpriced_holding_is_left_out_of_the_weights():
     assert holdings[1].weight is None
 
 
+def test_weights_do_not_add_different_currencies():
+    bhp, cba, msft = (make_security(ticker) for ticker in ("BHP", "CBA", "MSFT"))
+    msft.currency = "USD"
+    trades = [buy(security, "1", "10") for security in (bhp, cba, msft)]
+    prices = {"BHP": price(bhp, "20"), "CBA": price(cba, "80"), "MSFT": price(msft, "500")}
+
+    holdings = build_holdings(trades, False, prices)
+
+    assert [h.weight for h in holdings] == [Decimal("0.2"), Decimal("0.8"), 1]
+
+
 # --- Response shape ---
 
 

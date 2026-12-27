@@ -4,6 +4,7 @@ import logging
 import sys
 from time import perf_counter
 
+from app.error_reporting import error_reporting
 from app.observability import configure_logging, log_event
 
 
@@ -19,6 +20,11 @@ def _refresh():
 
 def main() -> int:
     configure_logging()
+    with error_reporting():
+        return _run()
+
+
+def _run() -> int:
     started = perf_counter()
     try:
         result = _refresh()

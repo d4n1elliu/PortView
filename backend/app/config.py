@@ -54,6 +54,7 @@ def _optional_list(name: str, default: list[str]) -> list[str]:
 DATABASE_URL = _use_psycopg_driver(_require("DATABASE_URL"))
 
 CORS_ORIGINS = _optional_list("CORS_ORIGINS", ["http://localhost:5173"])
+SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
 
 # Time zone that decides what "today" is for trade dates.
 MARKET_TIMEZONE = os.getenv("MARKET_TIMEZONE", "").strip() or "Australia/Sydney"

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app import config
 from app.config import AI_ENABLED, AI_TRACING, CORS_ORIGINS
 from app.database import get_db
+from app.error_reporting import error_reporting
 from app.modules.cash.router import router as cash_router
 from app.modules.income.router import router as income_router
 from app.modules.watchlist import price_alert_mail
@@ -39,29 +40,30 @@ configure_logging()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    if AI_ENABLED:
-        from app.ai.memory import create_checkpoint_tables
+    with error_reporting():
+        if AI_ENABLED:
+            from app.ai.memory import create_checkpoint_tables
 
+            try:
+                create_checkpoint_tables()
+            except Exception as error:  # noqa: BLE001 - AI startup must not block portfolio access.
+                log_event("conversation_setup_failed", level=logging.ERROR, error=error)
+            if AI_TRACING:
+                log_event("langsmith_tracing_enabled")
+        stop = asyncio.Event()
+        senders = [
+            asyncio.create_task(mail.run_sender(job, deliver, settings, stop))
+            for job, deliver, settings in (
+                ("price_alert", price_alert_mail.deliver_next, config.price_alert_mail()),
+                ("portfolio_report", report_schedule.deliver_next, config.portfolio_report_mail()),
+            )
+            if settings is not None
+        ]
         try:
-            create_checkpoint_tables()
-        except Exception as error:  # noqa: BLE001 - AI startup must not block portfolio access.
-            log_event("conversation_setup_failed", level=logging.ERROR, error=error)
-        if AI_TRACING:
-            log_event("langsmith_tracing_enabled")
-    stop = asyncio.Event()
-    senders = [
-        asyncio.create_task(mail.run_sender(job, deliver, settings, stop))
-        for job, deliver, settings in (
-            ("price_alert", price_alert_mail.deliver_next, config.price_alert_mail()),
-            ("portfolio_report", report_schedule.deliver_next, config.portfolio_report_mail()),
-        )
-        if settings is not None
-    ]
-    try:
-        yield
-    finally:
-        stop.set()
-        await asyncio.gather(*senders)
+            yield
+        finally:
+            stop.set()
+            await asyncio.gather(*senders)
 
 
 app = FastAPI(title="PortView API", lifespan=lifespan)

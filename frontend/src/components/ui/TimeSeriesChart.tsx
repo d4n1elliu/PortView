@@ -4,6 +4,8 @@ import { CHART_COLOURS, CHART_EDGE_PADDING, CHART_TEXT_STYLE } from '../../lib/c
 import type { ChartOption, MarkPointComponentOption } from '../../lib/echarts'
 import { formatDate, NO_VALUE } from '../../lib/format'
 import Chart from './Chart'
+import ChartFigures from './ChartFigures'
+import type { Column } from './DataTable'
 
 const LINE_WIDTH = 2
 const HOVER_DOT_SIZE = 8
@@ -35,6 +37,7 @@ interface TimeSeriesChartProps {
   lines: TimeSeriesLine[]
   markers?: TimeSeriesMarker[]
   label: string
+  hasDataTable?: boolean
   formatValue: (value: number) => string
   formatAxisValue: (value: number) => string
 }
@@ -45,7 +48,53 @@ function TimeSeriesChart(props: TimeSeriesChartProps) {
     () => timeSeriesOption(dates, lines, markers, formatValue, formatAxisValue),
     [dates, lines, markers, formatValue, formatAxisValue],
   )
-  return <Chart option={option} label={label} />
+  return (
+    <>
+      <Chart option={option} label={label} />
+      {!props.hasDataTable && (
+        <ChartFigures
+          key={label}
+          label={label}
+          count={dates.length}
+          newestFirst
+          columns={figureColumns(dates, lines, markers, formatValue)}
+        />
+      )}
+    </>
+  )
+}
+
+function figureColumns(
+  dates: string[],
+  lines: TimeSeriesLine[],
+  markers: TimeSeriesMarker[],
+  formatValue: (value: number) => string,
+): Column<number>[] {
+  const columns: Column<number>[] = [
+    { header: 'Date', className: 'whitespace-nowrap', render: (i) => formatDate(dates[i]) },
+  ]
+  for (const line of lines) {
+    columns.push({
+      header: line.name,
+      align: 'right',
+      render: (i) => {
+        const value = line.values[i]
+        return value == null || !Number.isFinite(value) ? 'Unavailable' : formatValue(value)
+      },
+    })
+  }
+  if (markers.length) {
+    columns.push({
+      header: 'Events',
+      className: 'min-w-48',
+      render: (i) =>
+        markers
+          .filter((marker) => marker.date === dates[i])
+          .map((marker) => marker.label)
+          .join(' · '),
+    })
+  }
+  return columns
 }
 
 function timeSeriesOption(

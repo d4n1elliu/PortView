@@ -118,7 +118,14 @@ function formatUnitCost(value: string, currency: string): string {
 }
 
 function HoldingsTable({ holdings }: { holdings: Holding[] }) {
-  return <DataTable columns={COLUMNS} rows={holdings} getRowKey={(holding) => holding.ticker} />
+  return (
+    <DataTable
+      label="Portfolio positions"
+      columns={COLUMNS}
+      rows={holdings}
+      getRowKey={(holding) => holding.ticker}
+    />
+  )
 }
 
 export default HoldingsTable

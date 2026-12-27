@@ -1,0 +1,47 @@
+import { useState } from 'react'
+
+import { formatRange } from '../../lib/format'
+import DataTable, { type Column } from './DataTable'
+import Pagination from './Pagination'
+
+const PAGE_SIZE = 10
+
+interface Props {
+  label: string
+  count: number
+  columns: Column<number>[]
+  newestFirst?: boolean
+}
+
+export default function ChartFigures({ label, count, columns, newestFirst }: Props) {
+  const [open, setOpen] = useState(false)
+  const [offset, setOffset] = useState(0)
+  if (!count) return null
+
+  const start = offset < count ? offset : 0
+  const rows = Array.from({ length: Math.min(PAGE_SIZE, count - start) }, (_, i) =>
+    newestFirst ? count - 1 - start - i : start + i,
+  )
+
+  return (
+    <details
+      className="mt-3 border-t border-slate-200 text-sm"
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary className="cursor-pointer py-3 font-medium">
+        View chart data<span className="sr-only"> for {label}</span>
+      </summary>
+      {open && (
+        <>
+          {count > PAGE_SIZE && (
+            <p role="status" className="pb-2 text-xs text-slate-600">
+              {formatRange(start, rows.length, count)}
+            </p>
+          )}
+          <DataTable label={label} rows={rows} columns={columns} getRowKey={(index) => index} />
+          <Pagination offset={start} total={count} pageSize={PAGE_SIZE} onChange={setOffset} />
+        </>
+      )}
+    </details>
+  )
+}

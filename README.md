@@ -484,6 +484,8 @@ Playwright starts the production web and API images with a separate PostgreSQL d
 
 The suite covers sign-in and recovery, permissions, trade imports and rollback, cash transfers, charts, failed page downloads and mobile navigation. To run one file, use `npm --prefix frontend run test:e2e -- ledger.spec.ts`. For a failed test, open its trace from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
 
+Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
+
 CI runs the same suite on pull requests and pushes to `main`. Download the `playwright-failures` artifact for traces and screenshots within seven days of a failure.
 
 ## Deployment

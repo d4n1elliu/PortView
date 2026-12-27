@@ -23,6 +23,7 @@ import ReturnContributions from './ReturnContributions'
 import type { Grouping } from './ReturnContributions'
 import TimeSeriesChart from './ui/TimeSeriesChart'
 import type { TimeSeriesLine } from './ui/TimeSeriesChart'
+import ViewSwitch from './ui/ViewSwitch'
 
 const views = ['Returns', 'Risk & drawdown', 'Contributions'] as const
 const labels = { price: 'Price return', total: 'Total return' }
@@ -56,29 +57,13 @@ function PortfolioPerformance({
       aside={
         <div className="flex flex-wrap items-center gap-3">
           {performance?.as_of && <span>As at {formatDate(performance.as_of)}</span>}
-          <div
-            role="group"
-            aria-label="Return type"
-            className="inline-flex rounded-lg bg-slate-100 p-1"
-          >
-            {(['price', 'total'] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={option === basis}
-                onClick={() => setBasis(option)}
-                className={
-                  'rounded-md px-3 py-1.5 font-medium ' +
-                  FOCUS_OUTLINE +
-                  (option === basis
-                    ? ' bg-white text-slate-900 shadow-sm'
-                    : ' hover:text-slate-900')
-                }
-              >
-                {labels[option]}
-              </button>
-            ))}
-          </div>
+          <ViewSwitch
+            label="Return type"
+            options={['price', 'total'] as const}
+            labels={labels}
+            value={basis}
+            onChange={setBasis}
+          />
         </div>
       }
     >
@@ -111,7 +96,7 @@ function PortfolioPerformance({
                     aria-pressed={active}
                     onClick={() => setView(name)}
                     className={
-                      'border-b-2 py-2 ' +
+                      'min-w-0 border-b-2 py-2 wrap-anywhere max-sm:min-h-11 ' +
                       FOCUS_OUTLINE +
                       (active
                         ? ' border-blue-600 text-blue-700'

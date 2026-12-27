@@ -11,6 +11,37 @@ vi.mock('../../lib/echarts', () => ({ initChart }))
 afterEach(() => {
   cleanup()
   initChart.mockReset()
+  vi.unstubAllGlobals()
+})
+
+it('respects changes to reduced motion without reinitialising the chart', async () => {
+  const motion = Object.assign(new EventTarget(), { matches: true })
+  const query = vi.fn(() => motion)
+  vi.stubGlobal('matchMedia', query)
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn()
+      disconnect = vi.fn()
+    },
+  )
+  const chart = { setOption: vi.fn(), dispose: vi.fn() }
+  initChart.mockReturnValue(chart)
+  const option = { animation: true, series: [] }
+  const { unmount } = render(<Chart label="Income" option={option} />)
+  await screen.findByRole('img')
+  expect(query).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
+  expect(chart.setOption).toHaveBeenLastCalledWith(
+    { ...option, animation: false },
+    { notMerge: true },
+  )
+  motion.matches = false
+  motion.dispatchEvent(new Event('change'))
+  expect(chart.setOption).toHaveBeenLastCalledWith(option, { notMerge: true })
+  expect(initChart).toHaveBeenCalledOnce()
+  unmount()
+  motion.dispatchEvent(new Event('change'))
+  expect(chart.setOption).toHaveBeenCalledTimes(2)
 })
 
 it('updates and disposes the lazy chart without recreating it when data changes', async () => {

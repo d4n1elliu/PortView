@@ -69,9 +69,11 @@ describe('Header navigation', () => {
       'Research',
     ])
     expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('Dashboard')
-    expect(screen.getByRole('link', { name: 'Account for Alex Morgan' }).getAttribute('href')).toBe(
-      ROUTES.account,
-    )
+    expect(
+      screen
+        .getByRole('link', { name: 'Account for Alex Morgan Portfolio Manager' })
+        .getAttribute('href'),
+    ).toBe(ROUTES.account)
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(signOut).toHaveBeenCalledTimes(1)
   })
@@ -117,7 +119,7 @@ describe('Header navigation', () => {
 
   it('closes on navigation, including a link to the current page', () => {
     renderPage()
-    for (const name of ['Dashboard', 'Research', 'Account for Alex Morgan']) {
+    for (const name of ['Dashboard', 'Research', 'Account for Alex Morgan Portfolio Manager']) {
       fireEvent.click(menuButton())
       fireEvent.click(screen.getByRole('link', { name }))
       expect(expanded()).toBe('false')

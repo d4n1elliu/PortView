@@ -3,6 +3,7 @@ import { FOCUS_OUTLINE } from '../../lib/styles'
 interface Props<T extends string> {
   label: string
   options: readonly T[]
+  labels?: Record<T, string>
   value: T
   onChange: (value: T) => void
 }
@@ -10,6 +11,7 @@ interface Props<T extends string> {
 export default function ViewSwitch<T extends string>({
   label,
   options,
+  labels,
   value,
   onChange,
 }: Props<T>) {
@@ -17,7 +19,7 @@ export default function ViewSwitch<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex rounded-lg bg-slate-100 p-1 text-sm font-medium"
+      className="inline-flex max-w-full rounded-lg bg-slate-100 p-1 text-sm font-medium"
     >
       {options.map((name) => (
         <button
@@ -26,14 +28,14 @@ export default function ViewSwitch<T extends string>({
           aria-pressed={value === name}
           onClick={() => onChange(name)}
           className={
-            'rounded-md px-3 py-1.5 ' +
+            'min-w-0 rounded-md px-2 py-1.5 wrap-anywhere max-sm:min-h-11 sm:px-3 ' +
             FOCUS_OUTLINE +
             (value === name
               ? ' bg-white text-slate-900 shadow-sm'
               : ' text-slate-600 hover:text-slate-900')
           }
         >
-          {name}
+          {labels?.[name] ?? name}
         </button>
       ))}
     </div>

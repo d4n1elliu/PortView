@@ -6,7 +6,7 @@ import TextField from './TextField'
 import type { TextFieldProps } from './TextField'
 
 const EYE_BUTTON =
-  `mr-1.5 rounded-md p-1.5 text-slate-400 hover:text-slate-700 ` +
+  `grid size-11 place-items-center rounded-md text-slate-600 hover:text-slate-900 sm:mr-1.5 sm:size-8 ` +
   `${COLOUR_TRANSITION} ${FOCUS_OUTLINE}`
 
 function PasswordField(props: Omit<TextFieldProps, 'type' | 'trailing' | 'autoFocus'>) {

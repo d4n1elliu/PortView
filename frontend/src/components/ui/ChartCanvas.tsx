@@ -33,7 +33,14 @@ export default function ChartCanvas({ option, label, height }: ChartProps) {
   }, [])
 
   useEffect(() => {
-    chartRef.current?.setOption(option, REPLACE_PREVIOUS_OPTION)
+    const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    function draw() {
+      const next = motion?.matches ? { ...option, animation: false } : option
+      chartRef.current?.setOption(next, REPLACE_PREVIOUS_OPTION)
+    }
+    draw()
+    motion?.addEventListener('change', draw)
+    return () => motion?.removeEventListener('change', draw)
   }, [option])
 
   return <div ref={containerRef} role="img" aria-label={label} style={{ height }} />

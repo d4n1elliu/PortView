@@ -34,7 +34,12 @@ afterEach(cleanup)
 
 describe('a table that sorts its own rows', () => {
   it('sorts by a column with a sortValue when its heading is clicked', () => {
-    render(<DataTable columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.ticker} />)
+    render(
+      <DataTable label="Positions" columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.ticker} />,
+    )
+    expect(screen.getByRole('table', { name: 'Positions' })).toBeTruthy()
+    expect(heading('Ticker').getAttribute('scope')).toBe('col')
+    expect(heading('Ticker').hasAttribute('aria-sort')).toBe(false)
     expect(shownTickers()).toEqual(['CBA', 'BHP', 'VAS'])
 
     fireEvent.click(screen.getByRole('button', { name: /Ticker/ }))
@@ -44,7 +49,9 @@ describe('a table that sorts its own rows', () => {
   })
 
   it('has no button for a column that only has a sortKey', () => {
-    render(<DataTable columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.ticker} />)
+    render(
+      <DataTable label="Positions" columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.ticker} />,
+    )
 
     expect(screen.queryByRole('button', { name: /Quantity/ })).toBeNull()
   })
@@ -55,6 +62,7 @@ describe('a table whose rows are sorted outside it', () => {
     const onSort = vi.fn()
     render(
       <DataTable
+        label="Positions"
         columns={COLUMNS}
         rows={ROWS}
         getRowKey={(row) => row.ticker}

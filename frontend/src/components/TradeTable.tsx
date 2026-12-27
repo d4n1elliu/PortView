@@ -88,6 +88,7 @@ function TradeTable({ trades, sort, onSort, actions }: TradeTableProps) {
     })
   return (
     <DataTable
+      label="Trade records"
       columns={columns}
       rows={trades}
       getRowKey={(trade) => trade.id}

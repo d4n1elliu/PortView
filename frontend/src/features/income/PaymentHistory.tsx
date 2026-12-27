@@ -69,7 +69,12 @@ export default function PaymentHistory({ page, onPageChange, onVoid }: Props) {
         aside={formatCount(page.total, 'payment', 'payments')}
         padded={false}
       >
-        <DataTable columns={columns} rows={page.items} getRowKey={(p) => p.id} />
+        <DataTable
+          label="Income payments"
+          columns={columns}
+          rows={page.items}
+          getRowKey={(p) => p.id}
+        />
         <Pagination
           total={page.total}
           offset={page.offset}

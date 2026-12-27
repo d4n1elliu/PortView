@@ -14,11 +14,10 @@ function AccountStatus({ user }: { user: User }) {
     <div className="flex items-center justify-between gap-3 max-xl:mt-2 max-xl:border-t max-xl:border-slate-200 max-xl:px-2 max-xl:pt-3">
       <Link
         to={ROUTES.account}
-        aria-label={`Account for ${user.name}`}
         className={`${NAME_LINK} flex min-w-0 items-center gap-2 text-sm leading-tight max-xl:min-h-11 xl:max-w-40 xl:text-right`}
       >
         <span className="wrap-anywhere">
-          {user.name}
+          <span className="sr-only">Account for</span> {user.name}{' '}
           <span className="block text-xs font-normal text-slate-500">{ROLE_LABELS[user.role]}</span>
         </span>
         <svg

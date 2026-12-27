@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ApiError, messageFrom } from '../api/client'
 import { TEXT_INPUT } from '../lib/styles'
@@ -28,9 +28,10 @@ function ReviewDialog({
   const [busy, setBusy] = useState(false)
   const [matchingTrade, setMatchingTrade] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
+    // Close before unmount so the browser can restore focus to the trigger.
     return () => dialog.close()
   }, [])
   return (
@@ -41,7 +42,7 @@ function ReviewDialog({
         e.preventDefault()
         if (!busy) onClose()
       }}
-      className="m-auto max-h-[90dvh] w-[min(46rem,94vw)] rounded-xl bg-white text-slate-900 shadow-xl backdrop:bg-slate-950/40"
+      className="m-auto max-h-[90dvh] w-[min(46rem,94vw)] overflow-y-auto overscroll-contain rounded-xl bg-white text-slate-900 shadow-xl backdrop:bg-slate-950/40 sm:scroll-pb-24"
     >
       <form
         onSubmit={async (e) => {
@@ -71,8 +72,8 @@ function ReviewDialog({
           }
         }}
       >
-        <div className="space-y-4 p-5 sm:p-6">
-          <h2 id="review-title" className="text-lg font-semibold">
+        <div className="space-y-4 p-4 sm:p-6">
+          <h2 id="review-title" className="text-lg font-semibold wrap-anywhere">
             {title}
           </h2>
           <fieldset
@@ -102,7 +103,7 @@ function ReviewDialog({
             )}
           </fieldset>
         </div>
-        <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white px-5 py-4">
+        <div className="bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:sticky sm:px-6 sm:py-4">
           <Button variant="secondary" onClick={onClose} disabled={busy}>
             {action ? 'Cancel' : 'Close'}
           </Button>

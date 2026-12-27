@@ -11,8 +11,10 @@ interface AuthLayoutProps {
 export default function AuthLayout({ title, children }: AuthLayoutProps) {
   return (
     <PageLayout>
-      <div className="mx-auto mt-12 max-w-md">
-        <Card title={title}>{children}</Card>
+      <div className="mx-auto mt-4 max-w-md sm:mt-12">
+        <Card title={title} heading="h1">
+          {children}
+        </Card>
       </div>
     </PageLayout>
   )

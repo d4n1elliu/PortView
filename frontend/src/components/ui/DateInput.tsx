@@ -10,7 +10,7 @@ interface DateInputProps {
 
 function DateInput({ label, value, min, max, onChange }: DateInputProps) {
   return (
-    <label className="flex w-full items-center gap-2 text-sm text-slate-600 sm:w-auto">
+    <label className="flex w-full min-w-0 flex-col gap-1 text-sm text-slate-700 sm:w-auto sm:flex-row sm:items-center sm:gap-2">
       {label}
       <input
         type="date"

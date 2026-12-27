@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { getAllocation, saveTargets } from '../api/allocation'
@@ -8,19 +8,19 @@ import Alert from '../components/ui/Alert'
 import ViewSwitch from '../components/ui/ViewSwitch'
 import Button from '../components/ui/Button'
 import LoadError from '../components/ui/LoadError'
-import PriceScenarios from '../components/PriceScenarios'
-import TargetEditor from '../components/TargetEditor'
 import { DEFAULT_CURRENCY } from '../config'
 import AllocationBreakdown from '../features/allocation/AllocationBreakdown'
 import AllocationSummary from '../features/allocation/AllocationSummary'
+import PriceScenarios from '../features/allocation/PriceScenarios'
 import RebalancePreview from '../features/allocation/RebalancePreview'
+import TargetEditor from '../features/allocation/TargetEditor'
 import { positionsFor } from '../features/allocation/weights'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useCurrencyParam } from '../hooks/useCurrencyParam'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
 import { formatDateTime } from '../lib/format'
-import type { Scenario } from '../lib/priceScenarios'
+import { scenarioBase, type Scenario } from '../lib/priceScenarios'
 import { can } from '../lib/roles'
 import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
@@ -43,7 +43,20 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
   const [view, setView] = useState<(typeof views)[number]>(views[0])
   const [scenario, setScenario] = useState<Scenario>({ market: '-10', overrides: [] })
   const [error, setError] = useState('')
-  const report = preview ?? saved
+  const source = preview ?? saved
+  const base = useMemo(() => scenarioBase(source), [source])
+  const report =
+    source.simulation && !base
+      ? {
+          ...source,
+          simulation: null,
+          warnings: source.warnings.length
+            ? source.warnings
+            : [
+                'The projected balance could not be verified. Refresh the allocation and check prices.',
+              ],
+        }
+      : source
   const { plan, simulation, warnings } = report
   const positions = positionsFor(report)
   const hasPlan = !!preview || plan.revision > 0
@@ -68,7 +81,7 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
         <h1 className="mr-auto text-2xl font-semibold">Allocation</h1>
         <select
           aria-label="Currency"
-          className={TEXT_INPUT + ' w-auto disabled:bg-slate-100'}
+          className={TEXT_INPUT + ' max-w-24 disabled:bg-slate-100'}
           value={plan.currency}
           onChange={(e) => changeCurrency(e.target.value)}
           disabled={!!preview}
@@ -115,7 +128,7 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
           <Button
             variant={preview && canSave ? 'secondary' : 'primary'}
             aria-haspopup="dialog"
-            className="inline-flex items-center justify-center gap-2"
+            className="inline-flex items-center justify-center gap-2 transition-none!"
             disabled={saving}
             onClick={() => setEditing(true)}
           >
@@ -203,7 +216,7 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
         active={view === 'Weights & trades'}
       />
       {view === 'Price scenarios' ? (
-        <PriceScenarios report={report} scenario={scenario} onChange={setScenario} />
+        <PriceScenarios report={report} base={base} scenario={scenario} onChange={setScenario} />
       ) : (
         simulation && (
           <RebalancePreview

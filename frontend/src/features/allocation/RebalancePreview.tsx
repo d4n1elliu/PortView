@@ -10,6 +10,8 @@ interface Props {
   currency: string
 }
 
+const tradeRow = 'grid-cols-2 items-center gap-3 px-4 sm:px-6 md:grid-cols-[1fr_1fr_1.2fr_1fr]'
+
 export default function RebalancePreview({ simulation, positions, currency }: Props) {
   const money = (amount: string) => formatCurrency(amount, currency)
   const { trades, cash_reserve, projected_cash, projected_cash_pct } = simulation
@@ -53,47 +55,58 @@ export default function RebalancePreview({ simulation, positions, currency }: Pr
         {!trades.length && <p>No trades fit these targets at current prices and available cash.</p>}
       </div>
       {trades.length > 0 && (
-        <ul
-          aria-label="Simulated trades"
-          className="divide-y divide-slate-100 border-t border-slate-200 tabular-nums"
-        >
-          {trades.map((trade) => (
-            <li
-              key={trade.ticker}
-              className="grid grid-cols-2 items-center gap-3 px-4 py-3 wrap-anywhere sm:px-6 md:grid-cols-[1fr_1fr_1.2fr_1fr]"
-            >
-              <div className="flex flex-wrap items-center gap-2 text-blue-800 [&_a]:font-semibold">
-                <span
-                  className={
-                    'inline-block w-12 rounded-md py-1 text-center text-xs font-semibold ' +
-                    (trade.side === 'BUY'
-                      ? 'bg-teal-50 text-teal-800'
-                      : 'bg-indigo-50 text-indigo-800')
-                  }
-                >
-                  {trade.side === 'BUY' ? 'Buy' : 'Sell'}
-                </span>
-                <TickerLink ticker={trade.ticker} />
-              </div>
-              <div className="text-slate-600 max-md:order-3">
-                <span className="sr-only">Units × price </span>
-                {formatQuantity(trade.units)} × {formatCurrency(trade.price, currency, 6)}
-              </div>
-              <div className="text-right max-md:order-4">
-                <p className="text-xs text-slate-600">Current → projected</p>
-                <p className="font-medium">
-                  {percent(current.get(trade.ticker) ?? null)}
-                  <span className="px-1 text-slate-500">→</span>
-                  {percent(trade.projected_pct)}
-                </p>
-              </div>
-              <div className="text-right font-semibold max-md:order-2">
-                <span className="sr-only">Trade value </span>
-                {money(trade.amount)}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div
+            aria-hidden="true"
+            className={
+              tradeRow +
+              ' hidden border-t border-slate-200 bg-slate-50 py-2.5 text-xs font-semibold text-slate-600 md:grid'
+            }
+          >
+            <span>Trade</span>
+            <span>Units × price</span>
+            <span className="text-right">Current → projected</span>
+            <span className="text-right">Trade value</span>
+          </div>
+          <ul
+            aria-label="Simulated trades"
+            className="divide-y divide-slate-100 border-t border-slate-200 tabular-nums"
+          >
+            {trades.map((trade) => (
+              <li key={trade.ticker} className={tradeRow + ' grid py-3 wrap-anywhere'}>
+                <div className="flex flex-wrap items-center gap-2 text-blue-800 [&_a]:font-semibold">
+                  <span
+                    className={
+                      'inline-block w-12 rounded-md py-1 text-center text-xs font-semibold ' +
+                      (trade.side === 'BUY'
+                        ? 'bg-teal-50 text-teal-800'
+                        : 'bg-indigo-50 text-indigo-800')
+                    }
+                  >
+                    {trade.side === 'BUY' ? 'Buy' : 'Sell'}
+                  </span>
+                  <TickerLink ticker={trade.ticker} />
+                </div>
+                <div className="text-slate-600 max-md:order-3">
+                  <span className="sr-only">Units × price </span>
+                  {formatQuantity(trade.units)} × {formatCurrency(trade.price, currency, 6)}
+                </div>
+                <div className="text-right max-md:order-4">
+                  <p className="text-xs text-slate-600 md:sr-only">Current → projected</p>
+                  <p className="font-medium">
+                    {percent(current.get(trade.ticker) ?? null)}
+                    <span className="px-1 text-slate-500">→</span>
+                    {percent(trade.projected_pct)}
+                  </p>
+                </div>
+                <div className="text-right font-semibold max-md:order-2">
+                  <span className="sr-only">Trade value </span>
+                  {money(trade.amount)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-600 sm:px-6">
         No trades will be placed. Sales fund the largest shortfalls first. Estimates use closing

@@ -436,6 +436,46 @@ it('rejects weights over 100% without a network request', async () => {
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 
+it('lets users remove draft additions and restore current weights without changing limits', async () => {
+  const fetch = setup()
+  await click('Preview targets')
+  change('Drift alert (pp)', '2.5')
+  change('Concentration limit (%)', '40')
+  change('BHP (%)', '50.25')
+  change('Add security', 'VAS')
+  change('VAS (%)', '49.75')
+  expect(screen.getByText('Cash target 0%')).toBeTruthy()
+  change('VAS (%)', '49.751')
+  expect(screen.getByRole('button', { name: 'Preview rebalance' })).toHaveProperty('disabled', true)
+  expect(screen.queryByText('Cash target 0%')).toBeNull()
+  await click('Remove VAS')
+  expect(document.activeElement).toBe(screen.getByLabelText('Add security'))
+  expect(screen.getByText('Cash target 49.75%')).toBeTruthy()
+  expect(screen.getByRole('option', { name: 'VAS' })).toBeTruthy()
+  await click('Use current weights')
+  expect(screen.getByLabelText('BHP (%)')).toHaveProperty('value', '80.00')
+  expect(screen.getByText('Cash target 20%')).toBeTruthy()
+  expect(screen.getByLabelText('Drift alert (pp)')).toHaveProperty('value', '2.5')
+  expect(screen.getByLabelText('Concentration limit (%)')).toHaveProperty('value', '40')
+  await click('Cancel')
+  expect(screen.queryByText('Unsaved preview')).toBeNull()
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('lets users drop an unheld target after preview without removing a current holding', async () => {
+  const fetch = setup()
+  fetch.mockResolvedValueOnce(Response.json(draft))
+  await previewTargets()
+  await click('Edit targets')
+  expect(screen.queryByRole('button', { name: 'Remove BHP' })).toBeNull()
+  await click('Remove VAS')
+  expect(screen.getByText('Cash target 40%')).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByLabelText('Add security'))
+  await click('Cancel')
+  expect(screen.getByText('Unsaved preview')).toBeTruthy()
+  expect(fetch).toHaveBeenCalledTimes(2)
+})
+
 it('shows price coverage warnings instead of trade estimates', async () => {
   setup(true, {
     ...draft,
@@ -549,8 +589,13 @@ it('pauses price scenarios for incomplete or stale allocations', async () => {
   expect(screen.queryByLabelText('Market change (%)')).toBeNull()
 })
 
-it('withholds the comparison if projected holdings and cash do not match the starting value', async () => {
+it('withholds all projections when holdings and cash do not match the starting value', async () => {
   setup(false, { ...draft, simulation: { ...draft.simulation!, projected_cash: '99.99' } })
+  expect(await screen.findByText(/projected balance could not be verified/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Projected' })).toBeNull()
+  expect(screen.queryByRole('columnheader', { name: 'Projected' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Rebalance preview' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Target' })).toBeTruthy()
   await click('Price scenarios')
   expect(screen.getByText(/complete allocation/)).toBeTruthy()
   expect(screen.queryByLabelText('Scenario results')).toBeNull()

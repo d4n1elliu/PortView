@@ -62,7 +62,7 @@ interface Filter {
   matches: (row: Position) => boolean
 }
 
-function positionFilters(rows: Position[]): Filter[] {
+function positionFilters(rows: Position[]) {
   const filters: Filter[] = [{ label: 'All', matches: () => true }]
   if (rows.some((row) => row.drift_pp !== null)) {
     filters.push(
@@ -77,7 +77,7 @@ function positionFilters(rows: Position[]): Filter[] {
   const needsPrice = (row: Position) =>
     row.price_status === 'stale' || row.price_status === 'missing'
   if (rows.some(needsPrice)) filters.push({ label: 'Price issues', matches: needsPrice })
-  return filters
+  return filters.map((filter) => ({ ...filter, count: rows.filter(filter.matches).length }))
 }
 
 const defaultSort: SortBy<string> = { key: 'weight', direction: 'descending' }
@@ -110,11 +110,11 @@ export default function AllocationBreakdown({ report, positions, active }: Props
     <section className="min-w-0 rounded-xl border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center gap-3 px-3 py-3 sm:px-6 sm:py-4">
         <div className="mr-auto flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold">Portfolio weights</h2>
+          <h2 className="text-base font-semibold sm:text-lg">Portfolio weights</h2>
           <span
             aria-live="polite"
             aria-atomic="true"
-            className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium tabular-nums text-slate-600"
+            className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium tabular-nums text-slate-600 max-[24rem]:sr-only"
           >
             {rows.length === positions.length
               ? rows.length
@@ -139,27 +139,47 @@ export default function AllocationBreakdown({ report, positions, active }: Props
       </div>
       {(filters.length > 1 || simulation) && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-3 text-sm sm:px-6 sm:pb-4">
-          <div role="group" aria-label="Filter positions" className="flex flex-wrap gap-1.5">
+          <select
+            aria-label="Position filter"
+            className={TEXT_INPUT + ' min-w-48! max-w-52 flex-1 sm:hidden'}
+            value={selected.label}
+            onChange={(event) => setFilter(event.target.value)}
+          >
+            {filters.map((item) => (
+              <option key={item.label} value={item.label}>
+                {item.label === 'All' ? 'All positions' : item.label} ({item.count})
+              </option>
+            ))}
+          </select>
+          <div
+            role="group"
+            aria-label="Filter positions"
+            className="hidden flex-wrap gap-1.5 sm:flex"
+          >
             {filters.map((item) => (
               <button
                 type="button"
                 key={item.label}
                 aria-pressed={selected === item}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 aria-pressed:border-blue-200 aria-pressed:bg-blue-50 aria-pressed:text-blue-800 max-sm:min-h-10"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 aria-pressed:border-blue-200 aria-pressed:bg-blue-50 aria-pressed:text-blue-800"
                 onClick={() => setFilter(selected === item ? 'All' : item.label)}
               >
-                {item.label}{' '}
-                <span className="font-semibold tabular-nums">
-                  {positions.filter(item.matches).length}
-                </span>
+                {item.label} <span className="font-semibold tabular-nums">{item.count}</span>
               </button>
             ))}
           </div>
           {simulation && (
-            <a href="#rebalance" className={TEXT_LINK + ' py-1 text-xs'}>
-              {simulation.trades.length
-                ? 'Review ' + formatCount(simulation.trades.length, 'trade', 'trades')
-                : 'View cash projection'}
+            <a href="#rebalance" className={TEXT_LINK + ' py-1 text-xs max-sm:py-3'}>
+              {simulation.trades.length ? (
+                <>
+                  <span className="max-[24rem]:sr-only">Review </span>
+                  {formatCount(simulation.trades.length, 'trade', 'trades')}
+                </>
+              ) : (
+                <>
+                  View cash<span className="max-[24rem]:sr-only"> projection</span>
+                </>
+              )}
             </a>
           )}
         </div>

@@ -27,6 +27,7 @@ afterEach(() => {
 
 const layout: dashboard.Layout = {
   can_manage: true,
+  welcome_dismissed: true,
   revision: 0,
   charts: defaultCharts,
   pin_limit: 4,
@@ -319,7 +320,7 @@ describe('Dashboard valuations', () => {
     expect(await screen.findByRole('img', { name: /Market value and cost basis/ })).toBeTruthy()
     expect(screen.queryByText('Sector allocation')).toBeNull()
     expect(screen.queryByText('Unrealised P&L by holding')).toBeNull()
-    expect(screen.queryByText('Record or import trades')).toBeNull()
+    expect(screen.queryByText('Review portfolio setup')).toBeNull()
   })
 
   it('shows net realised losses even if no prices were recorded before closing', async () => {
@@ -467,13 +468,15 @@ describe('Dashboard trade warnings', () => {
     expect(within(warning).getByRole('link', { name: 'BHP' }).getAttribute('href')).toBe(
       '/securities/BHP',
     )
-    expect(screen.queryByText('Record or import trades')).toBeNull()
+    expect(screen.queryByText('Review portfolio setup')).toBeNull()
   })
 
-  it('links to trade entry and shows no warning for a new portfolio', async () => {
+  it('keeps the guide accessible on an empty portfolio after dismissing the welcome', async () => {
     const fetch = renderDashboard([])
 
-    expect(await screen.findByRole('link', { name: 'Record or import trades' })).toBeTruthy()
+    const guide = await screen.findByRole('link', { name: 'Review portfolio setup' })
+    expect(guide.getAttribute('href')).toBe(ROUTES.gettingStarted)
+    expect(screen.queryByText('Welcome to PortView')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
     await checkSummaryRequests(fetch.mock.calls)
   })

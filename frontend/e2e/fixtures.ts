@@ -5,9 +5,10 @@ import { expect, test as base } from '@playwright/test'
 type SignIn = (account?: 'operations' | 'pm' | 'analyst', password?: string) => Promise<void>
 type Stack = { url: string; password: string; inbox: () => string; backendLogs: () => string }
 
-export const test = base.extend<{ signIn: SignIn }, { stack: Stack }>({
+export const test = base.extend<{ signIn: SignIn }, { stack: Stack; emptyPortfolio: boolean }>({
+  emptyPortfolio: [false, { scope: 'worker', option: true }],
   stack: [
-    async ({ browserName }, provide, worker) => {
+    async ({ browserName, emptyPortfolio }, provide, worker) => {
       const port = 4173 + worker.parallelIndex
       const project = `portview-e2e-${browserName}-${randomUUID()}`
       const password = randomUUID()
@@ -15,6 +16,7 @@ export const test = base.extend<{ signIn: SignIn }, { stack: Stack }>({
         ...process.env,
         COMPOSE_DISABLE_ENV_FILE: '1',
         E2E_PORT: String(port),
+        E2E_EMPTY_PORTFOLIO: emptyPortfolio ? '1' : '0',
         E2E_PASSWORD: password,
         E2E_JWT_SECRET: randomUUID(),
       }

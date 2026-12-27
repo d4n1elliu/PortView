@@ -5,9 +5,10 @@ from sqlalchemy import select
 
 from app.models import DashboardLayout, DashboardPin
 from app.services import users
-from factories import make_user
+from factories import USER_PASSWORD, make_user
 
 URL = "/dashboard/layout"
+DISMISS = "/dashboard/welcome/dismiss"
 DEFAULT = [
     "value_history",
     "performance",
@@ -47,6 +48,7 @@ def test_defaults_do_not_create_a_row_and_all_charts_can_be_hidden(client, db, o
     initial = response.json()
     assert initial == {
         "can_manage": True,
+        "welcome_dismissed": False,
         "revision": 0,
         "charts": DEFAULT,
         "pin_limit": 4,
@@ -62,6 +64,43 @@ def test_defaults_do_not_create_a_row_and_all_charts_can_be_hidden(client, db, o
     assert reset.json() == {**initial, "revision": 2}
     assert db.get(DashboardLayout, owner.id).charts is None
     assert put(client, CUSTOM).status_code == 409
+
+
+@pytest.mark.parametrize("account", ["personal", "demo", "locked"])
+def test_welcome_uses_the_correct_sign_in_scope(
+    db, save, client_with_session, monkeypatch, account
+):
+    user = make_user()
+    if account != "demo":
+        user.email = "welcome@example.org"
+    if account == "locked":
+        monkeypatch.setattr(users, "PASSWORD_LOCKED_EMAILS", [user.email])
+    save(user)
+
+    def login(email):
+        client = client_with_session(db)
+        response = client.post("/auth/login", json={"email": email, "password": USER_PASSWORD})
+        assert response.status_code == 200
+        return client
+
+    first = login(user.email)
+    second = login(user.email)
+    initial = first.get(URL).json()
+    assert initial["welcome_dismissed"] is False
+    for _ in range(2):
+        assert first.post(DISMISS).status_code == 204
+    db.expire_all()
+    assert first.get(URL).json() == {**initial, "welcome_dismissed": True}
+    assert db.get(DashboardLayout, user.id) is None
+    assert user.welcome_dismissed is (account == "personal")
+    assert second.get(URL).json()["welcome_dismissed"] is (account == "personal")
+    assert login(user.email).get(URL).json()["welcome_dismissed"] is (account == "personal")
+    if account == "personal":
+        assert put(first, CUSTOM).json()["welcome_dismissed"] is True
+        other = make_user(user_id=2)
+        other.email = "different@example.org"
+        save(other)
+        assert login(other.email).get(URL).json()["welcome_dismissed"] is False
 
 
 def test_dashboard_pins_follow_view_names_and_disappear_on_deletion(client, db):

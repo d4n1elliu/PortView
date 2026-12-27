@@ -448,6 +448,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboard/welcome/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dismiss_welcome_dashboard_welcome_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1491,6 +1507,7 @@ export interface components {
             pinned_ids: string[];
             revision: number;
             views: components["schemas"]["DashboardView"][];
+            welcome_dismissed: boolean;
         };
         DashboardLayoutUpdate: {
             charts: components["schemas"]["DashboardChart"][];
@@ -3412,6 +3429,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DashboardLayoutRead"];
                 };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_welcome_dashboard_welcome_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             422: {
                 headers: {

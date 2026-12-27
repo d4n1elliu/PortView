@@ -65,7 +65,10 @@ export default function CashScreen() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-2xl text-sm text-slate-600">
           Trades include fees on the trade date. Dividends and distributions count on the payment
-          date. Record deposits and withdrawals from your statement.
+          date.{' '}
+          {operations
+            ? 'Record deposits and withdrawals from your statement.'
+            : 'Check deposits and withdrawals against your statement.'}
         </p>
         {editable && (
           <Button disabled={!data} onClick={() => setAdding(true)}>
@@ -139,7 +142,9 @@ export default function CashScreen() {
               <p className="px-6 pb-6 text-sm text-slate-600">
                 {filtered
                   ? 'No entries match these filters.'
-                  : 'No cash activity yet. Start with your opening deposit, then record or import trades.'}
+                  : operations
+                    ? 'No cash activity yet. Start with your opening deposit, then record or import trades.'
+                    : 'No cash activity yet. Ask Operations to check the opening deposit.'}
               </p>
             ) : (
               <>

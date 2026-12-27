@@ -17,6 +17,8 @@ import LayoutEditor from '../features/dashboard/LayoutEditor'
 import PinnedViews from '../features/dashboard/PinnedViews'
 import { defaultCharts } from '../features/dashboard/layout'
 import PortfolioHealth from '../features/health/PortfolioHealth'
+import SetupLink from '../features/onboarding/SetupLink'
+import WelcomeBanner from '../features/onboarding/WelcomeBanner'
 import WatchlistHighlights from '../features/watchlist/WatchlistHighlights'
 import { getWatchlist, unreadPriceAlerts } from '../features/watchlist/api'
 import { useApiQuery } from '../hooks/useApiQuery'
@@ -98,6 +100,7 @@ function DashboardPage() {
           </Button>
         )}
       </div>
+      {layout?.welcome_dismissed === false && <WelcomeBanner personal={layout.can_manage} />}
       {layout && <PinnedViews layout={layout} />}
       {layout?.can_manage && editing && (
         <LayoutEditor layout={layout} onApply={setApplied} onClose={() => setEditing(false)} />
@@ -118,6 +121,7 @@ function DashboardPage() {
       {state.status === 'loaded' && (
         <Overview
           holdings={state.data}
+          showSetupLink={layout?.welcome_dismissed ?? preferences.state.status === 'error'}
           charts={layout?.charts ?? (preferences.state.status === 'error' ? defaultCharts : null)}
         />
       )}
@@ -125,7 +129,13 @@ function DashboardPage() {
   )
 }
 
-function Overview({ holdings, charts }: { holdings: Holding[]; charts: ChartId[] | null }) {
+interface OverviewProps {
+  holdings: Holding[]
+  charts: ChartId[] | null
+  showSetupLink: boolean
+}
+
+function Overview({ holdings, charts, showSetupLink }: OverviewProps) {
   const cash = useApiQuery(getCashBalances)
   const currency = commonCurrency(holdings)
   const coverage = priceCoverage(holdings)
@@ -144,13 +154,7 @@ function Overview({ holdings, charts }: { holdings: Holding[]; charts: ChartId[]
         <CashOverview holdings={holdings} balances={cash.state.data} />
       )}
       {holdings.length === 0 ? (
-        <p className={MUTED_TEXT}>
-          No trades yet.{' '}
-          <Link to={ROUTES.trades} className={TEXT_LINK}>
-            Record or import trades
-          </Link>{' '}
-          to get started.
-        </p>
+        <p className={MUTED_TEXT}>No trades yet. {showSetupLink && <SetupLink />}</p>
       ) : (
         <>
           {allPositionsClosed(holdings) && (

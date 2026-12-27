@@ -45,9 +45,14 @@ function AccountPage() {
       <Card
         title="Your details"
         aside={
-          <Link className={TEXT_LINK} to={ROUTES.notificationPreferences}>
-            Notification preferences
-          </Link>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link className={TEXT_LINK} to={ROUTES.gettingStarted}>
+              Getting started
+            </Link>
+            <Link className={TEXT_LINK} to={ROUTES.notificationPreferences}>
+              Notification preferences
+            </Link>
+          </div>
         }
       >
         <DetailsList

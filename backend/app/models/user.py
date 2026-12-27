@@ -27,6 +27,7 @@ class User(CreatedAtMixin, Base):
     role: Mapped[str] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     price_alert_emails: Mapped[bool] = mapped_column(server_default=false())
+    welcome_dismissed: Mapped[bool] = mapped_column(server_default=false())
 
     def __repr__(self) -> str:
         return f"<User {self.email}>"

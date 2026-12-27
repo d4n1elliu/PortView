@@ -20,6 +20,7 @@ const AssistantPage = lazy(() => import('./pages/AssistantPage'))
 const CashPage = lazy(() => import('./pages/CashPage'))
 const CataloguePage = lazy(() => import('./pages/CataloguePage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const GettingStartedPage = lazy(() => import('./pages/GettingStartedPage'))
 const HealthAlertsPage = lazy(() => import('./pages/HealthAlertsPage'))
 const HoldingsPage = lazy(() => import('./pages/HoldingsPage'))
 const IncomePage = lazy(() => import('./pages/IncomePage'))
@@ -45,6 +46,7 @@ function AppRouter() {
             <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
             <Route element={<RequireAuth />}>
               <Route path={ROUTES.dashboard} element={<DashboardPage />} />
+              <Route path={ROUTES.gettingStarted} element={<GettingStartedPage />} />
               <Route path={ROUTES.statement} element={<StatementPage />} />
               <Route path={ROUTES.reports} element={<ReportsPage />} />
               <Route path={ROUTES.holdings} element={<HoldingsPage />} />

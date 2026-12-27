@@ -1441,6 +1441,10 @@
             },
             "title": "Views",
             "type": "array"
+          },
+          "welcome_dismissed": {
+            "title": "Welcome Dismissed",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1448,6 +1452,7 @@
           "charts",
           "pinned_ids",
           "can_manage",
+          "welcome_dismissed",
           "pin_limit",
           "views"
         ],
@@ -9017,6 +9022,48 @@
           }
         },
         "summary": "Save Layout",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/dashboard/welcome/dismiss": {
+      "post": {
+        "operationId": "dismiss_welcome_dashboard_welcome_dismiss_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dismiss Welcome",
         "tags": [
           "dashboard"
         ]

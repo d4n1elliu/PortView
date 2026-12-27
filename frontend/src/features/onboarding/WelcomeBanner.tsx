@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+
+import { APP_NAME } from '../../config'
+import { useAuth } from '../../lib/auth'
+import { can } from '../../lib/roles'
+import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ROUTES } from '../../routes'
+import DismissWelcome from './DismissWelcome'
+
+function focusNotice(node: HTMLParagraphElement | null) {
+  node?.focus()
+}
+
+function WelcomeBanner({ personal }: { personal: boolean }) {
+  const { state } = useAuth()
+  const [dismissed, setDismissed] = useState(false)
+  const operations = state.status === 'signedIn' && can(state.user, 'import_trades')
+
+  if (dismissed) {
+    return (
+      <p role="status" className={MUTED_TEXT} tabIndex={-1} ref={focusNotice}>
+        Reopen{' '}
+        <Link className={TEXT_LINK} to={ROUTES.gettingStarted}>
+          Getting started
+        </Link>{' '}
+        from Account or search at any time.
+      </p>
+    )
+  }
+
+  return (
+    <section
+      aria-labelledby="welcome-heading"
+      className="flex flex-wrap items-center gap-4 rounded-lg border border-blue-200 bg-linear-to-r from-blue-50 to-white p-4 sm:gap-6 sm:px-6 sm:py-5"
+    >
+      <div className="flex min-w-0 flex-1 basis-80 items-start gap-4">
+        <img src="/favicon.svg" alt="" className="mt-1 hidden size-10 sm:block" />
+        <div>
+          <h2 className="text-lg font-semibold" id="welcome-heading">
+            Welcome to {APP_NAME}
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-slate-700">
+            {operations
+              ? 'Check opening deposits, add trades and verify market prices in three steps.'
+              : 'See how deposits, trades and market prices shape your portfolio in three steps.'}
+          </p>
+        </div>
+      </div>
+      <div className="grid w-full gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+        <Link
+          to={ROUTES.gettingStarted}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 sm:min-h-10"
+        >
+          Open setup guide <span aria-hidden="true">→</span>
+        </Link>
+        <DismissWelcome
+          label={personal ? 'Dismiss' : 'Dismiss for this session'}
+          onDismiss={() => setDismissed(true)}
+        />
+      </div>
+    </section>
+  )
+}
+
+export default WelcomeBanner

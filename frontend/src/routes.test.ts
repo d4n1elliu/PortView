@@ -37,6 +37,10 @@ describe('returnPage', () => {
   })
 
   it('accepts a page of this app', () => {
+    expect(returnPage({ from: ROUTES.gettingStarted, search: '?next=//example.com' })).toEqual({
+      path: '/getting-started',
+      label: 'Getting started',
+    })
     expect(returnPage({ from: ROUTES.account })?.label).toBe('Account')
     expect(returnPage({ from: ROUTES.catalogue })?.label).toBe('Security catalogue')
     expect(returnPage({ from: ROUTES.statement })?.label).toBe('Portfolio statement')

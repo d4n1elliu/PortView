@@ -114,8 +114,9 @@ def client_with_session(monkeypatch):
 
     from app.database import get_db
     from app.main import app
+    from app.models import UserSession
     from app.routes.auth_checks import get_login_limiter
-    from app.routes.dependencies import get_current_user
+    from app.routes.dependencies import get_current_session
     from app.services.login_limiter import LoginLimiter
 
     monkeypatch.setattr(app, "dependency_overrides", app.dependency_overrides.copy())
@@ -125,7 +126,8 @@ def client_with_session(monkeypatch):
         app.dependency_overrides[get_db] = lambda: session
         app.dependency_overrides[get_login_limiter] = lambda: limiter
         if signed_in_as is not None:
-            app.dependency_overrides[get_current_user] = lambda: signed_in_as
+            current = UserSession(user=signed_in_as, welcome_dismissed=False)
+            app.dependency_overrides[get_current_session] = lambda: current
         return TestClient(app)
 
     return make_client

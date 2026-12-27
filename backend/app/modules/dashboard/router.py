@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import User
+from app.models import User, UserSession
 from app.modules.dashboard import service
 from app.modules.dashboard.schemas import DashboardLayoutRead, DashboardLayoutUpdate
-from app.routes.dependencies import get_current_user
+from app.routes.dependencies import get_current_session, get_current_user
 from app.services.users import is_personal_account
 
 
@@ -17,8 +17,15 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"], dependencies=[Depend
 
 
 @router.get("/layout", response_model=DashboardLayoutRead)
-def get_layout(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return service.read_layout(db, user)
+def get_layout(session: UserSession = Depends(get_current_session), db: Session = Depends(get_db)):
+    return service.read_layout(db, session)
+
+
+@router.post("/welcome/dismiss", status_code=status.HTTP_204_NO_CONTENT)
+def dismiss_welcome(
+    session: UserSession = Depends(get_current_session), db: Session = Depends(get_db)
+) -> None:
+    service.dismiss_welcome(db, session)
 
 
 @router.put("/layout", response_model=DashboardLayoutRead)

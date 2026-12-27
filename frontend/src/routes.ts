@@ -8,6 +8,7 @@ export const ROUTES = {
   cash: '/cash',
   dashboard: '/dashboard',
   forgotPassword: '/forgot-password',
+  gettingStarted: '/getting-started',
   healthAlerts: '/portfolio/alerts',
   holdings: '/holdings',
   income: '/income',
@@ -119,6 +120,8 @@ export function returnPage(state: unknown): Page | undefined {
           : ROUTES.account
     return { path, label: 'Account' }
   }
+  if (from === ROUTES.gettingStarted)
+    return { path: ROUTES.gettingStarted, label: 'Getting started' }
   if (from === ROUTES.notifications) return { path: ROUTES.notifications, label: 'Notifications' }
   if (from === ROUTES.notificationPreferences)
     return { path: ROUTES.notificationPreferences, label: 'Notification preferences' }

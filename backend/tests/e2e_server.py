@@ -23,6 +23,7 @@ from app.models import (
 )
 from app.modules.health_alerts.service import record_health_alerts
 from app.services import mail
+from app.services.market_time import market_today
 from scripts.seed import SECURITIES, seed_securities
 from scripts.seed_users import build_demo_users, seed_users
 
@@ -41,6 +42,10 @@ def seed() -> None:
         seed_securities(db, SECURITIES)
         seed_users(db, build_demo_users(os.environ))
         bhp = db.scalar(select(Security).where(Security.ticker == "BHP"))
+        if os.environ.get("E2E_EMPTY_PORTFOLIO") == "1":
+            db.add(Price(security=bhp, price_date=market_today(), close=45))
+            db.commit()
+            return
         owner = db.scalar(select(User).where(User.email == "operations@example.com"))
         for email, name in (
             ("passkeys@example.org", "Passkey tester"),
@@ -52,6 +57,7 @@ def seed() -> None:
             ("trades.views@example.org", "Trade views tester"),
             ("dashboard@example.org", "Dashboard tester"),
             ("pins@example.org", "Pinned views tester"),
+            ("onboarding@example.org", "Onboarding tester"),
         ):
             db.add(User(email=email, name=name, role="analyst", password_hash=owner.password_hash))
         db.add(

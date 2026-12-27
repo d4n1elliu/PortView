@@ -64,8 +64,7 @@ function PageLayout({ title, children }: PageLayoutProps) {
             </p>
           </div>
           {signedIn && (
-            <div key={key} className="flex shrink-0 items-center gap-1 sm:gap-2 print:hidden">
-              <NavBar user={state.user} />
+            <NavBar key={key} user={state.user}>
               <LazyContent
                 loading={<span className="size-11 sm:w-48 xl:w-20" />}
                 error={
@@ -81,7 +80,7 @@ function PageLayout({ title, children }: PageLayoutProps) {
                 <GlobalSearch user={state.user} />
               </LazyContent>
               <NotificationBell />
-            </div>
+            </NavBar>
           )}
         </div>
       </header>

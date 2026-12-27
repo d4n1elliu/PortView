@@ -1,5 +1,47 @@
 import { expect, test } from './fixtures.ts'
 
+test('header controls follow the same visual and keyboard order on desktop and mobile', async ({
+  page,
+  signIn,
+}) => {
+  await page.goto('/cash')
+  await signIn()
+  await expect(page.getByText('Initial funding')).toBeVisible()
+  const header = page.getByRole('banner')
+  const nav = header.getByRole('navigation', { name: 'Main' })
+  const search = header.getByRole('button', { name: /^Search PortView/ })
+  const bell = header.getByRole('button', { name: /^Notifications/ })
+  const account = header.getByRole('link', { name: /^Account for/ })
+  const signOut = header.getByRole('button', { name: 'Sign out' })
+  const menu = header.getByRole('button', { name: 'Menu' })
+  await expect(search).toBeVisible()
+
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    const controls =
+      width === 1280
+        ? [nav.getByRole('link').last(), search, bell, account, signOut]
+        : [search, bell, menu]
+    await controls[0].focus()
+    let right = 0
+    for (const [index, control] of controls.entries()) {
+      if (index > 0) await page.keyboard.press('Tab')
+      await expect(control).toBeFocused()
+      await expect(control).toBeInViewport({ ratio: 1 })
+      const box = await control.boundingBox()
+      expect(box!.x).toBeGreaterThanOrEqual(right)
+      right = box!.x + box!.width
+    }
+  }
+
+  await expect(signOut).toBeHidden()
+  await page.keyboard.press('Enter')
+  await expect(account).toBeVisible()
+  await account.focus()
+  await page.keyboard.press('Tab')
+  await expect(signOut).toBeFocused()
+})
+
 test('keyboard users can skip navigation and return from a cash dialog', async ({
   page,
   signIn,

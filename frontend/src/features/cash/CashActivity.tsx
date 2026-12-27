@@ -1,7 +1,7 @@
-import type { CashEntry } from '../api/cash'
-import { formatCurrency, formatDate, formatProfit } from '../lib/format'
-import { TEXT_LINK } from '../lib/styles'
-import TickerLink from './TickerLink'
+import TickerLink from '../../components/TickerLink'
+import { formatCurrency, formatDate, formatProfit } from '../../lib/format'
+import { TEXT_LINK } from '../../lib/styles'
+import type { CashEntry } from './api'
 
 interface Props {
   entries: CashEntry[]

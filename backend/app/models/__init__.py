@@ -5,6 +5,7 @@ from app.models.ai_usage import AiUsage
 from app.models.allocation import AllocationPlan
 from app.models.cash import CashTransfer, TransferKind
 from app.models.conversation import Conversation
+from app.models.health_alert import HealthAlertPreference, PortfolioAlert
 from app.models.import_batch import ImportBatch
 from app.models.income import IncomeKind, IncomePayment
 from app.models.ledger_event import LedgerEvent
@@ -29,12 +30,14 @@ __all__ = [
     "CashTransfer",
     "Conversation",
     "DeliveryStatus",
+    "HealthAlertPreference",
     "ImportBatch",
     "IncomeKind",
     "IncomePayment",
     "LedgerEvent",
     "Passkey",
     "PasskeyChallenge",
+    "PortfolioAlert",
     "Price",
     "PriceAlert",
     "PriceAlertEmail",

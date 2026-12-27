@@ -8,7 +8,22 @@ from uuid import uuid4
 
 _request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
 logger = logging.getLogger("app.events")
-EVENT_FIELDS = {"method", "route", "status", "duration_ms"}
+EVENT_FIELDS = {
+    "method",
+    "route",
+    "status",
+    "duration_ms",
+    "job",
+    "outcome",
+    "attempts",
+    "ticker",
+    "attempted",
+    "saved",
+    "failed",
+    "stale",
+    "missing",
+    "alerts_failed",
+}
 
 
 @contextmanager

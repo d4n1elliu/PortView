@@ -1,4 +1,5 @@
 import logging
+import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -11,11 +12,10 @@ from app.config import BENCHMARK_TICKER, PRICE_LOOKBACK_DAYS, PRICE_REFRESH_OVER
 from app.domain.pricing import DailyClose, price_status
 from app.models import BenchmarkPrice, Price, Security
 from app.modules.watchlist.alerts import record_price_alerts
+from app.observability import log_event
 from app.services.price_provider import PriceProvider, ProviderError
 from app.services.prices import latest_price_dates, save_closes
 from app.services.securities import list_securities
-
-logger = logging.getLogger(__name__)
 
 SaveCloses = Callable[[Security, list[DailyClose]], int]
 
@@ -61,9 +61,7 @@ def refresh_prices(db: Session, provider: PriceProvider, today: date) -> Refresh
     except (SQLAlchemyError, ArithmeticError, ValueError) as error:
         db.rollback()
         result.alerts_failed = True
-        logger.error(
-            "Price alert processing failed (%s). Saved closes are intact.", type(error).__name__
-        )
+        log_event("price_alerts_failed", level=logging.ERROR, error=error, job="price_refresh")
     return result
 
 
@@ -75,7 +73,7 @@ def _replace_benchmark(db: Session, security_id: int, closes: list[DailyClose]) 
         if c.adjusted_close is not None
     ]
     if not rows:
-        logger.warning("No adjusted closes returned for %s", BENCHMARK_TICKER)
+        log_event("benchmark_adjustments_missing", level=logging.WARNING, job="price_refresh")
         return
     db.execute(delete(BenchmarkPrice).where(BenchmarkPrice.security_id == security_id))
     db.execute(insert(BenchmarkPrice), rows)
@@ -106,16 +104,29 @@ def refresh_securities(
                     raise ProviderError(f"Received a future close for {newest}")
                 result.saved += save(security, closes)
                 latest = max(latest, newest) if latest else newest
-        except Exception:
-            logger.exception("Could not refresh prices for %s", security.ticker)
+        except Exception as error:  # noqa: BLE001 - One failure must not stop other securities.
+            _price_issue(security.ticker, "failed", error)
             result.failed.append(security.ticker)
             continue
         status = price_status(latest, today)
+        if status in {"missing", "stale"}:
+            _price_issue(security.ticker, status)
         if status == "missing":
             result.missing.append(security.ticker)
         elif status == "stale":
             result.stale.append(security.ticker)
     return result
+
+
+def _price_issue(ticker: str, outcome: str, error: Exception | None = None) -> None:
+    log_event(
+        "price_issue",
+        level=logging.WARNING,
+        error=error,
+        job="price_refresh",
+        ticker=ticker if re.fullmatch(r"[A-Z0-9]{1,12}(?:\.AX)?", ticker) else "unknown",
+        outcome=outcome,
+    )
 
 
 def refresh_window(

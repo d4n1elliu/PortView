@@ -8,12 +8,12 @@ from typing import TYPE_CHECKING
 
 from langgraph.constants import TAG_NOSTREAM
 
+from app.observability import log_event
+
 if TYPE_CHECKING:
     from langchain_core.language_models import BaseChatModel
 
     from app.ai.assistant import TokenCount
-
-logger = logging.getLogger(__name__)
 
 MAX_EARLIER_QUESTIONS = 4
 MAX_QUERY_LENGTH = 300
@@ -47,8 +47,8 @@ def follow_up_rewriter(
                 ],
                 {"tags": [TAG_NOSTREAM]},
             )
-        except Exception:
-            logger.exception("Could not rewrite a follow-up search, so it was searched as asked")
+        except Exception as error:  # noqa: BLE001 - Fall back to the original query.
+            log_event("query_rewrite_failed", level=logging.WARNING, error=error)
             return query
         tokens_used.add(reply)
         rewritten = " ".join(reply.text.split())

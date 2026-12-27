@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 from app.config import MailSettings
 from app.database import SessionLocal
 from app.models import User
+from app.observability import log_event
 from app.services import mail, users
 
-logger = logging.getLogger(__name__)
 LINK_MINUTES = 30
 LIFETIME = timedelta(minutes=LINK_MINUTES)
 RESEND_DELAY = timedelta(minutes=2)
@@ -42,7 +42,7 @@ def send_link(settings: MailSettings, email: str) -> None:
         with SessionLocal() as db:
             link = issue_link(db, email, datetime.now(UTC))
     except SQLAlchemyError as error:
-        logger.error("Could not prepare password reset (%s)", type(error).__name__)
+        log_event("password_reset_failed", level=logging.ERROR, error=error)
         return
     if link is None:
         return

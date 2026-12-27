@@ -21,9 +21,8 @@ from app.ai.retrieval import Reranker, no_reranker
 from app.ai.tools import portfolio_tools, research_tools
 from app.ai.usage import record_usage
 from app.models import Conversation, User
+from app.observability import log_event
 from app.services.market_time import market_today
-
-logger = logging.getLogger(__name__)
 
 COULD_NOT_ANSWER = "The assistant could not answer. Try again."
 MAX_STEPS = 16
@@ -79,8 +78,8 @@ def answer_events(
     try:
         yield from stream_answer(assistant, db, conversation.id, question, tokens_used)
         yield {"type": "done"}
-    except Exception:
-        logger.exception("The assistant failed while answering")
+    except Exception as error:  # noqa: BLE001 - End the stream with a safe error event.
+        log_event("assistant_failed", level=logging.ERROR, error=error)
         yield {"type": "error", "message": COULD_NOT_ANSWER}
     finally:
         now = datetime.now(UTC)

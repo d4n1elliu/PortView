@@ -50,10 +50,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             log_event("langsmith_tracing_enabled")
     stop = asyncio.Event()
     senders = [
-        asyncio.create_task(mail.run_sender(deliver, settings, stop))
-        for deliver, settings in (
-            (price_alert_mail.deliver_next, config.price_alert_mail()),
-            (report_schedule.deliver_next, config.portfolio_report_mail()),
+        asyncio.create_task(mail.run_sender(job, deliver, settings, stop))
+        for job, deliver, settings in (
+            ("price_alert", price_alert_mail.deliver_next, config.price_alert_mail()),
+            ("portfolio_report", report_schedule.deliver_next, config.portfolio_report_mail()),
         )
         if settings is not None
     ]

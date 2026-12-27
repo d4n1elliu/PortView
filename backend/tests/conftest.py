@@ -1,3 +1,5 @@
+import json
+import logging
 import os
 from pathlib import Path
 
@@ -54,6 +56,23 @@ OPTIONAL_SETTINGS = (
     "SMTP_FROM",
 )
 os.environ.update(dict.fromkeys(OPTIONAL_SETTINGS, ""))
+
+
+@pytest.fixture
+def app_events(caplog):
+    from app.observability import EventFormatter, logger
+
+    caplog.set_level(logging.INFO, logger=logger.name)
+    formatter = EventFormatter()
+
+    def read(event=None):
+        return [
+            json.loads(formatter.format(record))
+            for record in caplog.records
+            if record.name == logger.name and (event is None or record.msg == event)
+        ]
+
+    return read
 
 
 @pytest.fixture

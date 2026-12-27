@@ -1,4 +1,3 @@
-import logging
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from html import escape
@@ -12,8 +11,6 @@ from app.modules.watchlist import repository
 from app.services import mail, users
 from app.services.market_time import market_today
 from app.services.splits import active_splits, price_in_units
-
-logger = logging.getLogger(__name__)
 
 
 def _price(value: Decimal, currency: str) -> str:
@@ -53,6 +50,7 @@ def _send(settings: MailSettings, recipient: str, alert: PriceAlert, ticker: str
         text,
         html=html,
         idempotency_key=f"portview/price-alert/{alert.id}",
+        job="price_alert",
     )
 
 
@@ -103,6 +101,8 @@ def deliver_next(db: Session, settings: MailSettings, now: datetime) -> float:
             delivery.next_attempt_at = now + mail.RETRY_DELAYS[delivery.attempts - 1]
         else:
             delivery.status = "failed"
-            logger.error("Price alert email retry limit reached")
+    outcome = "retrying" if delivery.status == "pending" else delivery.status
+    attempts = delivery.attempts
     db.commit()
+    mail.log_delivery("price_alert", outcome, attempts)
     return 1

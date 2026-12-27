@@ -535,7 +535,7 @@ The backend checks the queue every five minutes on weekdays from 08:00 to 10:00 
 
 The latest link works once for 30 minutes. Wait at least two minutes before requesting another. Changing the password also cancels outstanding links. A successful reset ends all sessions for that user and triggers a confirmation email.
 
-PortView limits requests per address and IP in each backend process. It sends email in the background, so an accepted request does not guarantee delivery. If a message fails, check the backend logs for `Email delivery failed` and your provider's delivery records.
+PortView limits requests per address and IP in each backend process. It sends email in the background, so an accepted request does not guarantee delivery. If a message fails, check the backend logs for `email_delivery_failed` and your provider's delivery records.
 
 ## Known limitations
 

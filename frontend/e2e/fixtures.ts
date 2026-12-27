@@ -34,7 +34,7 @@ export const test = base.extend<{ signIn: SignIn }, { stack: Stack }>({
       try {
         compose('up', '--build', '--wait', '--wait-timeout', '120')
         await provide({
-          url: 'http://127.0.0.1:' + port,
+          url: 'http://localhost:' + port,
           password,
           inbox: () => compose('exec', '-T', 'backend', 'cat', '/tmp/reset-email'),
           backendLogs: () =>

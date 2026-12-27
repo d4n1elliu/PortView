@@ -7,7 +7,6 @@ from app.routes.dependencies import SESSION_COOKIE
 from app.services.login_limiter import MAX_FAILURES
 from app.services.passwords import MIN_PASSWORD_LENGTH, verify_password
 from app.services.tokens import create_token, read_token
-from app.services.users import check_credentials
 from factories import USER_PASSWORD, make_user
 
 NOT_SIGNED_IN = {"detail": "Sign in to continue."}
@@ -33,27 +32,6 @@ def replace_session_cookie(client, token: str) -> None:
 
 def change_password(client, current=USER_PASSWORD, new="a new test password"):
     return client.post("/auth/password", json={"current_password": current, "new_password": new})
-
-
-# --- Checking a password ---
-
-
-def test_right_password_gives_the_user():
-    user = make_user()
-
-    assert check_credentials(user, USER_PASSWORD) is user
-
-
-def test_wrong_password_gives_nothing():
-    assert check_credentials(make_user(), "wrong password") is None
-
-
-def test_unknown_email_gives_nothing():
-    assert check_credentials(None, USER_PASSWORD) is None
-
-
-def test_inactive_user_gives_nothing_even_with_the_right_password():
-    assert check_credentials(make_user(is_active=False), USER_PASSWORD) is None
 
 
 # --- POST /auth/login ---

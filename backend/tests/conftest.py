@@ -58,6 +58,20 @@ OPTIONAL_SETTINGS = (
 os.environ.update(dict.fromkeys(OPTIONAL_SETTINGS, ""))
 
 
+@pytest.fixture
+def configured_mail(monkeypatch):
+    from app import config
+
+    for key, value in {
+        "SMTP_HOST": "smtp.example.com",
+        "SMTP_USERNAME": "mailer",
+        "SMTP_PASSWORD": "test-only",
+        "SMTP_FROM": "noreply@example.com",
+    }.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(config, "CORS_ORIGINS", ["https://app.example.com"])
+
+
 class FakeSession:
     def __init__(self, trades=(), prices=(), users=()):
         self.trades = trades

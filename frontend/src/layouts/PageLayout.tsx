@@ -100,6 +100,15 @@ function PageLayout({ title, children }: PageLayoutProps) {
             <span aria-hidden="true">←</span> Back to setup guide
           </Link>
         )}
+        {signedIn && origin?.fromQuality && (
+          <Link
+            to={ROUTES.dataQuality}
+            state={origin.fromQuality}
+            className={TEXT_LINK + ' inline-flex items-center gap-2 text-sm'}
+          >
+            <span aria-hidden="true">←</span> Back to data quality
+          </Link>
+        )}
         {title && <h1 className="text-2xl font-semibold wrap-anywhere">{title}</h1>}
         {children}
       </main>

@@ -822,6 +822,52 @@
         "title": "CashPage",
         "type": "object"
       },
+      "CashShortfall": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "current_balance": {
+            "title": "Current Balance",
+            "type": "string"
+          },
+          "first_balance": {
+            "title": "First Balance",
+            "type": "string"
+          },
+          "first_shortfall_on": {
+            "format": "date",
+            "title": "First Shortfall On",
+            "type": "string"
+          },
+          "kind": {
+            "const": "cash_shortfall",
+            "title": "Kind",
+            "type": "string"
+          },
+          "lowest_balance": {
+            "title": "Lowest Balance",
+            "type": "string"
+          },
+          "lowest_on": {
+            "format": "date",
+            "title": "Lowest On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "currency",
+          "first_shortfall_on",
+          "first_balance",
+          "lowest_on",
+          "lowest_balance",
+          "current_balance"
+        ],
+        "title": "CashShortfall",
+        "type": "object"
+      },
       "CatalogueEntry": {
         "properties": {
           "archived_at": {
@@ -1519,6 +1565,69 @@
           "page"
         ],
         "title": "DashboardView",
+        "type": "object"
+      },
+      "DataQualityReport": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Currencies",
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "cash_shortfall": "#/components/schemas/CashShortfall",
+                  "missing_deposit": "#/components/schemas/MissingDeposit",
+                  "missing_price": "#/components/schemas/PriceIssue",
+                  "oversold": "#/components/schemas/OversoldTrade",
+                  "stale_price": "#/components/schemas/PriceIssue"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CashShortfall"
+                },
+                {
+                  "$ref": "#/components/schemas/MissingDeposit"
+                },
+                {
+                  "$ref": "#/components/schemas/OversoldTrade"
+                },
+                {
+                  "$ref": "#/components/schemas/PriceIssue"
+                }
+              ]
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "open_positions": {
+            "title": "Open Positions",
+            "type": "integer"
+          },
+          "trade_count": {
+            "title": "Trade Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "as_of",
+          "currencies",
+          "trade_count",
+          "open_positions",
+          "issues"
+        ],
+        "title": "DataQualityReport",
         "type": "object"
       },
       "DeliveryHistory": {
@@ -3116,6 +3225,31 @@
         "title": "MarkAllRead",
         "type": "object"
       },
+      "MissingDeposit": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "first_trade_on": {
+            "format": "date",
+            "title": "First Trade On",
+            "type": "string"
+          },
+          "kind": {
+            "const": "missing_deposit",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "currency",
+          "first_trade_on"
+        ],
+        "title": "MissingDeposit",
+        "type": "object"
+      },
       "NewSecurity": {
         "additionalProperties": false,
         "properties": {
@@ -3369,6 +3503,66 @@
           "units"
         ],
         "title": "OversoldAlert",
+        "type": "object"
+      },
+      "OversoldTrade": {
+        "properties": {
+          "affected_sales": {
+            "title": "Affected Sales",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "day_trade_number": {
+            "title": "Day Trade Number",
+            "type": "integer"
+          },
+          "excess": {
+            "title": "Excess",
+            "type": "string"
+          },
+          "kind": {
+            "const": "oversold",
+            "title": "Kind",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "trade_date": {
+            "format": "date",
+            "title": "Trade Date",
+            "type": "string"
+          },
+          "trade_id": {
+            "title": "Trade Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "currency",
+          "ticker",
+          "trade_id",
+          "trade_date",
+          "day_trade_number",
+          "quantity",
+          "available",
+          "excess",
+          "affected_sales"
+        ],
+        "title": "OversoldTrade",
         "type": "object"
       },
       "Page_EventRead_": {
@@ -4326,6 +4520,56 @@
           "is_read"
         ],
         "title": "PriceAlertRead",
+        "type": "object"
+      },
+      "PriceIssue": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "missing_price",
+              "stale_price"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Date"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "currency",
+          "ticker",
+          "name",
+          "quantity",
+          "price_date"
+        ],
+        "title": "PriceIssue",
         "type": "object"
       },
       "PriceRead": {
@@ -10033,6 +10277,55 @@
           }
         },
         "summary": "Read Contributions",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
+    "/portfolio/data-quality": {
+      "get": {
+        "operationId": "read_data_quality_portfolio_data_quality_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataQualityReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Data Quality",
         "tags": [
           "portfolio"
         ]

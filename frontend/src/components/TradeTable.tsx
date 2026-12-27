@@ -50,17 +50,21 @@ const COLUMNS: (Column<Trade> & { sortKey?: TradeSortKey })[] = [
 
 interface TradeTableProps {
   trades: Trade[]
+  reviewId?: number
   actions?: { correct: (trade: Trade) => void; void: (trade: Trade) => void }
   sort?: SortBy<TradeSortKey>
   onSort?: (sortKey: TradeSortKey) => void
 }
 
-function TradeTable({ trades, sort, onSort, actions }: TradeTableProps) {
+function TradeTable({ trades, sort, onSort, actions, reviewId }: TradeTableProps) {
   const columns = [...COLUMNS]
-  if (!onSort)
+  if (!onSort || reviewId)
     columns.unshift({
       header: 'ID',
-      render: (row) => (row.voided_at ? <Badge tone="neutral">{row.id} · Voided</Badge> : row.id),
+      render: (row) => {
+        if (row.voided_at) return <Badge tone="neutral">{row.id} · Voided</Badge>
+        return row.id === reviewId ? <Badge tone="warning">Review #{row.id}</Badge> : row.id
+      },
     })
   if (actions)
     columns.push({

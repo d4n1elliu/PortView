@@ -9,6 +9,7 @@ from app.models import User
 from app.models.security import DEFAULT_CURRENCY
 from app.routes.dependencies import PageParams, get_current_user, page_params, require_permission
 from app.schemas.contributions import ContributionReport
+from app.schemas.data_quality import DataQualityReport
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
 from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod, RiskReport
@@ -24,6 +25,7 @@ from app.schemas.statement import Statement, StatementPreview
 from app.services import portfolio_history as portfolio_history_service
 from app.services import portfolio_performance as portfolio_performance_service
 from app.services.contributions import list_contributions
+from app.services.data_quality import data_quality
 from app.services.portfolio_report import preview_report
 from app.services.portfolio_risk import list_risk
 from app.services.portfolio_value import portfolio_value_history
@@ -33,6 +35,12 @@ from app.services.statement_export import positions_csv, version_of
 from app.services.total_return import list_total_return
 
 router = APIRouter(prefix="/portfolio", tags=["portfolio"])
+
+
+@router.get("/data-quality", response_model=DataQualityReport)
+def read_data_quality(response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    return data_quality(db)
 
 
 @router.get("/reports/preview", response_model=ReportPreview)

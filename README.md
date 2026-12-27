@@ -9,6 +9,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 ## Features
 
 - **Guided onboarding.** Open the setup guide from Dashboard, Account or search to check opening deposits, trades and market prices.
+- **Data quality.** Trace a cash shortfall to the first negative close, find the sale that exceeded holdings and check missing or stale prices.
 - **Global search.** Find securities, pages and saved views from the header. Press `⌘ K` on Mac or `Ctrl K` on Windows and Linux.
 - **Saved views.** Save personal filters, dates and sort order for Holdings and Trades, then reopen them on any device.
 - **Personal dashboard.** Choose which charts to see, change their order and pin up to four saved views for quick access on any device.
@@ -209,6 +210,21 @@ Choose **Open setup guide** on the dashboard. The guide opens the first unfinish
 Use **Back to setup guide** after each task to recheck the portfolio. Analysts and portfolio managers can review the records and ask Operations for changes. Passing these checks does not guarantee that every transaction matches your statement.
 
 Choose **Dismiss** on the dashboard at any time or **Finish guide** once all checks pass. Personal accounts remember this choice across devices. Demo and password-locked accounts remember it only for the current session. Reopen **Getting started** from **Account** or search for `onboarding`.
+
+### Data quality
+
+Open **Dashboard → Portfolio health → Data quality**, choose **Review data quality** on a setup step that needs attention, or search for `data quality`. Filter by **Cash**, **Trades** or **Prices** and, if applicable, by currency.
+
+| Finding | What to check |
+| --- | --- |
+| Cash shortfall | Review cash history on the first day that closed below zero. Compare deposits, withdrawals, trades and fees with your statement. A later deposit can restore today's balance while leaving an earlier shortfall. |
+| No deposit recorded | Check the original funding for the trading currency. A same-day sale can cover a purchase without a deposit on file. |
+| Oversold | Review the highlighted sale and the units available at execution, including earlier purchases and splits. If several sales are affected, start with the first and recheck. |
+| Missing or stale price | Open the security's price history. A missing close prevents valuation. A close more than three weekdays old remains visible with its date. Operations can verify the ticker in the catalogue. |
+
+Historical cash is read-only. Choose **Show current cash** to return to the selected currency. Operations can use the existing transfer and trade forms for confirmed corrections. Use the actual dates and amounts on your statement. A shortfall alone cannot tell you which transaction is missing.
+
+Choose **Back to data quality** after reviewing a record, or **Recheck** on the page. Both read the latest saved data. The signed-in `GET /portfolio/data-quality` endpoint checks active records through the current market date and prices for open positions. It leaves the ledger and alert history unchanged and does not fetch new market prices. A clear report cannot rule out an omitted transaction or a gap in historical prices.
 
 ### Security catalogue
 
@@ -457,6 +473,7 @@ portview/
 │       │   ├── account/  Active sessions and account security
 │       │   ├── cash/     Cash activity, transfers and dashboard balances
 │       │   ├── dashboard/  Chart order, layout editor and pinned shortcuts
+│       │   ├── dataQuality/  Cash, trade and closing price checks
 │       │   ├── health/   Live checks, alert history and personal settings
 │       │   ├── income/   Payment form, history and analytics
 │       │   ├── notifications/  Header bell, inbox and notification preferences
@@ -624,6 +641,8 @@ Run `npm --prefix frontend run test:e2e -- saved-views.spec.ts` to check bookmar
 Run `npm --prefix frontend run test:e2e -- dashboard-layout.spec.ts` to check chart order, pinning, cross-session conflicts, keyboard controls, mobile retries and shared demo defaults.
 
 Run `npm --prefix frontend run test:e2e -- first-portfolio.spec.ts onboarding.spec.ts` to check the guide, permissions, dismissal and keyboard navigation. The phone walkthrough starts its own empty portfolio with a current test price and records a deposit, buy and sale through the forms.
+
+Run `npm --prefix frontend run test:e2e -- data-quality` to check price review, search, error recovery and permissions. The mobile correction test uses a separate disposable portfolio with an unfunded purchase and an oversold trade on the second page of executions.
 
 Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
 

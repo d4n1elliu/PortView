@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import ReviewDialog from '../../components/ReviewDialog'
 import Alert from '../../components/ui/Alert'
@@ -16,6 +16,7 @@ import { formatCount, formatCurrency, formatDate } from '../../lib/format'
 import { can } from '../../lib/roles'
 import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
+import { reviewTarget } from '../dataQuality/review'
 import { listCash, recordTransfer, voidTransfer } from './api'
 import type { CashEntry, CashFilters } from './api'
 import CashActivity from './CashActivity'
@@ -25,8 +26,9 @@ const allCash = { currency: '', asOf: '', transfersOnly: false }
 
 export default function CashScreen() {
   const today = useToday()
+  const { state: origin } = useLocation()
   const [currency, setCurrency] = useCurrencyParam('')
-  const [asOf, setAsOf] = useState('')
+  const [asOf, setAsOf] = useState(() => reviewTarget(origin).cashDate ?? '')
   const [transfersOnly, setTransfersOnly] = useState(false)
   const [offset, setOffset] = useState(0)
   const [notice, setNotice] = useState('')
@@ -118,7 +120,14 @@ export default function CashScreen() {
       </div>
       {asOf && (
         <p className={MUTED_TEXT}>
-          Historical view is read-only. Clear the date to return to current cash.
+          Historical view is read-only.{' '}
+          {origin?.fromQuality ? (
+            <button className={TEXT_LINK} type="button" onClick={() => filter({ asOf: '' })}>
+              Show current cash
+            </button>
+          ) : (
+            'Clear the date to return to current cash.'
+          )}
         </p>
       )}
       {state.status === 'loading' && <p className={MUTED_TEXT}>Loading cash…</p>}

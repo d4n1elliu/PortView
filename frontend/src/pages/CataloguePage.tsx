@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { listCatalogue } from '../api/securities'
 import type { CatalogueAction, CatalogueEntry } from '../api/securities'
 import Alert from '../components/ui/Alert'
@@ -12,6 +12,7 @@ import LoadError from '../components/ui/LoadError'
 import SearchInput from '../components/ui/SearchInput'
 import SecurityEditor from '../components/SecurityEditor'
 import TickerLink from '../components/TickerLink'
+import { reviewTarget } from '../features/dataQuality/review'
 import { useApiQuery } from '../hooks/useApiQuery'
 import PageHeader from '../layouts/PageHeader'
 import PageLayout from '../layouts/PageLayout'
@@ -79,7 +80,8 @@ export default function CataloguePage() {
   const user = auth.status === 'signedIn' ? auth.user : null
   const manage = can(user, 'manage_securities')
   const { state, reload, isRefreshing } = useApiQuery(listCatalogue, { keepPreviousData: true })
-  const [query, setQuery] = useState('')
+  const { state: origin } = useLocation()
+  const [query, setQuery] = useState(() => reviewTarget(origin).catalogueTicker ?? '')
   const [view, setView] = useState<View>('active')
   const [action, setAction] = useState<CatalogueAction>()
   const [notice, setNotice] = useState<{ ticker: string; type: CatalogueAction['type'] }>()

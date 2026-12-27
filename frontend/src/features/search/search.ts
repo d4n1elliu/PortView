@@ -45,6 +45,7 @@ const quickLinks = [
 
 const otherLinks = [
   { path: ROUTES.gettingStarted, label: 'Getting started', detail: 'Portfolio setup guide' },
+  { path: ROUTES.dataQuality, label: 'Data quality', detail: 'Review cash, trades and prices' },
   { path: ROUTES.notifications, label: 'Notifications', detail: 'Inbox and unread alerts' },
   { path: ROUTES.priceAlerts, label: 'Price alerts', detail: 'Watchlist target history' },
   {
@@ -71,6 +72,8 @@ const otherLinks = [
 
 const keywords: Record<string, string> = {
   [ROUTES.gettingStarted]: 'onboarding welcome checklist set up',
+  [ROUTES.dataQuality]:
+    'fix resolve missing deposits funding shortfall oversold stale price history',
   [ROUTES.account]: 'password passkeys 2fa recovery codes security activity',
   [ROUTES.dashboard]: 'benchmark profit loss valuation',
   [ROUTES.catalogue]: 'asx shares stocks etf',

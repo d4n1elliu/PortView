@@ -115,6 +115,9 @@ export default function PortfolioHealth({ onRefresh }: { onRefresh: () => void }
               {unavailable.length > 0 &&
                 ' · ' + formatCount(unavailable.length, 'check', 'checks') + ' unavailable'}
             </span>
+            <Link className={TEXT_LINK} to={ROUTES.dataQuality}>
+              Data quality
+            </Link>
             {preferences.can_manage && (
               <Link className={TEXT_LINK} to={ROUTES.healthAlerts}>
                 Health alert history

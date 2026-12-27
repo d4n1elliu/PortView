@@ -243,6 +243,15 @@ function Checklist({
                 >
                   {link} <span aria-hidden="true">→</span>
                 </Link>
+                {review && (
+                  <Link
+                    className={TEXT_LINK + ' mt-2 inline-block px-3 py-2'}
+                    to={ROUTES.dataQuality}
+                    state={fromGuide}
+                  >
+                    Review data quality
+                  </Link>
+                )}
               </div>
             </li>
           )

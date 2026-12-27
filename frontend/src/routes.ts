@@ -7,6 +7,7 @@ export const ROUTES = {
   assistant: '/assistant',
   cash: '/cash',
   dashboard: '/dashboard',
+  dataQuality: '/portfolio/data-quality',
   forgotPassword: '/forgot-password',
   gettingStarted: '/getting-started',
   healthAlerts: '/portfolio/alerts',
@@ -120,6 +121,7 @@ export function returnPage(state: unknown): Page | undefined {
           : ROUTES.account
     return { path, label: 'Account' }
   }
+  if (from === ROUTES.dataQuality) return { path: ROUTES.dataQuality, label: 'Data quality' }
   if (from === ROUTES.gettingStarted)
     return { path: ROUTES.gettingStarted, label: 'Getting started' }
   if (from === ROUTES.notifications) return { path: ROUTES.notifications, label: 'Notifications' }

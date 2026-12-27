@@ -132,6 +132,11 @@ function ValueBreakdown({ history }: { history: History }) {
           <Link to={ROUTES.cash} className={TEXT_LINK}>
             Review cash activity
           </Link>
+          {' or '}
+          <Link to={ROUTES.dataQuality} state={{ currency }} className={TEXT_LINK}>
+            check data quality
+          </Link>
+          .
         </Alert>
       )}
       {(points.some((p) => p.holdings === null) ||

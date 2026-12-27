@@ -21,6 +21,7 @@ import TradeEntry from '../components/TradeEntry'
 import TradeFilters from '../components/TradeFilters'
 import TradeImport from '../components/TradeImport'
 import TradeTable from '../components/TradeTable'
+import { reviewTarget } from '../features/dataQuality/review'
 import SetupLink from '../features/onboarding/SetupLink'
 import type { SavedView } from '../features/savedViews/api'
 import SavedViewPage from '../features/savedViews/SavedViewPage'
@@ -44,12 +45,22 @@ function TradesPage() {
 }
 
 function Trades({ view }: { view?: SavedView }) {
-  const { hash } = useLocation()
+  const { hash, state: origin } = useLocation()
+  const target = view ? undefined : reviewTarget(origin).trade
   useEffect(() => {
     if (hash === '#audit') document.getElementById('audit')?.scrollIntoView()
   }, [hash])
-  const [query, setQuery] = useState<TradeQuery>(() => tradeQuery(view?.settings))
-  const [offset, setOffset] = useState(0)
+  const [query, setQuery] = useState<TradeQuery>(() =>
+    target
+      ? {
+          filters: { ticker: target.ticker, side: '', dateFrom: target.date, dateTo: target.date },
+          sort: { key: 'trade_date', direction: 'ascending' },
+        }
+      : tradeQuery(view?.settings),
+  )
+  const [offset, setOffset] = useState(() =>
+    target ? Math.floor((target.number - 1) / PAGE_SIZE) * PAGE_SIZE : 0,
+  )
 
   const loadTrades = useCallback(
     (signal: AbortSignal) => listTrades(query, { limit: PAGE_SIZE, offset }, signal),
@@ -176,6 +187,7 @@ function Trades({ view }: { view?: SavedView }) {
           <>
             <TradeTable
               trades={page.items}
+              reviewId={target?.id}
               sort={query.sort}
               onSort={handleSort}
               actions={canImport ? { correct: setEditing, void: setVoiding } : undefined}

@@ -11,6 +11,7 @@ import LoadError from '../../components/ui/LoadError'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatDateTime } from '../../lib/format'
 import { MUTED_TEXT } from '../../lib/styles'
+import { useNotifications } from '../notifications/useNotifications'
 import PasskeySettings from './PasskeySettings'
 import SecurityActivity from './SecurityActivity'
 import { getSessions, revokeAllOtherSessions, revokeSession } from './api'
@@ -92,6 +93,7 @@ function SessionList({
 }
 
 function AccountSecurity() {
+  const notifications = useNotifications()
   const { state, reload } = useApiQuery(getSessions)
   const [target, setTarget] = useState<Target | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -109,6 +111,7 @@ function AccountSecurity() {
 
   function afterChange(message: Notice | null = null) {
     setNotice(message)
+    notifications?.refresh()
     reload()
     setActivityVersion((version) => version + 1)
   }

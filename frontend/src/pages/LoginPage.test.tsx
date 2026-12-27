@@ -30,6 +30,7 @@ function renderAt(path: string, login: Response, verify?: (body: unknown) => Res
     if (url.endsWith('/auth/login')) return login
     if (url.endsWith('/auth/login/verify') && verify) return verify(JSON.parse(String(init.body)))
     if (url.endsWith('/auth/logout')) return new Response(null, { status: 204 })
+    if (url.endsWith('/notifications/unread')) return Response.json({ unread: 2 })
     if (url.endsWith('/securities')) return Response.json([])
     if (url.includes('/income?')) {
       return Response.json({ total: 0, items: [], totals: [], years: [], offset: 0, limit: 25 })
@@ -58,9 +59,11 @@ describe('Sign in', () => {
     expect(await screen.findByText('Sign in to view Income.')).toBeTruthy()
     expect(screen.getByRole('banner').textContent).toContain(APP_NAME)
     expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Notifications/ })).toBeNull()
 
     signIn()
     expect(await screen.findByText('No income recorded yet.')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Notifications, 2 unread' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Income', level: 1 })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('Income')
@@ -69,6 +72,7 @@ describe('Sign in', () => {
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
     expect(screen.queryByRole('navigation')).toBeNull()
     expect(screen.queryByText('Sign in to view Income.')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Notifications/ })).toBeNull()
   })
 
   it('keeps the email and refocuses the empty password field after a failed sign-in', async () => {

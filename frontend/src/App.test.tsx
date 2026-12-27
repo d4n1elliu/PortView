@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import App from './App'
@@ -40,11 +40,12 @@ afterEach(() => {
 function visit(path: string, signedIn = true) {
   window.history.replaceState(null, '', path)
   const user = { name: 'Test', role: 'analyst', permissions: [], ai_enabled: false }
-  vi.stubGlobal('fetch', async (url: string) =>
-    signedIn || url.endsWith('/auth/login')
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('/notifications/unread')) return Response.json({ unread: 0 })
+    return signedIn || url.endsWith('/auth/login')
       ? Response.json(user)
-      : new Response(null, { status: 401 }),
-  )
+      : new Response(null, { status: 401 })
+  })
   render(<App />, { onCaughtError: vi.fn() })
 }
 
@@ -84,14 +85,21 @@ it('retries an unavailable session check without treating it as a sign-out', asy
     .fn()
     .mockRejectedValueOnce(new TypeError('Failed to fetch'))
     .mockResolvedValueOnce(Response.json({ name: 'Test', role: 'analyst', permissions: [] }))
+    .mockResolvedValueOnce(Response.json({ unread: 0 }))
   vi.stubGlobal('fetch', request)
   render(<App />)
 
   expect((await screen.findByRole('alert')).textContent).toContain('Check your connection')
+  expect(request).toHaveBeenCalledTimes(1)
   expect(window.location.pathname).toBe(ROUTES.dashboard)
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy()
-  expect(request).toHaveBeenCalledTimes(2)
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(3))
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    expect.stringMatching(/\/auth\/me$/),
+    expect.stringMatching(/\/auth\/me$/),
+    expect.stringMatching(/\/notifications\/unread$/),
+  ])
 })
 
 it('shows progress and keeps navigation usable if a page download fails', async () => {

@@ -12,6 +12,7 @@ export const ROUTES = {
   holdings: '/holdings',
   income: '/income',
   login: '/login',
+  notifications: '/notifications',
   reports: '/reports',
   research: '/research',
   researchDocument: '/research/:id',
@@ -48,6 +49,7 @@ export function pagesFor(user: { ai_enabled: boolean }): Page[] {
 
 export const HOME = ROUTES.dashboard
 export const HEALTH_SETTINGS = ROUTES.account + '#health-alerts'
+export const SECURITY_ACTIVITY = ROUTES.account + '#security-activity'
 
 export function reportPath(frequency: ReportFrequency, on?: string) {
   const params = new URLSearchParams({ frequency })
@@ -83,8 +85,16 @@ export function returnPage(state: unknown): Page | undefined {
         : reportPath(frequency, /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : undefined)
     return { path, label: 'Portfolio reports' }
   }
-  if (from === ROUTES.account)
-    return { path: hash === '#health-alerts' ? HEALTH_SETTINGS : ROUTES.account, label: 'Account' }
+  if (from === ROUTES.account) {
+    const path =
+      hash === '#health-alerts'
+        ? HEALTH_SETTINGS
+        : hash === '#security-activity'
+          ? SECURITY_ACTIVITY
+          : ROUTES.account
+    return { path, label: 'Account' }
+  }
+  if (from === ROUTES.notifications) return { path: ROUTES.notifications, label: 'Notifications' }
   if (from === ROUTES.catalogue) return { path: ROUTES.catalogue, label: 'Security catalogue' }
   if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
   if (from === ROUTES.healthAlerts)

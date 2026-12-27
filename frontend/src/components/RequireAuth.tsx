@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 
+import NotificationProvider from '../features/notifications/NotificationProvider'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
 import { MUTED_TEXT } from '../lib/styles'
@@ -14,26 +15,28 @@ function RequireAuth() {
 
   if (state.status === 'signedIn') {
     return (
-      <LazyContent
-        key={pathname}
-        loading={
-          <PageLayout>
-            <p role="status" className={MUTED_TEXT}>
-              Loading page…
-            </p>
-          </PageLayout>
-        }
-        error={
-          <PageLayout>
-            <LoadError
-              message="This page couldn’t load. Retrying will reload PortView."
-              onRetry={() => window.location.reload()}
-            />
-          </PageLayout>
-        }
-      >
-        <Outlet />
-      </LazyContent>
+      <NotificationProvider key={state.user.email}>
+        <LazyContent
+          key={pathname}
+          loading={
+            <PageLayout>
+              <p role="status" className={MUTED_TEXT}>
+                Loading page…
+              </p>
+            </PageLayout>
+          }
+          error={
+            <PageLayout>
+              <LoadError
+                message="This page couldn’t load. Retrying will reload PortView."
+                onRetry={() => window.location.reload()}
+              />
+            </PageLayout>
+          }
+        >
+          <Outlet />
+        </LazyContent>
+      </NotificationProvider>
     )
   }
 
@@ -43,7 +46,11 @@ function RequireAuth() {
     ? undefined
     : {
         from: pathname,
-        hash: pathname === ROUTES.account && hash === '#health-alerts' ? hash : undefined,
+        hash:
+          pathname === ROUTES.account &&
+          (hash === '#health-alerts' || hash === '#security-activity')
+            ? hash
+            : undefined,
         search: pathname === ROUTES.reports ? search : undefined,
       }
   return <Navigate to={ROUTES.login} replace state={returnTo} />

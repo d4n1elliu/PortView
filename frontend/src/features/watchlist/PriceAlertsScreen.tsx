@@ -13,6 +13,7 @@ import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatCount, formatCurrency, formatDate, formatRange } from '../../lib/format'
 import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
+import { useNotifications } from '../notifications/useNotifications'
 import { listPriceAlerts, markAlertsRead } from './api'
 import type { PriceAlert } from './api'
 
@@ -62,6 +63,7 @@ function AlertRow({ item, onRead }: { item: PriceAlert; onRead: () => void }) {
 }
 
 export default function PriceAlertsScreen() {
+  const notifications = useNotifications()
   const [params, setParams] = useSearchParams()
   const unreadOnly = params.get('unread') === '1'
   const [offset, setOffset] = useState(0)
@@ -87,6 +89,7 @@ export default function PriceAlertsScreen() {
     setSaving(true)
     try {
       await markAlertsRead(ids)
+      notifications?.refresh()
       if (unreadOnly && offset > 0 && page.total - ids.length <= offset) {
         setOffset(offset - PAGE_SIZE)
       } else {

@@ -55,11 +55,14 @@ class DrawdownAlert(CurrentDrawdown):
     limit_pct: Decimal
 
 
+HealthDetails = Annotated[HealthAlert | DrawdownAlert, Field(discriminator="kind")]
+
+
 class HealthAlertRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    details: Annotated[HealthAlert | DrawdownAlert, Field(discriminator="kind")]
+    details: HealthDetails
     opened_on: date
     last_seen_on: date
     resolved_on: date | None

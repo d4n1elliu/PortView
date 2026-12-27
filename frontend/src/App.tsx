@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 
 import AuthProvider from './components/AuthProvider'
@@ -6,27 +6,26 @@ import HomeRedirect from './components/HomeRedirect'
 import RequireAi from './components/RequireAi'
 import RequireAuth from './components/RequireAuth'
 import SessionGate from './components/SessionGate'
-import PageLayout from './layouts/PageLayout'
-import AccountPage from './pages/AccountPage'
-import AllocationPage from './pages/AllocationPage'
-import AssistantPage from './pages/AssistantPage'
-import CashPage from './pages/CashPage'
-import DashboardPage from './pages/DashboardPage'
-import IncomePage from './pages/IncomePage'
-import HoldingsPage from './pages/HoldingsPage'
 import LoginPage from './pages/LoginPage'
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecovery'
-import PriceAlertsPage from './pages/PriceAlertsPage'
-import ResearchDocumentPage from './pages/ResearchDocumentPage'
-import ResearchPage from './pages/ResearchPage'
-import SecurityPage from './pages/SecurityPage'
-import StatementPage from './pages/StatementPage'
-import TradesPage from './pages/TradesPage'
-import WatchlistPage from './pages/WatchlistPage'
 import { ROUTES } from './routes'
 
-const ReportsPage = lazy(() => import('./pages/ReportsPage'))
+const AccountPage = lazy(() => import('./pages/AccountPage'))
+const AllocationPage = lazy(() => import('./pages/AllocationPage'))
+const AssistantPage = lazy(() => import('./pages/AssistantPage'))
+const CashPage = lazy(() => import('./pages/CashPage'))
 const CataloguePage = lazy(() => import('./pages/CataloguePage'))
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const HoldingsPage = lazy(() => import('./pages/HoldingsPage'))
+const IncomePage = lazy(() => import('./pages/IncomePage'))
+const PriceAlertsPage = lazy(() => import('./pages/PriceAlertsPage'))
+const ReportsPage = lazy(() => import('./pages/ReportsPage'))
+const ResearchDocumentPage = lazy(() => import('./pages/ResearchDocumentPage'))
+const ResearchPage = lazy(() => import('./pages/ResearchPage'))
+const SecurityPage = lazy(() => import('./pages/SecurityPage'))
+const StatementPage = lazy(() => import('./pages/StatementPage'))
+const TradesPage = lazy(() => import('./pages/TradesPage'))
+const WatchlistPage = lazy(() => import('./pages/WatchlistPage'))
 
 function App() {
   return (
@@ -40,20 +39,7 @@ function App() {
             <Route element={<RequireAuth />}>
               <Route path={ROUTES.dashboard} element={<DashboardPage />} />
               <Route path={ROUTES.statement} element={<StatementPage />} />
-              <Route
-                path={ROUTES.reports}
-                element={
-                  <Suspense
-                    fallback={
-                      <PageLayout title="Portfolio reports">
-                        <p role="status">Loading reports…</p>
-                      </PageLayout>
-                    }
-                  >
-                    <ReportsPage />
-                  </Suspense>
-                }
-              />
+              <Route path={ROUTES.reports} element={<ReportsPage />} />
               <Route path={ROUTES.holdings} element={<HoldingsPage />} />
               <Route path={ROUTES.watchlist} element={<WatchlistPage />} />
               <Route path={ROUTES.priceAlerts} element={<PriceAlertsPage />} />
@@ -61,20 +47,7 @@ function App() {
               <Route path={ROUTES.cash} element={<CashPage />} />
               <Route path={ROUTES.income} element={<IncomePage />} />
               <Route path={ROUTES.trades} element={<TradesPage />} />
-              <Route
-                path={ROUTES.catalogue}
-                element={
-                  <Suspense
-                    fallback={
-                      <PageLayout title="Security catalogue">
-                        <p role="status">Loading catalogue…</p>
-                      </PageLayout>
-                    }
-                  >
-                    <CataloguePage />
-                  </Suspense>
-                }
-              />
+              <Route path={ROUTES.catalogue} element={<CataloguePage />} />
               <Route path={ROUTES.security} element={<SecurityPage />} />
               <Route path={ROUTES.account} element={<AccountPage />} />
               <Route element={<RequireAi />}>

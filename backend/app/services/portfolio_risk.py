@@ -18,7 +18,7 @@ from app.schemas.portfolio_risk import (
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
 from app.services.portfolio_history import build_portfolio_history
-from app.services.portfolio_performance import ONE, SINCE_INCEPTION, build_performance
+from app.services.portfolio_performance import ONE, SINCE_INCEPTION, Performance, build_performance
 from app.services.positions import ZERO
 from app.services.prices import list_prices_of_security, list_prices_of_traded_securities
 from app.services.securities import find_by_ticker
@@ -46,10 +46,20 @@ def _price_performance(db: Session):
 
 def list_risk(db: Session, basis: ReturnBasis, period: RiskPeriod) -> RiskReport:
     if basis == "total":
-        performance = list_total_return(db).performance
-        closes = {p.as_of: p.benchmark for p in performance.growth if p.benchmark is not None}
-    else:
-        performance, closes = _price_performance(db)
+        return total_return_risk(db, period, as_of=market_today())
+    performance, closes = _price_performance(db)
+    return _risk_report(basis, period, performance, closes)
+
+
+def total_return_risk(db: Session, period: RiskPeriod, *, as_of: date) -> RiskReport:
+    performance = list_total_return(db, as_of=as_of).performance
+    closes = {p.as_of: p.benchmark for p in performance.growth if p.benchmark is not None}
+    return _risk_report("total", period, performance, closes)
+
+
+def _risk_report(
+    basis: ReturnBasis, period: RiskPeriod, performance: Performance, closes: dict[date, Decimal]
+) -> RiskReport:
     start = next(p.start for p in performance.periods if p.period == period)
     report = RiskReport(basis=basis, period=period, start_date=start, as_of=performance.as_of)
     if start is None:

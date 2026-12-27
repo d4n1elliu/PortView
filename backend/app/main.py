@@ -15,6 +15,7 @@ from app.config import AI_ENABLED, AI_TRACING, CORS_ORIGINS
 from app.database import get_db
 from app.error_reporting import error_reporting
 from app.modules.cash.router import router as cash_router
+from app.modules.health_alerts.router import router as health_alerts_router
 from app.modules.income.router import router as income_router
 from app.modules.passkeys.router import router as passkeys_router
 from app.modules.security_activity.router import router as activity_router
@@ -106,6 +107,7 @@ for router in (
     ai.router,
     allocation.router,
     cash_router,
+    health_alerts_router,
     corporate_actions.router,
     holdings.router,
     income_router,

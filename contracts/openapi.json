@@ -1493,6 +1493,42 @@
         "title": "DeliveryStatus",
         "type": "string"
       },
+      "DrawdownAlert": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "decline_pct": {
+            "title": "Decline Pct",
+            "type": "string"
+          },
+          "kind": {
+            "const": "drawdown",
+            "default": "drawdown",
+            "title": "Kind",
+            "type": "string"
+          },
+          "limit_pct": {
+            "title": "Limit Pct",
+            "type": "string"
+          },
+          "peak_date": {
+            "format": "date",
+            "title": "Peak Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "as_of",
+          "peak_date",
+          "decline_pct",
+          "limit_pct"
+        ],
+        "title": "DrawdownAlert",
+        "type": "object"
+      },
       "DrawdownPoint": {
         "properties": {
           "as_of": {
@@ -1775,6 +1811,317 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthAlertPage": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "checked_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked On"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HealthAlertRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "available",
+          "checked_on",
+          "active"
+        ],
+        "title": "HealthAlertPage",
+        "type": "object"
+      },
+      "HealthAlertRead": {
+        "properties": {
+          "awaiting_data": {
+            "title": "Awaiting Data",
+            "type": "boolean"
+          },
+          "details": {
+            "discriminator": {
+              "mapping": {
+                "cash_shortfall": "#/components/schemas/ShortfallAlert",
+                "concentration": "#/components/schemas/ConcentrationAlert",
+                "drawdown": "#/components/schemas/DrawdownAlert",
+                "drift": "#/components/schemas/DriftAlert",
+                "missing_price": "#/components/schemas/PriceAlert",
+                "oversold": "#/components/schemas/OversoldAlert",
+                "stale_price": "#/components/schemas/PriceAlert"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PriceAlert"
+              },
+              {
+                "$ref": "#/components/schemas/ShortfallAlert"
+              },
+              {
+                "$ref": "#/components/schemas/OversoldAlert"
+              },
+              {
+                "$ref": "#/components/schemas/DriftAlert"
+              },
+              {
+                "$ref": "#/components/schemas/ConcentrationAlert"
+              },
+              {
+                "$ref": "#/components/schemas/DrawdownAlert"
+              }
+            ],
+            "title": "Details"
+          },
+          "email_status": {
+            "enum": [
+              "off",
+              "pending",
+              "sent",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Email Status",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_seen_on": {
+            "format": "date",
+            "title": "Last Seen On",
+            "type": "string"
+          },
+          "opened_on": {
+            "format": "date",
+            "title": "Opened On",
+            "type": "string"
+          },
+          "resolved_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved On"
+          }
+        },
+        "required": [
+          "id",
+          "details",
+          "opened_on",
+          "last_seen_on",
+          "resolved_on",
+          "awaiting_data",
+          "email_status"
+        ],
+        "title": "HealthAlertRead",
+        "type": "object"
+      },
+      "HealthOverview": {
+        "properties": {
+          "alerts": {
+            "default": [],
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "cash_shortfall": "#/components/schemas/ShortfallAlert",
+                  "concentration": "#/components/schemas/ConcentrationAlert",
+                  "drift": "#/components/schemas/DriftAlert",
+                  "missing_price": "#/components/schemas/PriceAlert",
+                  "oversold": "#/components/schemas/OversoldAlert",
+                  "stale_price": "#/components/schemas/PriceAlert"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PriceAlert"
+                },
+                {
+                  "$ref": "#/components/schemas/ShortfallAlert"
+                },
+                {
+                  "$ref": "#/components/schemas/OversoldAlert"
+                },
+                {
+                  "$ref": "#/components/schemas/DriftAlert"
+                },
+                {
+                  "$ref": "#/components/schemas/ConcentrationAlert"
+                }
+              ]
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "drawdown": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentDrawdown"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_activity": {
+            "title": "Has Activity",
+            "type": "boolean"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/HealthPreferences"
+          },
+          "unavailable": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unavailable",
+            "type": "array"
+          }
+        },
+        "required": [
+          "as_of",
+          "has_activity",
+          "alerts",
+          "unavailable",
+          "drawdown",
+          "preferences"
+        ],
+        "title": "HealthOverview",
+        "type": "object"
+      },
+      "HealthPreferenceChange": {
+        "additionalProperties": false,
+        "properties": {
+          "drawdown_limit_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawdown Limit Pct"
+          },
+          "email_kinds": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "missing_price",
+                    "stale_price",
+                    "cash_shortfall",
+                    "oversold",
+                    "drift",
+                    "concentration",
+                    "drawdown"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 7,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Kinds"
+          }
+        },
+        "title": "HealthPreferenceChange",
+        "type": "object"
+      },
+      "HealthPreferences": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "drawdown_limit_pct": {
+            "title": "Drawdown Limit Pct",
+            "type": "string"
+          },
+          "email_available": {
+            "title": "Email Available",
+            "type": "boolean"
+          },
+          "email_kinds": {
+            "items": {
+              "enum": [
+                "missing_price",
+                "stale_price",
+                "cash_shortfall",
+                "oversold",
+                "drift",
+                "concentration",
+                "drawdown"
+              ],
+              "type": "string"
+            },
+            "title": "Email Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "can_manage",
+          "email_available",
+          "drawdown_limit_pct",
+          "email_kinds"
+        ],
+        "title": "HealthPreferences",
         "type": "object"
       },
       "HoldingContribution": {
@@ -3056,78 +3403,6 @@
           "concentration_limit_pct"
         ],
         "title": "PlanInput",
-        "type": "object"
-      },
-      "PortfolioHealth": {
-        "properties": {
-          "alerts": {
-            "default": [],
-            "items": {
-              "discriminator": {
-                "mapping": {
-                  "cash_shortfall": "#/components/schemas/ShortfallAlert",
-                  "concentration": "#/components/schemas/ConcentrationAlert",
-                  "drift": "#/components/schemas/DriftAlert",
-                  "missing_price": "#/components/schemas/PriceAlert",
-                  "oversold": "#/components/schemas/OversoldAlert",
-                  "stale_price": "#/components/schemas/PriceAlert"
-                },
-                "propertyName": "kind"
-              },
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/PriceAlert"
-                },
-                {
-                  "$ref": "#/components/schemas/ShortfallAlert"
-                },
-                {
-                  "$ref": "#/components/schemas/OversoldAlert"
-                },
-                {
-                  "$ref": "#/components/schemas/DriftAlert"
-                },
-                {
-                  "$ref": "#/components/schemas/ConcentrationAlert"
-                }
-              ]
-            },
-            "title": "Alerts",
-            "type": "array"
-          },
-          "as_of": {
-            "format": "date",
-            "title": "As Of",
-            "type": "string"
-          },
-          "drawdown": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CurrentDrawdown"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "has_activity": {
-            "title": "Has Activity",
-            "type": "boolean"
-          },
-          "unavailable": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Unavailable",
-            "type": "array"
-          }
-        },
-        "required": [
-          "as_of",
-          "has_activity"
-        ],
-        "title": "PortfolioHealth",
         "type": "object"
       },
       "PortfolioHistoryPoint": {
@@ -8369,7 +8644,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortfolioHealth"
+                  "$ref": "#/components/schemas/HealthOverview"
                 }
               }
             },
@@ -8387,6 +8662,208 @@
           }
         },
         "summary": "Read Portfolio Health",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
+    "/portfolio/health/alerts": {
+      "get": {
+        "operationId": "read_health_alerts_portfolio_health_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "active",
+                    "resolved"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "description": "Items per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Items per page.",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Items to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Items to skip.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthAlertPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Health Alerts",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
+    "/portfolio/health/preferences": {
+      "get": {
+        "operationId": "read_health_preferences_portfolio_health_preferences_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthPreferences"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Health Preferences",
+        "tags": [
+          "portfolio"
+        ]
+      },
+      "patch": {
+        "operationId": "change_health_preferences_portfolio_health_preferences_patch",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthPreferenceChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthPreferences"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Health Preferences",
         "tags": [
           "portfolio"
         ]

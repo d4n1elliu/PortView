@@ -9,7 +9,6 @@ from app.models import User
 from app.models.security import DEFAULT_CURRENCY
 from app.routes.dependencies import PageParams, get_current_user, page_params, require_permission
 from app.schemas.contributions import ContributionReport
-from app.schemas.portfolio_health import PortfolioHealth
 from app.schemas.portfolio_history import PortfolioHistoryPoint
 from app.schemas.portfolio_performance import PerformanceRead, TotalReturnRead
 from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod, RiskReport
@@ -25,7 +24,6 @@ from app.schemas.statement import Statement, StatementPreview
 from app.services import portfolio_history as portfolio_history_service
 from app.services import portfolio_performance as portfolio_performance_service
 from app.services.contributions import list_contributions
-from app.services.portfolio_health import portfolio_health
 from app.services.portfolio_report import preview_report
 from app.services.portfolio_risk import list_risk
 from app.services.portfolio_value import portfolio_value_history
@@ -81,12 +79,6 @@ def update_report_settings(
             status.HTTP_403_FORBIDDEN, "Portfolio emails are unavailable for this account."
         )
     return settings
-
-
-@router.get("/health", response_model=PortfolioHealth)
-def read_portfolio_health(response: Response, db: Session = Depends(get_db)):
-    response.headers["Cache-Control"] = "no-store"
-    return portfolio_health(db)
 
 
 @router.get("/history", response_model=list[PortfolioHistoryPoint])

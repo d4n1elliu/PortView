@@ -8,6 +8,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 ## Features
 
+- **Global search.** Find securities and pages from the header. Press `⌘ K` on Mac or `Ctrl K` on Windows and Linux.
 - **Security catalogue.** Search securities, check price coverage and review archived tickers. Operations can add ASX securities, edit their details and archive or restore unused entries.
 - **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
 - **Cash.** Track deposits, withdrawals and the effect of trades and income. Review running balances by currency and date, including after the last sale.
@@ -159,6 +160,18 @@ With SMTP configured, a successful sign-in from an unfamiliar browser sends an e
 `GET /auth/security-activity` returns only the signed-in user’s events. PortView skips shared demo accounts and addresses in `PASSWORD_LOCKED_EMAILS`. Activity stays separate from portfolio audit history.
 
 Each event includes a short browser label. For successful sign-ins, PortView stores an account-specific hash of the random browser cookie. The cookie survives sign-out and cannot grant access. History omits IP addresses, raw browser headers, session tokens, passwords and recovery codes.
+
+### Global search
+
+After signing in, select the magnifying glass in the header or press `⌘ K` or `Ctrl K`. The shortcut is disabled while you edit a field or use another dialog. Leave the field blank for quick links, or try one of these searches.
+
+- Enter `BHP` or `BHP.AX` to open the security or manage it on your watchlist. Operations can also open **Record trade**. Both forms start with the ticker selected and require you to save any changes.
+- Combine search terms such as `materials equity` to filter active securities by name, sector or asset class. Use **Security catalogue → Archived** to find archived tickers.
+- Try `dividends`, `drawdown` or `notification settings` to jump to a page. Assistant and Research appear only when AI is enabled for your account.
+
+Use the up and down arrows to move through the first 12 matches. Press Enter to open a result or Escape to close search. On touch screens, tap a result.
+
+PortView loads active securities when you open search and filters them in your browser. Typing sends no search terms to the server. Page links still work while the list loads or if it fails. Select **Try again** to retry without clearing your search.
 
 ### Security catalogue
 
@@ -407,6 +420,7 @@ portview/
 │       │   ├── health/   Live checks, alert history and personal settings
 │       │   ├── income/   Payment form, history and analytics
 │       │   ├── notifications/  Header bell, inbox and notification preferences
+│       │   ├── search/   Global search, quick links and ticker actions
 │       │   └── watchlist/  Watchlist, alert history and email preferences
 │       ├── hooks/        Shared hooks
 │       ├── layouts/      PageLayout, AuthLayout and header navigation
@@ -560,6 +574,8 @@ Run `npm --prefix frontend run test:e2e -- security-activity.spec.ts` to check b
 Run `npm --prefix frontend run test:e2e -- health-alerts.spec.ts` to check saved preferences across sessions, active and resolved issues, email opt-out and mobile accessibility.
 
 Run `npm --prefix frontend run test:e2e -- notifications.spec.ts notification-preferences.spec.ts` to check keyboard access, mobile layout, category filters, bell preferences across sessions, email settings, Watchlist synchronisation and health alert status after bulk updates.
+
+Run `npm --prefix frontend run test:e2e -- global-search.spec.ts` to check keyboard and touch navigation, role permissions, prefilled forms, slow catalogue responses and recovery from failed downloads.
 
 Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
 

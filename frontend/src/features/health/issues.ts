@@ -1,6 +1,6 @@
-import type { HistoryAlert, HealthReport } from '../api/health'
-import { ROUTES, securityPath } from '../routes'
-import { formatDate, formatQuantity } from './format'
+import { formatDate, formatQuantity } from '../../lib/format'
+import { ROUTES, securityPath } from '../../routes'
+import type { HistoryAlert, HealthReport } from './api'
 
 export const healthTones = { Critical: 'negative', Warning: 'warning', Review: 'neutral' } as const
 export const severities = ['Critical', 'Warning', 'Review'] as const

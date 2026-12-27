@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { getPortfolioHealth } from '../api/health'
-import HealthSettingsForm from '../features/health/HealthSettingsForm'
-import { useApiQuery } from '../hooks/useApiQuery'
-import { formatCount, formatDate, formatQuantity } from '../lib/format'
-import { healthIssues, healthTones, severities } from '../lib/health'
-import type { Severity } from '../lib/health'
-import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_LINK } from '../lib/styles'
-import { HEALTH_SETTINGS, ROUTES } from '../routes'
-import Badge from './ui/Badge'
-import Button from './ui/Button'
-import LoadError from './ui/LoadError'
+
+import Badge from '../../components/ui/Badge'
+import Button from '../../components/ui/Button'
+import LoadError from '../../components/ui/LoadError'
+import { useApiQuery } from '../../hooks/useApiQuery'
+import { formatCount, formatDate, formatQuantity } from '../../lib/format'
+import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { HEALTH_SETTINGS, ROUTES } from '../../routes'
+import HealthSettingsForm from './HealthSettingsForm'
+import { getPortfolioHealth } from './api'
+import { healthIssues, healthTones, severities } from './issues'
+import type { Severity } from './issues'
 
 const dots = { Critical: 'bg-red-600', Warning: 'bg-amber-500', Review: 'bg-slate-500' }
 

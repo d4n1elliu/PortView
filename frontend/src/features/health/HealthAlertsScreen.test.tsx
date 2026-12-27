@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import type { HistoryAlert } from '../../api/health'
 import HealthAlertsScreen from './HealthAlertsScreen'
+import type { HistoryAlert } from './api'
 
 afterEach(() => {
   cleanup()

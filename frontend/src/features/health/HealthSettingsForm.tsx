@@ -1,11 +1,11 @@
 import { useId, useState } from 'react'
 
 import { messageFrom } from '../../api/client'
-import { saveHealthPreferences } from '../../api/health'
-import type { AlertKind, HealthPreferences } from '../../api/health'
 import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
 import { MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
+import { saveHealthPreferences } from './api'
+import type { AlertKind, HealthPreferences } from './api'
 
 const labels: Record<AlertKind, string> = {
   drawdown: 'Drawdown',

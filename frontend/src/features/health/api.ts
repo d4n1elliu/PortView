@@ -1,5 +1,5 @@
-import { request } from './client'
-import type { components } from './generated/schema'
+import { request } from '../../api/client'
+import type { components } from '../../api/generated/schema'
 
 type Schemas = components['schemas']
 export type HealthReport = Schemas['HealthOverview']

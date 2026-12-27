@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 
-import { getHealthPreferences } from '../../api/health'
 import Card from '../../components/ui/Card'
 import LoadError from '../../components/ui/LoadError'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import HealthSettingsForm from './HealthSettingsForm'
+import { getHealthPreferences } from './api'
 
 export default function HealthAlertSettings({ email }: { email: string }) {
   const { state, reload } = useApiQuery(getHealthPreferences)

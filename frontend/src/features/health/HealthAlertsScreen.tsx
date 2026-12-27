@@ -1,8 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
 
-import { getHealthAlerts } from '../../api/health'
-import type { AlertFilter, HistoryAlert } from '../../api/health'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
@@ -10,9 +8,11 @@ import LoadError from '../../components/ui/LoadError'
 import Pagination from '../../components/ui/Pagination'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatDate, formatRange } from '../../lib/format'
-import { describeHealthAlert, healthTones } from '../../lib/health'
 import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
 import { HEALTH_SETTINGS, ROUTES } from '../../routes'
+import { getHealthAlerts } from './api'
+import type { AlertFilter, HistoryAlert } from './api'
+import { describeHealthAlert, healthTones } from './issues'
 
 const emailLabels = {
   off: '',

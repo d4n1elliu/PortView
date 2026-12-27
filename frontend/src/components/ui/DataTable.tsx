@@ -20,7 +20,7 @@ interface DataTableProps<T> {
   columns: Column<T>[]
   rows: T[]
   getRowKey: (row: T) => string | number
-  sort?: SortBy<string>
+  sort?: SortBy<string> | null
   onSort?: (sortKey: string) => void
 }
 
@@ -36,12 +36,12 @@ function DataTable<T>({ label, columns, rows, getRowKey, sort, onSort }: DataTab
 
   function sortIdOf(column: Column<T>): string | undefined {
     if (sortedOutside) return column.sortKey
-    return column.sortValue ? column.header : undefined
+    return column.sortValue ? (column.sortKey ?? column.header) : undefined
   }
 
   function directionOf(sortId: string): SortDirection | undefined {
     if (!sortedOutside) return local.directionOf(sortId)
-    return sort.key === sortId ? sort.direction : undefined
+    return sort?.key === sortId ? sort.direction : undefined
   }
 
   return (

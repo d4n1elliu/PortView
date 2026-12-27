@@ -9,6 +9,7 @@ import { APP_NAME } from '../../config'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatCount } from '../../lib/format'
 import { FOCUS_OUTLINE, MUTED_TEXT } from '../../lib/styles'
+import { listSavedViews } from '../savedViews/api'
 import ResultIcon from './ResultIcon'
 import SearchIcon from './SearchIcon'
 import { searchPortView } from './search'
@@ -22,9 +23,18 @@ export default function SearchPanel({ user, onClose }: { user: User; onClose: ()
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState('')
   const { state, reload } = useApiQuery(listSecurities)
+  const views = useApiQuery(listSavedViews)
+  const loading = state.status === 'loading' || views.state.status === 'loading'
+  const failed = state.status === 'error' || views.state.status === 'error'
   const { results, total } = useMemo(
-    () => searchPortView(query, user, state.status === 'loaded' ? state.data : []),
-    [query, user, state],
+    () =>
+      searchPortView(
+        query,
+        user,
+        state.status === 'loaded' ? state.data : [],
+        views.state.status === 'loaded' ? views.state.data.items : [],
+      ),
+    [query, user, state, views.state],
   )
   const index = Math.max(
     0,
@@ -69,7 +79,8 @@ export default function SearchPanel({ user, onClose }: { user: User; onClose: ()
 
   function retry() {
     input.current?.focus()
-    reload()
+    if (state.status === 'error') reload()
+    if (views.state.status === 'error') views.reload()
   }
 
   return (
@@ -79,7 +90,7 @@ export default function SearchPanel({ user, onClose }: { user: User; onClose: ()
         <input
           ref={input}
           role="combobox"
-          aria-label="Search securities and pages"
+          aria-label="Search securities, pages and saved views"
           aria-expanded={Boolean(active)}
           aria-controls={listId}
           aria-activedescendant={activeId}
@@ -112,8 +123,8 @@ export default function SearchPanel({ user, onClose }: { user: User; onClose: ()
         )}
       </div>
       <p className="sr-only" id={listId + '-help'}>
-        Search by ticker, name, sector or page. Use the up and down arrows to select a result and
-        Enter to open it.
+        Search by ticker, name, sector, page or saved view. Use the up and down arrows to select a
+        result and Enter to open it.
       </p>
       <div className="min-h-0 overflow-y-auto overscroll-contain p-2">
         <div
@@ -124,13 +135,19 @@ export default function SearchPanel({ user, onClose }: { user: User; onClose: ()
           <span>{searching ? count : 'Quick links'}</span>
           {state.status === 'loading' ? (
             <span>Loading securities…</span>
+          ) : views.state.status === 'loading' ? (
+            <span>Loading saved views…</span>
           ) : (
-            !searching && <span>Search by ticker, name, sector or page</span>
+            !searching && <span>Search securities, pages and saved views</span>
           )}
         </div>
-        {state.status === 'error' && (
+        {failed && (
           <div className="m-2 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            <span role="alert">Securities couldn’t load. You can still search pages.</span>
+            <span role="alert">
+              {state.status === 'error' && 'Securities couldn’t load. '}
+              {views.state.status === 'error' && 'Saved views couldn’t load. '}
+              You can still search pages.
+            </span>
             <Button variant="secondary" onClick={retry}>
               Try again
             </Button>
@@ -167,10 +184,14 @@ export default function SearchPanel({ user, onClose }: { user: User; onClose: ()
             </li>
           ))}
         </ul>
-        {!active && state.status !== 'loading' && (
+        {!active && !loading && (
           <div className="px-4 py-8 text-center">
             <p className="mb-1 text-sm font-semibold">
-              {state.status === 'error' ? 'No matching pages' : 'No matches found'}
+              {state.status === 'error' && views.state.status === 'error'
+                ? 'No matching pages'
+                : failed
+                  ? 'No matches in available results'
+                  : 'No matches found'}
             </p>
             <p className={MUTED_TEXT}>Try a shorter name or a different search term.</p>
           </div>

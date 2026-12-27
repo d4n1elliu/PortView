@@ -864,6 +864,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/saved-views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_views_saved_views_get"];
+        put?: never;
+        post: operations["create_view_saved_views_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/saved-views/{view_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["read_view_saved_views__view_id__get"];
+        put: operations["update_view_saved_views__view_id__put"];
+        post?: never;
+        delete: operations["delete_view_saved_views__view_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/securities": {
         parameters: {
             query?: never;
@@ -1593,6 +1625,16 @@ export interface components {
             unrealised_return: string | null;
             weight: string | null;
         };
+        HoldingsView: {
+            as_of?: string | null;
+            asset_class?: string;
+            direction?: "ascending" | "descending";
+            page: "holdings";
+            search?: string;
+            sector?: string;
+            show_closed?: boolean;
+            sort?: ("ticker" | "sector" | "quantity" | "average_cost" | "last_price" | "cost_basis" | "market_value" | "unrealised_pnl" | "weight" | "realised_pnl") | null;
+        };
         ImportBatchRead: {
             created_at: string;
             file_name: string;
@@ -2002,6 +2044,17 @@ export interface components {
             message: string;
             row: number;
         };
+        SavedViewList: {
+            can_manage: boolean;
+            items: components["schemas"]["SavedViewRead"][];
+            limit: number;
+        };
+        SavedViewRead: {
+            id: string;
+            name: string;
+            revision: number;
+            settings: components["schemas"]["HoldingsView"] | components["schemas"]["TradesView"];
+        };
         SectorIncome: {
             sector: string;
             share: string;
@@ -2192,6 +2245,15 @@ export interface components {
         };
         TradeSide: "BUY" | "SELL";
         TradeSort: "trade_date" | "ticker" | "side" | "quantity" | "price" | "fees";
+        TradesView: {
+            date_from?: string | null;
+            date_to?: string | null;
+            direction?: "ascending" | "descending";
+            page: "trades";
+            side?: components["schemas"]["TradeSide"] | null;
+            sort?: components["schemas"]["TradeSort"];
+            ticker?: string;
+        };
         TransferInput: {
             amount: number | string;
             currency: string;
@@ -2251,6 +2313,15 @@ export interface components {
             challenge_id: string;
             credential?: components["schemas"]["Authentication"] | null;
             recovery_code?: string | null;
+        };
+        ViewInput: {
+            name: string;
+            settings: components["schemas"]["HoldingsView"] | components["schemas"]["TradesView"];
+        };
+        ViewUpdate: {
+            name: string;
+            revision: number;
+            settings: components["schemas"]["HoldingsView"] | components["schemas"]["TradesView"];
         };
         VoidPayment: {
             reason: string;
@@ -4257,6 +4328,165 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ResearchDocumentDetailRead"];
                 };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_views_saved_views_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedViewList"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_view_saved_views_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedViewRead"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_view_saved_views__view_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: string;
+            };
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedViewRead"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_view_saved_views__view_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: string;
+            };
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedViewRead"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_view_saved_views__view_id__delete: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path: {
+                view_id: string;
+            };
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             422: {
                 headers: {

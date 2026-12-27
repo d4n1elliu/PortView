@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Security, User } from '../../api/types'
 import { pagesFor } from '../../routes'
+import type { SavedView } from '../savedViews/api'
 import { searchPortView } from './search'
 
 const analyst: User = {
@@ -112,5 +113,25 @@ describe('global search', () => {
     expect(total).toBe(32)
     expect(results).toHaveLength(12)
     expect(results[0].path).toBe('/securities/BHP')
+  })
+
+  it('keeps ticker actions first and links to saved views by ID without filter text', () => {
+    const view: SavedView = {
+      id: '5137f071-abf2-44e0-8a4c-b3c196037e32',
+      name: 'BHP',
+      revision: 1,
+      settings: { page: 'holdings', search: 'Private filter' },
+    }
+    const lookup = (query: string) => searchPortView(query, analyst, [bhp], [view]).results
+    expect(lookup('BHP.AX').map((result) => result.kind)).toEqual(['security', 'action', 'view'])
+    expect(lookup('holdings saved views')).toEqual([
+      {
+        kind: 'view',
+        label: 'BHP',
+        detail: 'Holdings · Saved view',
+        path: '/holdings?view=' + view.id,
+      },
+    ])
+    expect(lookup('private filter')).toEqual([])
   })
 })

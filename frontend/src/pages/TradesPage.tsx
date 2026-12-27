@@ -21,6 +21,10 @@ import TradeEntry from '../components/TradeEntry'
 import TradeFilters from '../components/TradeFilters'
 import TradeImport from '../components/TradeImport'
 import TradeTable from '../components/TradeTable'
+import type { SavedView } from '../features/savedViews/api'
+import SavedViewPage from '../features/savedViews/SavedViewPage'
+import SavedViews from '../features/savedViews/SavedViews'
+import { tradeQuery, tradesView } from '../features/savedViews/settings'
 import { PAGE_SIZE } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
 import PageLayout from '../layouts/PageLayout'
@@ -29,17 +33,21 @@ import { formatRange } from '../lib/format'
 import { can } from '../lib/roles'
 import { nextSort } from '../lib/sorting'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
-import { NEWEST_FIRST, NO_TRADE_FILTERS, hasTradeFilters } from '../lib/trades'
+import { hasTradeFilters } from '../lib/trades'
 import { ROUTES } from '../routes'
 
 const EXPORT_FILE_NAME = 'trades.csv'
 
 function TradesPage() {
+  return <SavedViewPage page="trades">{(view) => <Trades view={view} />}</SavedViewPage>
+}
+
+function Trades({ view }: { view?: SavedView }) {
   const { hash } = useLocation()
   useEffect(() => {
     if (hash === '#audit') document.getElementById('audit')?.scrollIntoView()
   }, [hash])
-  const [query, setQuery] = useState<TradeQuery>({ filters: NO_TRADE_FILTERS, sort: NEWEST_FIRST })
+  const [query, setQuery] = useState<TradeQuery>(() => tradeQuery(view?.settings))
   const [offset, setOffset] = useState(0)
 
   const loadTrades = useCallback(
@@ -52,7 +60,7 @@ function TradesPage() {
   const [editing, setEditing] = useState<Trade>()
   const [adding, setAdding] = useState(false)
   const [params, setParams] = useSearchParams()
-  const requested = params.get('record') ?? ''
+  const requested = view ? '' : (params.get('record') ?? '')
   const [voiding, setVoiding] = useState<Trade>()
   const [version, setVersion] = useState(0)
   const [notice, setNotice] = useState('')
@@ -123,7 +131,12 @@ function TradesPage() {
       <Card
         title="Trades"
         padded={false}
-        aside={page && page.total > 0 && formatRange(page.offset, page.items.length, page.total)}
+        aside={
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {page && page.total > 0 && formatRange(page.offset, page.items.length, page.total)}
+            <SavedViews active={view} current={tradesView(query)} />
+          </div>
+        }
       >
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 sm:px-6">
           <TradeFilters

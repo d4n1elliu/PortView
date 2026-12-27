@@ -14,6 +14,7 @@ from app.models import (
     PortfolioAlert,
     PriceAlert,
     ReportDelivery,
+    SavedView,
     SecurityEvent,
 )
 from factories import make_security, make_user
@@ -40,6 +41,7 @@ APP_TABLES = {
     "report_subscriptions",
     "research_chunks",
     "research_documents",
+    "saved_views",
     "securities",
     "security_events",
     "stock_splits",
@@ -52,6 +54,21 @@ APP_TABLES = {
 
 def test_models_match_the_migrations(migrated_engine, alembic):
     alembic("check")
+
+
+def test_saved_views_protect_personal_settings_on_downgrade(db, save):
+    owner = save(make_user())
+    view = save(
+        SavedView(user_id=owner.id, name="Sales", name_key="sales", settings={"page": "trades"})
+    )
+    scripts = ScriptDirectory(str(Path(__file__).resolve().parents[2] / "alembic"))
+    revision = scripts.get_revision("618f9ac5adf8")
+    with (
+        Operations.context(MigrationContext.configure(db.connection())),
+        pytest.raises(RuntimeError, match="remove saved views"),
+    ):
+        revision.module.downgrade()
+    db.refresh(view)
 
 
 @pytest.mark.parametrize("indefinite", [False, True])

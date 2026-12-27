@@ -4,6 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.domain.imports import ImportDuplicateError, ImportFileError, ImportRowsError
+from app.modules.saved_views.service import ViewConflict
 from app.schemas.common import ImportRejected, ImportRowError
 from app.services.ledger_errors import InvalidEntry, LedgerError, MatchingTrade, MissingEntry
 
@@ -19,7 +20,7 @@ def _file_error(request: Request, error: ImportFileError) -> JSONResponse:
     return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"detail": str(error)})
 
 
-def _duplicate_error(request: Request, error: ImportDuplicateError) -> JSONResponse:
+def _conflict_error(request: Request, error: ImportDuplicateError | ViewConflict) -> JSONResponse:
     return JSONResponse(status_code=status.HTTP_409_CONFLICT, content={"detail": str(error)})
 
 
@@ -65,5 +66,6 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(LedgerError, _ledger_error)
     app.add_exception_handler(RequestValidationError, _invalid_request)
     app.add_exception_handler(ImportFileError, _file_error)
-    app.add_exception_handler(ImportDuplicateError, _duplicate_error)
+    app.add_exception_handler(ImportDuplicateError, _conflict_error)
+    app.add_exception_handler(ViewConflict, _conflict_error)
     app.add_exception_handler(ImportRowsError, _rows_error)

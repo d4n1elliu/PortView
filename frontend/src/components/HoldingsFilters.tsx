@@ -9,7 +9,6 @@ interface HoldingsFiltersProps {
   sectors: string[]
   assetClasses: string[]
   showClosed: boolean
-  /** The tick box is disabled when this is 0. */
   closedCount: number
   asOf: string
   today: string
@@ -42,6 +41,7 @@ function HoldingsFilters({
         label="Sector"
         allLabel="All sectors"
         options={sectors}
+        keepSelection
         value={filters.sector}
         onChange={(sector) => onFiltersChange({ ...filters, sector })}
       />
@@ -49,6 +49,7 @@ function HoldingsFilters({
         label="Asset class"
         allLabel="All asset classes"
         options={assetClasses}
+        keepSelection
         value={filters.assetClass}
         onChange={(assetClass) => onFiltersChange({ ...filters, assetClass })}
       />
@@ -56,8 +57,8 @@ function HoldingsFilters({
         label={`Show closed positions (${closedCount})`}
         checked={showClosed}
         onChange={onShowClosedChange}
-        disabled={closedCount === 0}
-        title={closedCount === 0 ? 'No closed positions yet' : undefined}
+        disabled={!showClosed && closedCount === 0}
+        title={!showClosed && closedCount === 0 ? 'No closed positions yet' : undefined}
       />
       <DateInput label="As at" value={asOf} max={today} onChange={onAsOfChange} />
     </div>

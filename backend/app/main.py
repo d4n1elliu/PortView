@@ -20,6 +20,7 @@ from app.modules.health_alerts.router import router as health_alerts_router
 from app.modules.income.router import router as income_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.passkeys.router import router as passkeys_router
+from app.modules.saved_views.router import router as saved_views_router
 from app.modules.security_activity.router import router as activity_router
 from app.modules.security_activity.service import run_cleanup
 from app.modules.watchlist import price_alert_mail
@@ -117,6 +118,7 @@ for router in (
     notifications_router,
     portfolio.router,
     research.router,
+    saved_views_router,
     securities.router,
     trades.router,
     watchlist_router,

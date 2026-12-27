@@ -4,7 +4,7 @@ import NotificationProvider from '../features/notifications/NotificationProvider
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
 import { MUTED_TEXT } from '../lib/styles'
-import { ROUTES } from '../routes'
+import { ROUTES, savedViewId } from '../routes'
 import type { LoginState } from '../routes'
 import LazyContent from './ui/LazyContent'
 import LoadError from './ui/LoadError'
@@ -42,6 +42,7 @@ function RequireAuth() {
 
   // An explicit sign-out clears the return destination.
   const choseToSignOut = state.status === 'signedOut' && state.reason === 'choseTo'
+  const view = (pathname === ROUTES.holdings || pathname === ROUTES.trades) && savedViewId(search)
   const returnTo: LoginState | undefined = choseToSignOut
     ? undefined
     : {
@@ -51,7 +52,7 @@ function RequireAuth() {
           (hash === '#health-alerts' || hash === '#security-activity')
             ? hash
             : undefined,
-        search: pathname === ROUTES.reports ? search : undefined,
+        search: view ? '?view=' + view : pathname === ROUTES.reports ? search : undefined,
       }
   return <Navigate to={ROUTES.login} replace state={returnTo} />
 }

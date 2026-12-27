@@ -18,6 +18,7 @@ function TradeFilters({ filters, tickers, onChange }: TradeFiltersProps) {
         label="Ticker"
         allLabel="All tickers"
         options={tickers}
+        keepSelection
         value={filters.ticker}
         onChange={(ticker) => onChange({ ...filters, ticker })}
       />

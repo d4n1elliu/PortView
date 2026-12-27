@@ -34,8 +34,13 @@ function Page() {
   )
 }
 
-function show(fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json([bhp]))) {
-  vi.stubGlobal('fetch', fetch)
+function show(
+  fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json([bhp])),
+  views = vi.fn(async () => Response.json({ can_manage: true, limit: 20, items: [] })),
+) {
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+    url.endsWith('/saved-views') ? views() : fetch(url, init),
+  )
   render(
     <MemoryRouter initialEntries={['/holdings']}>
       <Page />
@@ -133,11 +138,32 @@ it('keeps pages searchable on a failed catalogue request and retries with the cu
   fireEvent.change(field, { target: { value: 'inbox' } })
   expect(screen.getByRole('option', { name: /Notifications/ })).toBeTruthy()
   fireEvent.change(field, { target: { value: 'materials' } })
-  expect(screen.getByText('No matching pages')).toBeTruthy()
+  expect(screen.getByText('No matches in available results')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
   fireEvent.click(await screen.findByRole('option', { name: /BHP/ }))
   await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/securities/BHP'))
   expect(request).toHaveBeenCalledTimes(2)
+})
+
+it('retries only the failed saved views request without losing the query', async () => {
+  const id = '793fa1cf-2db1-4b78-b98a-f56b4dcc0138'
+  const views = vi
+    .fn(async () =>
+      Response.json({ items: [{ id, name: 'My miners', settings: { page: 'holdings' } }] }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+  const catalogue = show(undefined, views)
+  expect(views).not.toHaveBeenCalled()
+  const field = await open()
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Saved views couldn’t load/)
+  fireEvent.change(field, { target: { value: 'bhp' } })
+  expect(await screen.findByRole('option', { name: /BHP Group/ })).toBeTruthy()
+  fireEvent.change(field, { target: { value: 'miners' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  fireEvent.click(await screen.findByRole('option', { name: /My miners/ }))
+  await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/holdings?view=' + id))
+  expect(catalogue).toHaveBeenCalledOnce()
+  expect(views).toHaveBeenCalledTimes(2)
 })
 
 it('respects editors, other dialogs, modifiers and handled shortcuts', async () => {

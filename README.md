@@ -21,7 +21,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Price alerts.** Get optional emails for new watchlist target crossings, review alert history and mark alerts as read.
 - **Portfolio reports.** Preview and print completed weeks or months, schedule email summaries and review delivery history.
 - **Market data.** The Dashboard and Holdings show how many open positions have prices. Select an affected ticker to review its price history. Holdings coverage follows your filters and the selected date.
-- **Portfolio health.** Filter the latest alerts by severity and open the affected prices, trades, cash history, allocation or drawdown chart.
+- **Portfolio health.** Set a personal drawdown limit, filter live checks by severity, review active and resolved alerts, and choose which new issues to receive by email.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
 - **Portfolio statements.** Reconcile opening and closing values for one currency, review the cash movements and gain or loss for each position, then print or save a PDF.
 - **Broker reconciliation.** Compare a broker’s closing quantities and cash with a statement, then filter the results to balances that need review.
@@ -208,7 +208,7 @@ The report flags missing or stale prices and gaps in funding or trades. It omits
 
 ### Portfolio health and alerts
 
-Open **Dashboard → Portfolio health**. Choose a severity to filter the list, or use **View alerts** to see everything. After correcting a record or updating prices, select **Refresh dashboard**. Resolved alerts disappear on the next check.
+Open **Dashboard → Portfolio health**. Choose a severity to filter the list, or use **View alerts** to see everything. After correcting a record or updating prices, select **Refresh dashboard** to rerun the live checks. This leaves saved history and email delivery unchanged.
 
 | Severity | What triggers an alert |
 | --- | --- |
@@ -218,7 +218,17 @@ Open **Dashboard → Portfolio health**. Choose a severity to filter the list, o
 
 Checks run when you load or refresh the dashboard. The authenticated `GET /portfolio/health` endpoint reads the ledger and market data. It reports unavailable checks separately and keeps currencies separate. Allocation checks require current prices for open positions, reliable cash and trade history, and a positive portfolio value. Drift uses saved targets only.
 
-Choose **View alerts** or **View checks** to change the drawdown limit (default 10%, range 0.01–100%). **View drawdown** opens total return since inception. Drawdown checks need an open position, a single trading currency, current prices, no overselling and at least two valuations. The latest valuation must include the most recent trade. Only the limit is stored in this browser, shared by accounts using the same browser profile. Portfolio health alerts stay on the dashboard and send no email.
+Choose **View alerts** or **View checks** to change your drawdown limit (default 10%, range 0.01–100%). The limit follows your personal account across devices. If you previously set a browser-only limit, set it again once. PortView cannot tell which account saved the old value. Demo and password-locked accounts can try a temporary limit on the dashboard.
+
+**View drawdown** opens total return since inception. Drawdown checks need an open position, a single trading currency, current prices, no overselling and at least two valuations. The latest valuation must include the most recent trade.
+
+### Personal health alert history and emails
+
+Open **Health alert history** from the dashboard or Account. Each price refresh records new issues, updates ongoing ones and marks cleared issues as resolved. This runs even when you are signed out. **Awaiting data** means a previously active issue could not be checked. It stays active until a later check can confirm the outcome. A resolved issue that returns opens a new alert.
+
+In **Account → Portfolio health alerts**, select the issues you want emailed to your account address and choose **Save alert settings**. All seven categories start off. You receive one summary for new matching issues per refresh. Subscribing does not resend open alerts. Clear the selections and save to stop delivery and cancel pending emails. Your history remains available.
+
+The authenticated `GET` and `PATCH /portfolio/health/preferences` endpoints read and update your settings. `GET /portfolio/health/alerts` supports `status=active`, `status=resolved`, `limit` and `offset`. Omit the status to see all alerts. Shared demo and password-locked accounts have live checks only.
 
 ### Allocation and rebalancing
 
@@ -350,6 +360,7 @@ portview/
 │   │   ├── models/       SQLAlchemy tables registered with Alembic
 │   │   ├── modules/
 │   │   │   ├── cash/     Transfers, balances and cash history
+│   │   │   ├── health_alerts/  Personal limits, alert history and email delivery
 │   │   │   ├── income/   Payments and income analytics
 │   │   │   ├── passkeys/ WebAuthn verification and recovery codes
 │   │   │   ├── security_activity/  Private account history and browser recognition
@@ -375,6 +386,7 @@ portview/
 │       ├── features/
 │       │   ├── account/  Active sessions and account security
 │       │   ├── cash/     Cash activity, transfers and dashboard balances
+│       │   ├── health/   Live checks, alert history and personal settings
 │       │   ├── income/   Payment form, history and analytics
 │       │   └── watchlist/  Watchlist, alert history and email preferences
 │       ├── hooks/        Shared hooks
@@ -391,7 +403,7 @@ portview/
 
 Keep shared rules and value types in `app/domain/` independent of the database and HTTP layer. Schemas can use these types directly. Use `TYPE_CHECKING` for service types used only in method annotations.
 
-Cash, Income, Passkeys, Security activity and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Watchlist also groups price alert evaluation and email delivery with the alert preferences they use.
+Cash, Health alerts, Income, Passkeys, Security activity and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Health alerts and Watchlist group alert evaluation and email delivery with their preferences.
 
 Reuse the module queries for other features. For example, cash history, holdings and total returns use `income/repository.py` to exclude voided payments and apply date filters.
 
@@ -401,7 +413,7 @@ Register routers in `app/main.py` and keep SQLAlchemy models registered in `app/
 
 Route entries in `pages/` choose a layout from `layouts/`. For example, `pages/IncomePage.tsx` renders `features/income/IncomeScreen.tsx` inside `PageLayout`. Sign-in and password recovery share `AuthLayout`.
 
-Group each new screen with its feature-specific components and requests in `features/<name>/`. The `api.ts` files in Account, Cash, Income and Watchlist use the shared HTTP client in `api/client.ts` and derive types from `api/generated/schema.ts`.
+Group each new screen with its feature-specific components and requests in `features/<name>/`. The `api.ts` files in Account, Cash, Health, Income and Watchlist use the shared HTTP client in `api/client.ts` and derive types from `api/generated/schema.ts`.
 
 Use `components/ui/` for components that work independently of portfolio data and account permissions. For example, `DataTable` handles sorting and rendering, while `components/TradeTable.tsx` defines the trade columns.
 
@@ -526,6 +538,8 @@ Run `npm --prefix frontend run test:e2e -- passkeys.spec.ts` to test enrolment, 
 
 Run `npm --prefix frontend run test:e2e -- security-activity.spec.ts` to check browser recognition, failed sign-ins, history filters, pagination and session revocation on a narrow screen.
 
+Run `npm --prefix frontend run test:e2e -- health-alerts.spec.ts` to check saved preferences across sessions, active and resolved issues, email opt-out and mobile accessibility.
+
 Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
 
 CI runs the same suite on pull requests and pushes to `main`. Download the `playwright-failures` artifact for traces and screenshots within seven days of a failure.
@@ -560,6 +574,8 @@ Passkeys use the first `CORS_ORIGINS` entry as the exact browser origin and its 
 
 Revision `ba97151b80b3` adds an empty `security_events` table. History starts at deployment. Existing accounts, sessions and passkeys stay valid. The API excludes events once they reach 90 days and deletes expired rows at startup and daily, including for inactive accounts. Check the logs for `security_activity_cleanup_failed` if cleanup fails. A populated table blocks schema downgrade. Browser alerts use the existing SMTP settings.
 
+Revision `08cdc19e5eb8` adds `health_alert_preferences` and `portfolio_alerts`. The first price refresh after deployment starts each personal account’s history. A downgrade stops if custom preferences or alerts would be lost.
+
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 
 The refresh saves each security independently. If a fetch or save fails, or a security still has stale or missing prices, the workflow reports a failure and opens or updates an issue. Check the run log for affected tickers. A day without new quotes is fine when the stored close is still current.
@@ -590,6 +606,14 @@ Deployment applies the migrations for `report_subscriptions` and `report_deliver
 The backend uses the same SMTP settings as watchlist emails and password recovery. Production Compose enables the worker when SMTP is configured. Set `PORTFOLIO_REPORTS_ENABLED=false` in the server's `.env.prod` to pause it, or set it to `true` in `backend/.env` for local testing with a test database and inbox. No additional scheduled job is needed.
 
 PostgreSQL stores the next delivery for each subscription. The backend checks on startup and at least hourly, waking for scheduled sends and retries. Inactive accounts and addresses in `PASSWORD_LOCKED_EMAILS` cannot receive reports. Failed sends retry after five minutes and then twenty minutes. The sender skips deliveries that are at least 24 hours late. It reuses a [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) per account, frequency and period. **Last sent** means the SMTP server accepted the message.
+
+### Delivering portfolio health emails
+
+Production Compose enables the health alert sender when SMTP is configured. Each user must opt in. Set `HEALTH_ALERT_EMAILS_ENABLED=false` in the server’s `.env.prod` to pause this sender. Local delivery is off unless you set it to `true` in `backend/.env` and configure a test inbox.
+
+The existing price workflow queues notifications in PostgreSQL. Keep SMTP credentials on the VPS. Built-in demo accounts are skipped automatically. If you lock other shared addresses on the server, mirror the comma-separated `PASSWORD_LOCKED_EMAILS` value in the GitHub Actions secret of the same name to exclude them from scheduled history. The API independently checks eligibility before showing history or sending mail.
+
+The sender uses the watchlist polling schedule and rechecks preferences, account eligibility and current issues before sending. It retries failures after five minutes and then twenty minutes, using one delivery key per summary. Pending messages expire after 24 hours. **Email sent** means the SMTP server accepted the message. If a check fails, look for `health_alerts_failed` in the price job logs. Prices already saved remain available.
 
 ### Delivering watchlist emails
 

@@ -9,6 +9,7 @@ import Card from '../../components/ui/Card'
 import LoadError from '../../components/ui/LoadError'
 import SearchInput from '../../components/ui/SearchInput'
 import { useApiQuery } from '../../hooks/useApiQuery'
+import PageHeader from '../../layouts/PageHeader'
 import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import { getWatchlist, removeWatch, unreadPriceAlerts } from './api'
@@ -58,7 +59,7 @@ export default function WatchlistScreen() {
   if (state.status !== 'loaded') {
     return (
       <>
-        <h1 className="text-2xl font-semibold">Watchlist</h1>
+        <PageHeader title="Watchlist" />
         {state.status === 'error' ? (
           <LoadError message={state.message} onRetry={reload} />
         ) : (
@@ -79,42 +80,41 @@ export default function WatchlistScreen() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Watchlist</h1>
-          <p className={MUTED_TEXT + ' mt-1'}>
+      <PageHeader
+        title="Watchlist"
+        description={
+          <>
             Follow securities privately, even if you don’t hold them.{' '}
             <Link className={TEXT_LINK} to={ROUTES.catalogue}>
               Security catalogue
             </Link>
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to={ROUTES.priceAlerts}
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
-          >
-            Alert history
-            {alerts.state.status === 'loaded' &&
-              alerts.state.data > 0 &&
-              ' (' + alerts.state.data + ' unread)'}
-          </Link>
-          <Button
-            variant="secondary"
-            disabled={isRefreshing}
-            onClick={() => {
-              setNotice('')
-              alerts.reload()
-              reload()
-            }}
-          >
-            {isRefreshing ? 'Refreshing…' : 'Refresh'}
-          </Button>
-          <Button disabled={!available.length || isRefreshing} onClick={() => setAdding(true)}>
-            Add security
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      >
+        <Link
+          to={ROUTES.priceAlerts}
+          className="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50 max-sm:min-h-11"
+        >
+          Alert history
+          {alerts.state.status === 'loaded' &&
+            alerts.state.data > 0 &&
+            ' (' + alerts.state.data + ' unread)'}
+        </Link>
+        <Button
+          variant="secondary"
+          disabled={isRefreshing}
+          onClick={() => {
+            setNotice('')
+            alerts.reload()
+            reload()
+          }}
+        >
+          {isRefreshing ? 'Refreshing…' : 'Refresh'}
+        </Button>
+        <Button disabled={!available.length || isRefreshing} onClick={() => setAdding(true)}>
+          Add security
+        </Button>
+      </PageHeader>
 
       {notice && <Alert variant="success">{notice}</Alert>}
       {selected && !editing && !preselected && (

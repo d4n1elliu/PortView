@@ -26,6 +26,21 @@ test('keyboard users can skip navigation and return from a cash dialog', async (
   await expect(record).toBeFocused()
 })
 
+test('watchlist and catalogue headings retain focus when their data arrives', async ({
+  page,
+  signIn,
+}) => {
+  await page.goto('/cash')
+  await signIn()
+  await expect(page.getByText('Initial funding')).toBeVisible()
+  await page.getByRole('link', { name: 'Watchlist', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Add security' })).toBeEnabled()
+  await expect(page.getByRole('heading', { level: 1, name: 'Watchlist' })).toBeFocused()
+  await page.getByRole('link', { name: 'Security catalogue' }).click()
+  await expect(page.getByRole('table', { name: 'Securities in the catalogue' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Security catalogue' })).toBeFocused()
+})
+
 test('the dashboard values the holding and shows its sector on hover', async ({ page, signIn }) => {
   await page.goto('/dashboard')
   await signIn()

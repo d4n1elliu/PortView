@@ -13,6 +13,7 @@ import SearchInput from '../components/ui/SearchInput'
 import SecurityEditor from '../components/SecurityEditor'
 import TickerLink from '../components/TickerLink'
 import { useApiQuery } from '../hooks/useApiQuery'
+import PageHeader from '../layouts/PageHeader'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
 import { formatDate } from '../lib/format'
@@ -84,7 +85,8 @@ export default function CataloguePage() {
   const [notice, setNotice] = useState<{ ticker: string; type: CatalogueAction['type'] }>()
   if (state.status !== 'loaded') {
     return (
-      <PageLayout title="Security catalogue">
+      <PageLayout>
+        <PageHeader title="Security catalogue" />
         {state.status === 'error' ? (
           <LoadError message={state.message} onRetry={reload} />
         ) : (
@@ -147,31 +149,26 @@ export default function CataloguePage() {
 
   return (
     <PageLayout>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Security catalogue</h1>
-          <p className={MUTED_TEXT + ' mt-1'}>
-            Shared across trades, watchlists, allocation and research.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            disabled={isRefreshing}
-            onClick={() => {
-              setNotice(undefined)
-              reload()
-            }}
-          >
-            {isRefreshing ? 'Refreshing…' : 'Refresh'}
+      <PageHeader
+        title="Security catalogue"
+        description="Shared across trades, watchlists, allocation and research."
+      >
+        <Button
+          variant="secondary"
+          disabled={isRefreshing}
+          onClick={() => {
+            setNotice(undefined)
+            reload()
+          }}
+        >
+          {isRefreshing ? 'Refreshing…' : 'Refresh'}
+        </Button>
+        {manage && (
+          <Button disabled={isRefreshing} onClick={() => setAction({ type: 'add' })}>
+            Add security
           </Button>
-          {manage && (
-            <Button disabled={isRefreshing} onClick={() => setAction({ type: 'add' })}>
-              Add security
-            </Button>
-          )}
-        </div>
-      </div>
+        )}
+      </PageHeader>
       {notice && (
         <Alert variant="success">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

@@ -30,11 +30,14 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
       </p>
       <ul
         aria-label="Recovery codes"
-        className="grid gap-x-6 gap-y-2 rounded-lg bg-slate-50 p-3 font-mono text-xs leading-5 wrap-anywhere sm:text-sm"
+        className="grid max-w-3xl gap-2 font-mono text-xs leading-5 sm:text-sm md:grid-cols-2"
       >
         {codes.map((code) => (
-          <li key={code}>
-            <code>{code}</code>
+          <li
+            key={code}
+            className="rounded-md bg-slate-50 px-3 py-2 text-balance wrap-anywhere only:col-span-full"
+          >
+            <code className="select-all">{code}</code>
           </li>
         ))}
       </ul>

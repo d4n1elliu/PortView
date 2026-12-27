@@ -10,10 +10,11 @@ export function supportsPasskeys() {
 }
 
 function promptError(error: unknown) {
-  if (error instanceof Error && error.name === 'InvalidStateError') {
+  const name = typeof error === 'object' && error && 'name' in error ? error.name : null
+  if (name === 'InvalidStateError') {
     return new Error('This device already has a passkey for PortView. Try another device.')
   }
-  if (error instanceof Error && error.name === 'SecurityError') {
+  if (name === 'SecurityError') {
     return new Error('Open PortView on its original address to use your passkey.')
   }
   return new Error('The passkey prompt was cancelled or unavailable. Try again.')

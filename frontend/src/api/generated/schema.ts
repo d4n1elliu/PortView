@@ -1902,9 +1902,11 @@ export interface components {
             cash_income: string;
             cost_basis: string;
             currency: string;
+            day_change: string | null;
             last_price: string | null;
             market_value: string | null;
             oversold_quantity: string;
+            previous_price_date: string | null;
             price_date: string | null;
             price_status: ("current" | "stale" | "missing") | null;
             quantity: string;

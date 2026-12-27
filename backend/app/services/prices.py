@@ -1,12 +1,12 @@
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, select, true
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, contains_eager, joinedload
 
 from app.domain.pricing import DailyClose
-from app.models import Price, Trade
+from app.models import Price, Security, Trade
 from app.services.inserts import insert_missing
 from app.services.market_time import market_today
 from app.services.splits import active_splits, price_in_units
@@ -41,6 +41,40 @@ def latest_prices(
         .options(joinedload(Price.security))
     )
     return {price.security.ticker: price for price in db.scalars(statement)}
+
+
+def latest_price_pairs(
+    db: Session, up_to: date, security_ids: set[int]
+) -> tuple[dict[str, Price], dict[str, Price]]:
+    """Fetch at most two closes per traded security using the security/date index."""
+    if not security_ids:
+        return {}, {}
+    recent = (
+        select(Price.id)
+        .where(Price.security_id == Security.id, Price.price_date <= up_to)
+        .order_by(Price.price_date.desc())
+        .limit(2)
+        .correlate(Security)
+        .lateral()
+    )
+    statement = (
+        select(Price)
+        .select_from(Security)
+        .join(recent, true())
+        .join(Price, Price.id == recent.c.id)
+        .options(contains_eager(Price.security))
+        .where(Security.id.in_(security_ids))
+        .order_by(Price.price_date.desc())
+    )
+    latest: dict[str, Price] = {}
+    previous: dict[str, Price] = {}
+    for price in db.scalars(statement):
+        ticker = price.security.ticker
+        if ticker in latest:
+            previous[ticker] = price
+        else:
+            latest[ticker] = price
+    return latest, previous
 
 
 def list_prices_of_traded_securities(

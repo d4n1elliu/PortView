@@ -2645,7 +2645,7 @@
         "type": "object"
       },
       "HoldingRead": {
-        "description": "The position in one security.\n\nDecimals are sent as JSON strings to keep precision. Money is rounded to\ncents, and average cost, return and weight to six decimal places.",
+        "description": "The position in one security.\n\nDecimals are sent as JSON strings to keep precision. Money is rounded to\ncents, and average cost, returns and weight to six decimal places.\nDay change is the split-adjusted price return from the prior weekday, as a\nfraction. Weight is the share of priced holdings in the same currency.",
         "properties": {
           "asset_class": {
             "title": "Asset Class",
@@ -2674,6 +2674,17 @@
             "title": "Currency",
             "type": "string"
           },
+          "day_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change"
+          },
           "last_price": {
             "anyOf": [
               {
@@ -2699,6 +2710,18 @@
           "oversold_quantity": {
             "title": "Oversold Quantity",
             "type": "string"
+          },
+          "previous_price_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Price Date"
           },
           "price_date": {
             "anyOf": [
@@ -2797,6 +2820,8 @@
           "price_status",
           "last_price",
           "price_date",
+          "previous_price_date",
+          "day_change",
           "market_value",
           "unrealised_pnl",
           "unrealised_return",

@@ -20,7 +20,9 @@ class HoldingRead(BaseModel):
     """The position in one security.
 
     Decimals are sent as JSON strings to keep precision. Money is rounded to
-    cents, and average cost, return and weight to six decimal places.
+    cents, and average cost, returns and weight to six decimal places.
+    Day change is the split-adjusted price return from the prior weekday, as a
+    fraction. Weight is the share of priced holdings in the same currency.
     """
 
     ticker: str
@@ -40,6 +42,8 @@ class HoldingRead(BaseModel):
     # The fields below are None when the position is closed or has no stored price.
     last_price: Decimal | None
     price_date: date | None
+    previous_price_date: date | None
+    day_change: Decimal | None
     market_value: Decimal | None
     unrealised_pnl: Decimal | None
     # Fractions, such as 0.0886 for 8.86%.
@@ -63,6 +67,8 @@ class HoldingRead(BaseModel):
             realised_pnl=round_decimal(position.realised_pnl, CENTS),
             oversold_quantity=position.oversold_quantity,
             price_status=holding.price_status,
+            previous_price_date=holding.previous_price_date,
+            day_change=round_optional(holding.day_change, FRACTION_PLACES),
             weight=round_optional(holding.weight, FRACTION_PLACES),
             **_valuation_fields(valuation),
         )

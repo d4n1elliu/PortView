@@ -7,6 +7,7 @@ from app.database import get_db
 from app.domain.permissions import Permission
 from app.domain.trades import TradeSide, TradeSort
 from app.models import User
+from app.models.import_batch import ImportKind
 from app.routes.dependencies import (
     PageParams,
     SortOrder,
@@ -105,7 +106,7 @@ def export_trades(query: TradeQuery = Depends(trade_query), db: Session = Depend
 def list_imports(page: PageParams = Depends(page_params), db: Session = Depends(get_db)):
     """List the files that have been imported, newest first."""
     batches, total = import_batches_service.list_import_batches(
-        db, limit=page.limit, offset=page.offset
+        db, ImportKind.TRADES, limit=page.limit, offset=page.offset
     )
     return page_of([ImportBatchRead.from_batch(batch) for batch in batches], total, page)
 

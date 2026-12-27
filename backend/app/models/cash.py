@@ -21,6 +21,17 @@ class CashTransfer(CreatedAtMixin, Base):
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint(one_of("kind", TransferKind), name="kind_valid"),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_valid"),
+        CheckConstraint(
+            "(import_batch_id IS NULL) = (import_row IS NULL) AND import_row >= 2",
+            name="import_source",
+        ),
+        Index(
+            "uq_cash_import_row",
+            "import_batch_id",
+            "import_row",
+            unique=True,
+            postgresql_where=text("import_batch_id IS NOT NULL"),
+        ),
         Index(
             "uq_active_cash_transfer",
             "currency",
@@ -34,6 +45,8 @@ class CashTransfer(CreatedAtMixin, Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    import_batch_id: Mapped[int | None] = mapped_column(ForeignKey("import_batches.id"))
+    import_row: Mapped[int | None]
     effective_date: Mapped[date]
     kind: Mapped[str] = mapped_column(String(16))
     currency: Mapped[str] = mapped_column(String(3))

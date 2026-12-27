@@ -1,18 +1,17 @@
 import hashlib
 import json
 from collections import Counter
-from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from app.config import IMPORT_MAX_ROWS, MARKET_TIMEZONE
+from app.config import IMPORT_MAX_ROWS
 from app.domain.imports import ImportDuplicateError, ImportRowsError, RowError
 from app.domain.trades import TradeSide, ValidatedTrade
 from app.models import ImportBatch, LedgerEvent, StockSplit, Trade, User
 from app.models.import_batch import FILE_NAME_LENGTH
 from app.schemas.trade_preview import PreviewRow, TradePreview
 from app.services.csv_parsing import decode_csv, read_rows
-from app.services.import_batches import find_by_hash
+from app.services.import_batches import check_file
 from app.services.market_time import market_today
 from app.services.positions import ZERO
 from app.services.securities import list_securities, lock_securities
@@ -38,10 +37,7 @@ def _review(
     ids = {trade.ticker: securities[trade.ticker].id for trade in trades}
     if lock:
         lock_securities(db, set(ids.values()))
-    file_hash = hashlib.sha256(content).hexdigest()
-    earlier = find_by_hash(db, file_hash)
-    if earlier is not None:
-        raise ImportDuplicateError(_already_imported(earlier))
+    file_hash = check_file(db, content)
 
     saved = list_trades_oldest_first(db, security_ids=set(ids.values()))
     matches = Counter(trade_key(trade) for trade in saved)
@@ -210,12 +206,3 @@ def _sale_errors(history: list[Trade | ValidatedTrade | StockSplit]) -> list[Row
             original = max(original - trade.quantity, ZERO)
             available = max(available - trade.quantity, ZERO)
     return errors
-
-
-def _already_imported(earlier: ImportBatch) -> str:
-    imported_on = earlier.created_at.astimezone(ZoneInfo(MARKET_TIMEZONE)).date()
-    return (
-        f"This file was already imported as '{earlier.file_name}' on "
-        f"{imported_on.day} {imported_on:%b %Y} "
-        f"by {earlier.imported_by.name}. Nothing was saved."
-    )

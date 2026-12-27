@@ -5,6 +5,7 @@ from app.models.ai_usage import AiUsage
 from app.models.allocation import AllocationPlan
 from app.models.cash import CashTransfer, TransferKind
 from app.models.conversation import Conversation
+from app.models.dashboard import DashboardLayout, DashboardPin
 from app.models.health_alert import HealthAlertPreference, PortfolioAlert
 from app.models.import_batch import ImportBatch
 from app.models.income import IncomeKind, IncomePayment
@@ -31,6 +32,8 @@ __all__ = [
     "BenchmarkPrice",
     "CashTransfer",
     "Conversation",
+    "DashboardLayout",
+    "DashboardPin",
     "DeliveryStatus",
     "HealthAlertPreference",
     "ImportBatch",

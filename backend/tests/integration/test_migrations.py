@@ -9,6 +9,8 @@ from sqlalchemy import inspect, select
 
 from app.models import (
     ActivityKind,
+    DashboardLayout,
+    DashboardPin,
     HealthAlertPreference,
     NotificationMute,
     PortfolioAlert,
@@ -25,6 +27,8 @@ APP_TABLES = {
     "benchmark_prices",
     "cash_transfers",
     "conversations",
+    "dashboard_layouts",
+    "dashboard_pins",
     "health_alert_preferences",
     "import_batches",
     "income_payments",
@@ -54,6 +58,28 @@ APP_TABLES = {
 
 def test_models_match_the_migrations(migrated_engine, alembic):
     alembic("check")
+
+
+@pytest.mark.parametrize("pins_only", [False, True])
+def test_dashboard_downgrade_protects_custom_charts_and_pins(db, save, pins_only):
+    owner = save(make_user())
+    layout = save(DashboardLayout(user_id=owner.id, charts=None if pins_only else []))
+    if pins_only:
+        view = save(
+            SavedView(user_id=owner.id, name="Buys", name_key="buys", settings={"page": "trades"})
+        )
+        save(DashboardPin(view_id=view.id, position=1))
+    scripts = ScriptDirectory(str(Path(__file__).resolve().parents[2] / "alembic"))
+    revision = scripts.get_revision("f500275e8eec")
+    with Operations.context(MigrationContext.configure(db.connection())):
+        with pytest.raises(RuntimeError, match="Restore dashboard defaults"):
+            revision.module.downgrade()
+        layout.charts = None
+        if pins_only:
+            db.delete(view)
+        db.flush()
+        revision.module.downgrade()
+        revision.module.upgrade()
 
 
 def test_saved_views_protect_personal_settings_on_downgrade(db, save):

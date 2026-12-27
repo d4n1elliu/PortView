@@ -10,6 +10,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 - **Global search.** Find securities, pages and saved views from the header. Press `⌘ K` on Mac or `Ctrl K` on Windows and Linux.
 - **Saved views.** Save personal filters, dates and sort order for Holdings and Trades, then reopen them on any device.
+- **Personal dashboard.** Choose which charts to see, change their order and pin up to four saved views for quick access on any device.
 - **Security catalogue.** Search securities, check price coverage and review archived tickers. Operations can add ASX securities, edit their details and archive or restore unused entries.
 - **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
 - **Cash.** Track deposits, withdrawals and the effect of trades and income. Review running balances by currency and date, including after the last sale.
@@ -182,9 +183,19 @@ Filter and sort the table on **Holdings** or **Trades**, then select **Saved vie
 - **Holdings** remembers your ticker or name search, sector, asset class, closed positions setting and **As at** date. Leave the date blank to see the latest positions.
 - **Trades** remembers the ticker, side and date range. A saved view opens on the first page. CSV exports use the current filters and sort order across all matching trades.
 
-Open a view from **Saved views** on either page, global search or a browser bookmark. The link contains only the view ID and requires the same account. Each visit loads the latest records for the selected dates. Saving or deleting a view leaves the portfolio unchanged.
+Open a view from **Saved views** on either page, a dashboard pin, global search or a browser bookmark. The link contains only the view ID and requires the same account. Each visit loads the latest records for the selected dates. Saving or deleting a view leaves the portfolio unchanged.
 
 When you change a filter or sort order, **Modified** appears. Choose **Reset** to restore the saved settings or **Exit view** to leave the view. In **Saved views**, choose **Update view** to rename it or save your changes, **Save as new** to keep a copy, or the bin icon to review and confirm deletion. If another session changed the view, reopen the latest version before updating it.
+
+### Personal dashboard
+
+On a personal account, open **Dashboard → Customise**. Shared demo accounts use the default layout.
+
+1. Select any of the five charts and use the up and down arrows to change their order. Portfolio health, balances and warnings stay visible even if you hide every chart.
+2. Choose **Pin a saved view** to add a Holdings or Trades shortcut. Use the arrows to reorder pins or the cross to unpin a view. Renaming or deleting a saved view also updates its shortcut.
+3. Select **Save changes** to use the layout across devices. **Cancel** discards the draft. To start over, choose **Restore defaults** and save. This restores the original chart order and removes the pins while keeping your saved views.
+
+Charts appear when the underlying data is available. A drawdown link temporarily opens Performance even if you have hidden it. If another session saves a layout while you are editing, select **Reload latest** to discard the older draft and review the new layout.
 
 ### Security catalogue
 
@@ -403,6 +414,7 @@ portview/
 │   │   ├── models/       SQLAlchemy tables registered with Alembic
 │   │   ├── modules/
 │   │   │   ├── cash/     Transfers, balances and cash history
+│   │   │   ├── dashboard/  Personal chart layouts and saved view pins
 │   │   │   ├── health_alerts/  Personal limits, alert history and email delivery
 │   │   │   ├── income/   Payments and income analytics
 │   │   │   ├── notifications/  Per-account inbox, bell preferences and read status
@@ -431,6 +443,7 @@ portview/
 │       ├── features/
 │       │   ├── account/  Active sessions and account security
 │       │   ├── cash/     Cash activity, transfers and dashboard balances
+│       │   ├── dashboard/  Chart order, layout editor and pinned shortcuts
 │       │   ├── health/   Live checks, alert history and personal settings
 │       │   ├── income/   Payment form, history and analytics
 │       │   ├── notifications/  Header bell, inbox and notification preferences
@@ -451,7 +464,7 @@ portview/
 
 Keep shared rules and value types in `app/domain/` independent of the database and HTTP layer. Schemas can use these types directly. Use `TYPE_CHECKING` for service types used only in method annotations.
 
-Cash, Health alerts, Income, Notifications, Passkeys, Saved views, Security activity and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Health alerts and Watchlist group alert evaluation and email delivery with their preferences.
+Cash, Dashboard, Health alerts, Income, Notifications, Passkeys, Saved views, Security activity and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Health alerts and Watchlist group alert evaluation and email delivery with their preferences.
 
 Reuse the module queries for other features. For example, cash history, holdings and total returns use `income/repository.py` to exclude voided payments and apply date filters.
 
@@ -594,6 +607,8 @@ Run `npm --prefix frontend run test:e2e -- global-search.spec.ts` to check keybo
 
 Run `npm --prefix frontend run test:e2e -- saved-views.spec.ts` to check bookmarks across sessions, account isolation, mobile filters, stale edits and recovery from failed requests.
 
+Run `npm --prefix frontend run test:e2e -- dashboard-layout.spec.ts` to check chart order, pinning, cross-session conflicts, keyboard controls, mobile retries and shared demo defaults.
+
 Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
 
 CI runs the same suite on pull requests and pushes to `main`. Download the `playwright-failures` artifact for traces and screenshots within seven days of a failure.
@@ -635,6 +650,8 @@ Revision `6ee75a31099c` adds read status to health alerts, report deliveries and
 Revision `66e4386402b4` adds an empty `notification_mutes` table. All categories remain enabled by default. The API checks expiry when reading preferences, so no new job or environment variable is needed. The migration blocks a downgrade while any indefinite mute or unexpired pause remains.
 
 Revision `618f9ac5adf8` adds an empty `saved_views` table. It needs no new settings or scheduled jobs. The migration blocks a downgrade while any saved views exist.
+
+Revision `f500275e8eec` adds `dashboard_layouts` and `dashboard_pins`. Accounts use the default layout until they save changes. No additional settings or jobs are required. A downgrade is blocked until all accounts have restored the default charts and removed their pins.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 

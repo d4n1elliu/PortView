@@ -1391,6 +1391,131 @@
         "title": "CurrentDrawdown",
         "type": "object"
       },
+      "DashboardChart": {
+        "enum": [
+          "value_history",
+          "performance",
+          "holdings_history",
+          "sector_allocation",
+          "unrealised_pnl"
+        ],
+        "title": "DashboardChart",
+        "type": "string"
+      },
+      "DashboardLayoutRead": {
+        "additionalProperties": false,
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "charts": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardChart"
+            },
+            "maxItems": 5,
+            "title": "Charts",
+            "type": "array"
+          },
+          "pin_limit": {
+            "title": "Pin Limit",
+            "type": "integer"
+          },
+          "pinned_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Pinned Ids",
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "views": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardView"
+            },
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision",
+          "charts",
+          "pinned_ids",
+          "can_manage",
+          "pin_limit",
+          "views"
+        ],
+        "title": "DashboardLayoutRead",
+        "type": "object"
+      },
+      "DashboardLayoutUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "charts": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardChart"
+            },
+            "maxItems": 5,
+            "title": "Charts",
+            "type": "array"
+          },
+          "pinned_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Pinned Ids",
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "charts",
+          "pinned_ids"
+        ],
+        "title": "DashboardLayoutUpdate",
+        "type": "object"
+      },
+      "DashboardView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "page": {
+            "enum": [
+              "holdings",
+              "trades"
+            ],
+            "title": "Page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "page"
+        ],
+        "title": "DashboardView",
+        "type": "object"
+      },
       "DeliveryHistory": {
         "properties": {
           "items": {
@@ -8788,6 +8913,112 @@
         "summary": "Reverse",
         "tags": [
           "corporate actions"
+        ]
+      }
+    },
+    "/dashboard/layout": {
+      "get": {
+        "operationId": "get_layout_dashboard_layout_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardLayoutRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Layout",
+        "tags": [
+          "dashboard"
+        ]
+      },
+      "put": {
+        "operationId": "save_layout_dashboard_layout_put",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardLayoutUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardLayoutRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Layout",
+        "tags": [
+          "dashboard"
         ]
       }
     },

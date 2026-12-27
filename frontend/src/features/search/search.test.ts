@@ -92,6 +92,8 @@ describe('global search', () => {
 
   it.each([
     ['dividends', '/income'],
+    ['dividend csv', '/income'],
+    ['payment import history', '/income'],
     ['passkeys', '/account'],
     ['rebalance', '/allocation'],
     ['returns', '/dashboard'],

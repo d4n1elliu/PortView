@@ -19,7 +19,7 @@ export const ledgerLabels = {
     template: '/income-payments-template.csv',
     help: 'Enter the net dividend or distribution for the whole position. PortView adds it to cash automatically. Do not also record it as a deposit.',
     columns:
-      'Use the ticker, payment date (YYYY-MM-DD), dividend or distribution, and a positive amount with up to two decimal places. A blank currency uses the security’s currency. Record a purchase on or before the payment date first.',
+      'Use dividend or distribution and a positive amount with up to two decimal places. A blank currency uses the security’s currency. The ticker must have a recorded purchase on or before the payment date (YYYY-MM-DD).',
     matches: 'PortView skips matches on ticker, payment date, type and net amount.',
   },
 } as const

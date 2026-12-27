@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, fireEvent } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, it, expect, vi } from 'vitest'
+import type { components } from '../api/generated/schema'
 import type { User } from '../api/types'
 import type { IncomeReport } from '../features/income/api'
 import { AuthContext } from '../lib/auth'
@@ -143,6 +144,7 @@ it('shows payments and filter totals without write controls for analysts', async
   expect(screen.getByText('AUD $35.90')).toBeTruthy()
   expect(screen.queryByText('Record income')).toBeNull()
   expect(screen.queryByText('Void')).toBeNull()
+  expect(screen.queryByText('Import CSV')).toBeNull()
   fireEvent.change(screen.getByLabelText('Calendar year'), { target: { value: '2025' } })
   expect(await screen.findByText('No payments match these filters.')).toBeTruthy()
   expect(fetch.mock.calls.at(-1)?.[0]).toContain('year=2025')
@@ -294,4 +296,161 @@ it('refreshes analytics for the payment year after recording income', async () =
   await screen.findByText('Payment recorded.')
   await screen.findByText('Monthly income')
   expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/\/income\/analytics\?year=2025$/)
+})
+
+const dividend = {
+  ticker: 'BHP',
+  paid_on: '2025-03-05',
+  kind: 'dividend',
+  amount: '12.30',
+  currency: 'AUD',
+} as const
+
+const preview: components['schemas']['IncomePreview'] = {
+  review: 'reviewed-income',
+  rows: [
+    { row_number: 2, payment: dividend, saved_id: null, repeats_row: null },
+    { row_number: 3, payment: dividend, saved_id: null, repeats_row: 2 },
+    {
+      row_number: 4,
+      payment: {
+        ...dividend,
+        ticker: 'ABC',
+        kind: 'distribution',
+        currency: 'USD',
+        amount: '6.20',
+      },
+      saved_id: null,
+      repeats_row: null,
+    },
+  ],
+  totals: [
+    { currency: 'AUD', dividends: '12.30', distributions: '0.00', total: '12.30' },
+    { currency: 'USD', dividends: '0.00', distributions: '6.20', total: '6.20' },
+  ],
+}
+
+function selectIncomeFile() {
+  const file = new File(['statement'], 'income.csv', { type: 'text/csv' })
+  fireEvent.change(screen.getByLabelText('Income CSV file'), { target: { files: [file] } })
+  fireEvent.click(screen.getByText('Preview payments'))
+  return file
+}
+
+it('reviews new income by currency and returns to unfiltered payments after confirmation', async () => {
+  const fetch = renderIncome(true)
+  await openAnalytics()
+  await screen.findByRole('img')
+  fireEvent.change(screen.getByLabelText('Ticker'), { target: { value: 'BHP' } })
+  await screen.findByRole('img')
+  const previous = fetch.getMockImplementation()!
+  fetch.mockImplementation((url, init) => {
+    if (url.endsWith('/portfolio/data-quality'))
+      return Promise.resolve(Response.json({ issues: [] }))
+    return previous(url, init)
+  })
+  fetch
+    .mockResolvedValueOnce(Response.json(preview))
+    .mockResolvedValueOnce(Response.json({ imported: 2 }))
+  fireEvent.click(screen.getByText('Import CSV'))
+  const file = selectIncomeFile()
+  await screen.findByText('AUD income to add')
+  expect(screen.getByText('USD income to add')).toBeTruthy()
+  expect(within(screen.getByRole('dialog')).getAllByText('Net income')).toHaveLength(2)
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/\/income\/import\/preview$/)
+  expect(fetch.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1)
+  fireEvent.click(screen.getByLabelText('Show duplicates only'))
+  expect(screen.getByText('Same as row 2')).toBeTruthy()
+  expect(screen.queryByText('Row 4')).toBeNull()
+  fireEvent.click(screen.getByText('Confirm import (2)'))
+  await screen.findByText('Imported 2 payments from income.csv. Skipped 1 duplicate.')
+  await screen.findByText('No cash issues found.')
+  await screen.findByText('Payment history')
+  expect(screen.getByLabelText('Ticker')).toHaveProperty('value', '')
+  expect(screen.getByLabelText('Calendar year')).toHaveProperty('value', '')
+  const post = fetch.mock.calls.find(([url]) => url.endsWith('/income/import'))
+  const body = post?.[1]?.body as FormData
+  expect(body.get('file')).toBe(file)
+  expect(body.get('review')).toBe(preview.review)
+})
+
+it('blocks invalid and already saved income and discards a stale preview', async () => {
+  const fetch = renderIncome(true)
+  await screen.findByText('Payment history')
+  const errors = [{ row: 3, column: 'ticker', message: 'Record a purchase first.' }]
+  fetch
+    .mockResolvedValueOnce(Response.json({ detail: 'Nothing saved.', errors }, { status: 422 }))
+    .mockResolvedValueOnce(
+      Response.json({ ...preview, totals: [], rows: [{ ...preview.rows[0], saved_id: 42 }] }),
+    )
+    .mockResolvedValueOnce(Response.json(preview))
+    .mockResolvedValueOnce(Response.json({ detail: 'Review the file again.' }, { status: 409 }))
+  fireEvent.click(screen.getByText('Import CSV'))
+  selectIncomeFile()
+  await screen.findByText('Row 3, ticker · Record a purchase first.')
+  expect(screen.queryByText(/Confirm import/)).toBeNull()
+  selectIncomeFile()
+  await screen.findByText(/Every payment matches/)
+  expect(screen.getByText('Saved #42')).toBeTruthy()
+  expect(screen.queryByText(/Confirm import/)).toBeNull()
+  fireEvent.click(screen.getByText('Change file'))
+  selectIncomeFile()
+  fireEvent.click(await screen.findByText('Confirm import (2)'))
+  await screen.findByText('Review the file again.')
+  expect(screen.getByText('Preview payments')).toHaveProperty('disabled', true)
+  expect(screen.queryByText(/Confirm import/)).toBeNull()
+  expect(screen.queryByText(/Imported 2/)).toBeNull()
+})
+
+async function reviewBatch(operations: boolean) {
+  const fetch = renderIncome(operations)
+  await screen.findByText('Payment history')
+  const batch = {
+    id: 12,
+    file_name: 'income.csv',
+    row_count: 2,
+    revision: 2,
+    imported_by: 'Operator',
+    created_at: '2025-04-01T09:30:00Z',
+    rolled_back_at: null,
+  }
+  fetch
+    .mockResolvedValueOnce(Response.json({ items: [batch], total: 1, limit: 10, offset: 0 }))
+    .mockResolvedValueOnce(
+      Response.json([
+        { ...dividend, import_row: 2, voided_at: null },
+        { ...dividend, import_row: 4, voided_at: '2025-04-02T09:30:00Z' },
+      ]),
+    )
+  fireEvent.click(screen.getByText('Import history'))
+  fireEvent.click(await screen.findByText('#12 · income.csv'))
+  await screen.findByText('Voided')
+  expect(fetch.mock.calls.at(-2)?.[0]).toMatch(/\/income\/imports\?limit=/)
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/\/income\/imports\/12\/payments$/)
+  return fetch
+}
+
+it('lets analysts read income batches without rollback controls', async () => {
+  await reviewBatch(false)
+  expect(screen.getByText('Row 4')).toBeTruthy()
+  expect(screen.queryByLabelText('Reason for change')).toBeNull()
+  expect(screen.queryByText('Confirm rollback')).toBeNull()
+})
+
+it('retains the reason when removing income would leave a cash shortfall', async () => {
+  const fetch = await reviewBatch(true)
+  expect(screen.getByText(/removes 1 active payment/)).toBeTruthy()
+  fetch.mockResolvedValueOnce(
+    Response.json({ detail: 'Check later withdrawals.' }, { status: 409 }),
+  )
+  fireEvent.change(screen.getByLabelText('Reason for change'), { target: { value: 'Wrong file' } })
+  fireEvent.click(screen.getByText('Confirm rollback'))
+  await screen.findByText('Check later withdrawals.')
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/\/income\/imports\/12\/rollback$/)
+  expect(JSON.parse(String(fetch.mock.calls.at(-1)?.[1].body))).toEqual({
+    revision: 2,
+    reason: 'Wrong file',
+  })
+  expect(screen.getByLabelText('Reason for change')).toHaveProperty('value', 'Wrong file')
+  expect(screen.queryByText(/Rolled back income import/)).toBeNull()
 })

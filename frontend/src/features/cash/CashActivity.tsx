@@ -44,7 +44,15 @@ export default function CashActivity({ entries, onVoid }: Props) {
                   )}
                 </div>
               ) : (
-                <TickerLink ticker={entry.reference} />
+                <>
+                  <TickerLink ticker={entry.reference} />
+                  {entry.import_batch_id &&
+                    (entry.kind === 'dividend' || entry.kind === 'distribution') && (
+                      <p className="text-xs text-slate-600">
+                        Income import #{entry.import_batch_id}
+                      </p>
+                    )}
+                </>
               )}
             </div>
             <p className="text-right font-medium tabular-nums max-sm:col-start-2 max-sm:row-start-1">

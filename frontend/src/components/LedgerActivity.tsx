@@ -21,6 +21,8 @@ const LABELS: Record<string, string> = {
   reverse_split: 'Reversed split',
   income: 'Recorded payment',
   void_income: 'Voided payment',
+  import_income: 'Imported income payments',
+  rollback_income: 'Rolled back income import',
   import: 'Imported batch',
   rollback: 'Rolled back batch',
   correction: 'Corrected trade',

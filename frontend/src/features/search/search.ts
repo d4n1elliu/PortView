@@ -80,6 +80,7 @@ const keywords: Record<string, string> = {
   [ROUTES.allocation]: 'rebalance scenarios',
   [ROUTES.trades]: 'transactions splits csv',
   [ROUTES.cash]: 'import csv transfers funding history',
+  [ROUTES.income]: 'import csv payments history',
   [ROUTES.notificationPreferences]: 'mute pause snooze alerts',
 }
 

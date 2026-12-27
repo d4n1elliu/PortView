@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { CashBalance } from '../features/cash/api'
+import * as holdingsApi from '../api/holdings'
+import * as cashApi from '../features/cash/api'
 import * as dashboard from '../features/dashboard/api'
 import { defaultCharts } from '../features/dashboard/layout'
 import type { Holding, PortfolioHistoryPoint, PortfolioPerformance } from '../api/types'
@@ -68,7 +69,7 @@ function renderDashboard(
   holdings: Holding[],
   withHistory = false,
   pastHoldings?: Holding[],
-  cash: CashBalance[] = [],
+  cash: cashApi.CashBalance[] = [],
   decline = '0',
 ) {
   const fetch = vi.fn(async (url: string) => {
@@ -169,7 +170,7 @@ function stat(label: string) {
   return screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent
 }
 
-const cashBalance: CashBalance = {
+const cashBalance: cashApi.CashBalance = {
   currency: 'AUD',
   balance: '120.00',
   deposits: '4200.00',
@@ -194,6 +195,7 @@ describe('Cash on the dashboard', () => {
     expect(await screen.findByText('Portfolio value over time')).toBeTruthy()
     expect(await screen.findByRole('table', { name: /Portfolio values/ })).toBeTruthy()
     expect(stat('Closing value')).toBe('$120.00')
+    expect(screen.queryByRole('heading', { name: 'Portfolio mix' })).toBeNull()
     expect(
       fetch.mock.calls.some(([url]) =>
         url.endsWith('/portfolio/value-history?currency=AUD&period=inception'),
@@ -234,6 +236,11 @@ describe('Cash on the dashboard', () => {
     await screen.findByText('Portfolio value (USD)')
     expect(stat('Portfolio value (AUD)')).toBe('$4,620.00')
     expect(stat('Portfolio value (USD)')).toBe('USD\u00a045.00')
+    const usd = screen.getByRole('region', { name: 'USD portfolio value' })
+    expect(within(usd).queryByText('Portfolio mix')).toBeNull()
+    expect(screen.getByText('Total P&L').compareDocumentPosition(usd)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
   })
 
   it('keeps the cash balance visible when a missing quote prevents a full valuation', async () => {
@@ -242,6 +249,7 @@ describe('Cash on the dashboard', () => {
     expect(stat('Cash balance')).toBe('$120.00')
     expect(stat('Portfolio value (AUD)')).toBe('—')
     expect(screen.getByText(/needs a price/)).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Portfolio mix' })).toBeNull()
   })
 
   it.each([{ first_shortfall_on: '2026-02-02' }, { oversold: true }])(
@@ -251,9 +259,120 @@ describe('Cash on the dashboard', () => {
       expect(await screen.findByText(/cash history is incomplete/)).toBeTruthy()
       expect(screen.queryByText('Cash balance')).toBeNull()
       expect(screen.queryByText('Portfolio value (AUD)')).toBeNull()
+      expect(screen.queryByText('Portfolio mix')).toBeNull()
       expect(stat('Market value')).toBe('$4,500.00')
     },
   )
+})
+
+describe('Dashboard portfolio mix', () => {
+  it('ranks open positions by value, groups the remainder and counts cash once', async () => {
+    const fetch = renderDashboard(
+      [
+        closed,
+        makeHolding({ ticker: 'WES', market_value: '79.99' }),
+        makeHolding({ ticker: 'CBA', market_value: '400.00' }),
+        makeHolding({ ticker: 'VAS', market_value: '150.00' }),
+        makeHolding({ ticker: 'TLS', market_value: '50.01' }),
+        makeHolding({ ticker: 'WOW', market_value: '200.00' }),
+      ],
+      false,
+      undefined,
+      [cashBalance],
+    )
+    const panel = within(await screen.findByRole('region', { name: 'AUD portfolio value' }))
+    const list = panel.getByRole('list', { name: 'AUD share of portfolio value' })
+    const lines = () =>
+      within(list)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent)
+    expect(stat('Portfolio value (AUD)')).toBe('$1,000.00')
+    expect(lines()).toEqual(['Holdings $880.00 88.0%', 'Cash $120.00 12.0%'])
+    const positions = panel.getByRole('button', { name: 'Positions' })
+    fireEvent.click(positions)
+    expect(positions.getAttribute('aria-pressed')).toBe('true')
+    expect(lines()).toEqual([
+      'CBA $400.00 40.0%',
+      'WOW $200.00 20.0%',
+      'VAS $150.00 15.0%',
+      'Other (2) $130.00 13.0%',
+      'Cash $120.00 12.0%',
+    ])
+    expect(panel.getByRole('link', { name: 'CBA' }).getAttribute('href')).toBe('/securities/CBA')
+    fireEvent.click(panel.getByRole('button', { name: 'Assets' }))
+    expect(positions.getAttribute('aria-pressed')).toBe('false')
+    expect(lines()).toEqual(['Holdings $880.00 88.0%', 'Cash $120.00 12.0%'])
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith('/cash/balances'))).toHaveLength(1)
+    expect(fetch.mock.calls.filter(([url]) => url.includes('/holdings?'))).toHaveLength(1)
+  })
+
+  it('keeps the value, percentages and selected view independent for each currency', async () => {
+    renderDashboard(
+      [
+        makeHolding({ ticker: 'TLS', market_value: '360.00', price_status: 'stale' }),
+        makeHolding({ ticker: 'XYZ', market_value: '40.00', currency: 'USD' }),
+      ],
+      false,
+      undefined,
+      [cashBalance, { ...cashBalance, currency: 'USD', balance: '60.00' }],
+    )
+    const aud = within(await screen.findByRole('region', { name: 'AUD portfolio value' }))
+    const usd = within(screen.getByRole('region', { name: 'USD portfolio value' }))
+    fireEvent.click(aud.getByRole('button', { name: 'Positions' }))
+    expect(stat('Portfolio value (AUD)')).toBe('$480.00')
+    expect(stat('Portfolio value (USD)')).toBe('USD\u00a0100.00')
+    expect(aud.getByText('Includes stale prices')).toBeTruthy()
+    expect(aud.getByText('View cash activity').getAttribute('href')).toBe('/cash?currency=AUD')
+    expect(usd.getByText('View cash activity').getAttribute('href')).toBe('/cash?currency=USD')
+    expect(aud.getByRole('list').textContent).toContain('TLS $360.00 75.0%')
+    expect(usd.getByRole('list').textContent).toContain('Holdings USD\u00a040.00 40.0%')
+    expect(usd.getByRole('button', { name: 'Assets' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByText('Total P&L')).toBeNull()
+  })
+
+  it('does not turn a partial valuation into percentages', async () => {
+    renderDashboard([makeHolding(), makeUnpricedHolding({ ticker: 'CBA' })], false, undefined, [
+      cashBalance,
+    ])
+    await screen.findByText(/needs a price/)
+    expect(stat('Portfolio value (AUD)')).toBe('—')
+    expect(stat('Market value (partial)')).toBe('$4,500.00')
+    expect(screen.queryByText('Portfolio mix')).toBeNull()
+  })
+
+  it('shows a zero total without dividing by it', async () => {
+    renderDashboard([makeHolding({ market_value: '0.00' })], false, undefined, [
+      { ...cashBalance, balance: '0.00' },
+    ])
+    await screen.findByText('Portfolio value (AUD)')
+    expect(stat('Portfolio value (AUD)')).toBe('$0.00')
+    expect(screen.queryByText('Portfolio mix')).toBeNull()
+  })
+
+  it('keeps holdings visible when cash fails and restores the mix after retry', async () => {
+    vi.spyOn(cashApi, 'getCashBalances').mockRejectedValueOnce(new Error('Balances offline'))
+    const fetch = renderDashboard([makeHolding()], false, undefined, [cashBalance])
+    await screen.findByText(/Could not load cash/)
+    expect(stat('Market value')).toBe('$4,500.00')
+    expect(screen.queryByText('Portfolio mix')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText('Portfolio mix')
+    expect(stat('Portfolio value (AUD)')).toBe('$4,620.00')
+    expect(fetch.mock.calls.filter(([url]) => url.includes('/holdings?'))).toHaveLength(1)
+  })
+
+  it('never presents a cash-only value before holdings load and refreshes both on retry', async () => {
+    vi.spyOn(holdingsApi, 'listHoldings').mockRejectedValueOnce(new Error('Holdings offline'))
+    const fetch = renderDashboard([makeHolding()], false, undefined, [cashBalance])
+    await screen.findByText('Holdings offline')
+    const cashRequests = () => fetch.mock.calls.filter(([url]) => url.endsWith('/cash/balances'))
+    expect(cashRequests()).toHaveLength(1)
+    expect(screen.queryByText('Portfolio value (AUD)')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText('Portfolio mix')
+    expect(cashRequests()).toHaveLength(2)
+    expect(stat('Portfolio value (AUD)')).toBe('$4,620.00')
+  })
 })
 
 it('refreshes personal price targets with the rest of the dashboard', async () => {
@@ -266,6 +385,11 @@ it('refreshes personal price targets with the rest of the dashboard', async () =
   expect(before).toBeGreaterThan(0)
   fireEvent.click(screen.getByRole('button', { name: 'Refresh dashboard' }))
   await waitFor(() => expect(requests()).toBeGreaterThan(before))
+  await waitFor(() =>
+    expect(
+      fetch.mock.calls.filter(([url]) => url.endsWith('/cash/balances')).length,
+    ).toBeGreaterThan(1),
+  )
   await waitFor(() =>
     expect(
       fetch.mock.calls.filter(([url]) => url.includes('/watchlist/alerts?')).length,

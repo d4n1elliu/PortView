@@ -228,6 +228,12 @@ When you change a filter or sort order, **Modified** appears. Choose **Reset** t
 
 ### Personal dashboard
 
+The Dashboard shows portfolio value, cash balance and net deposits separately for each currency. **View cash activity** opens the matching ledger. When the account holds more than one currency, the Cash page filters to the currency you selected.
+
+In **Portfolio mix**, choose **Assets** to compare holdings with cash or **Positions** to see each security’s share of the total, including cash. Select a ticker to review its price history. For more than four open positions, the three largest are shown individually and the rest are grouped under **Other**.
+
+The mix requires a positive portfolio value, at least one open position, complete cash history and a price for every open position in that currency. Stale prices are flagged. Missing prices leave the full value unavailable. Cash-only balances still appear without a chart.
+
 On a personal account, open **Dashboard → Customise**. Shared demo accounts use the default layout.
 
 1. Select any of the five charts and use the up and down arrows to change their order. Portfolio health, balances and warnings stay visible even if you hide every chart.
@@ -293,7 +299,7 @@ The sender skips stale, missing or corrected closes, changed or removed targets,
 
 ### Portfolio report centre
 
-Open **Dashboard → Portfolio reports** or **Account → Portfolio reports → Preview and history**. Choose **Weekly** or **Monthly** to see the latest completed period. Step through earlier periods or pick any date within one and select **Go**. **Print / Save PDF** uses the displayed figures across all currencies. Previews work without email settings or a subscription and never send mail.
+Open **Dashboard → Reports** or **Account → Portfolio reports → Preview and history**. Choose **Weekly** or **Monthly** to see the latest completed period. Step through earlier periods or pick any date within one and select **Go**. **Print / Save PDF** uses the displayed figures across all currencies. Previews work without email settings or a subscription and never send mail.
 
 **Delivery history** shows only your scheduled emails, including the outcome, number of attempts and next retry when applicable. **Sent** means the mail server accepted the message. History starts when this version is deployed and remains available if you disable a schedule. **View period** and links in emails rebuild the report from current records, so later corrections can change the figures.
 
@@ -373,7 +379,7 @@ Scenarios use one currency and require current prices, a positive portfolio valu
 
 ### Portfolio statements
 
-Open **Dashboard → Portfolio statement**. The default covers the current month to date in AUD. Choose a preset or enter an inclusive date range, select a currency and choose **Apply filters**. All signed-in users can use **Print / Save PDF**. Operations and Portfolio Managers can also select **Export positions CSV** when the statement has positions.
+Open **Dashboard → Statement**. The default covers the current month to date in AUD. Choose a preset or enter an inclusive date range, select a currency and choose **Apply filters**. All signed-in users can use **Print / Save PDF**. Operations and Portfolio Managers can also select **Export positions CSV** when the statement has positions.
 
 - **Reconciliation.** Opening value uses holdings and cash at the close before the first day. Add deposits, subtract withdrawals and add period P&L to reach closing value. Period P&L includes trade fees and net income paid during the period, even after a sale. Positions include full exits and trades opened and closed within the period.
 - **Data quality.** Stale prices remain visible with their dates. A missing price, an oversold position or incomplete funding leaves affected figures blank in the CSV and marked with a dash on screen. Check the warnings before using the totals.
@@ -383,7 +389,7 @@ The authenticated API accepts `date_from`, `date_to` and `currency` on `GET /por
 
 ### Broker reconciliation
 
-Go to **Dashboard → Portfolio statement**, apply the closing date and currency, then select **Compare with broker**. Choose a complete positions CSV, enter the broker’s closing cash balance or provide both. Select **Compare balances**. Every signed-in role can run this check in the browser. PortView does not upload or store the broker data, change the ledger or include the comparison in printed statements.
+Go to **Dashboard → Statement**, apply the closing date and currency, then select **Compare with broker**. Choose a complete positions CSV, enter the broker’s closing cash balance or provide both. Select **Compare balances**. Every signed-in role can run this check in the browser. PortView does not upload or store the broker data, change the ledger or include the comparison in printed statements.
 
 Use **Download CSV template** for a blank file, or export positions from PortView to compare two snapshots for the same closing date. This example covers two positions at the close of 31 March 2026.
 

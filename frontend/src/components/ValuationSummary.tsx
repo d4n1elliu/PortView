@@ -15,7 +15,17 @@ function ValuationSummary({ summary, profit, currency }: ValuationSummaryProps) 
   const suffix = summary && profit.totalPnl === null ? ' (partial)' : ''
   return (
     <StatTiles
+      compact
       stats={[
+        {
+          label: 'Total P&L',
+          value:
+            profit.totalPnl === null ? (
+              NO_VALUE
+            ) : (
+              <Profit amount={profit.totalPnl} currency={currency} />
+            ),
+        },
         {
           label: `Market value${suffix}`,
           value: summary ? formatCurrency(summary.marketValue, currency) : NO_VALUE,
@@ -42,15 +52,6 @@ function ValuationSummary({ summary, profit, currency }: ValuationSummaryProps) 
         {
           label: 'Cash income',
           value: formatCurrency(profit.cashIncome, currency),
-        },
-        {
-          label: 'Total P&L',
-          value:
-            profit.totalPnl === null ? (
-              NO_VALUE
-            ) : (
-              <Profit amount={profit.totalPnl} currency={currency} />
-            ),
         },
       ]}
     />

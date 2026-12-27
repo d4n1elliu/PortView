@@ -33,3 +33,15 @@ def test_monthly_income_includes_zero_amounts_as_decimal_strings():
     for key in ("dividends", "distributions", "total", "previous_total"):
         assert month[key] == "0.00"
         assert schema["properties"][key]["type"] == "string"
+
+
+@pytest.mark.parametrize("name", ["CashBalance", "CashEntry", "TransferRead", "WatchlistItem"])
+def test_cash_and_watchlist_responses_include_default_fields(name):
+    schema = app.openapi()["components"]["schemas"][name]
+    assert set(schema["required"]) == set(schema["properties"])
+
+
+def test_transfer_reference_is_optional_on_input():
+    schema = app.openapi()["components"]["schemas"]["TransferInput"]
+    assert "reference" not in schema["required"]
+    assert schema["properties"]["reference"]["default"] == ""

@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import PASSWORD_LOCKED_EMAILS
+from app.domain.demo_accounts import DEMO_ACCOUNTS
 from app.models import User
 from app.modules.passkeys.repository import clear_challenges
 from app.services.passwords import hash_password, verify_password
@@ -36,14 +37,20 @@ def _placeholder_hash() -> str:
 
 def set_password(
     db: Session, user: User, password: str, *, keep_session_id: str | None = None
-) -> None:
+) -> int:
+    """The caller commits this change and its security event together."""
     user.password_hash = hash_password(password)
     user.reset_token_hash = None
     user.reset_expires_at = None
     clear_challenges(db, user.id)
-    end_user_sessions(db, user.id, datetime.now(UTC), keep_session_id)
-    db.commit()
+    return end_user_sessions(db, user.id, datetime.now(UTC), keep_session_id)
 
 
 def password_is_locked(user: User) -> bool:
     return user.email in PASSWORD_LOCKED_EMAILS
+
+
+def is_personal_account(user: User) -> bool:
+    return not password_is_locked(user) and all(
+        user.email != account["email"] for account in DEMO_ACCOUNTS
+    )

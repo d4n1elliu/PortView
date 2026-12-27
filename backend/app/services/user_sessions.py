@@ -18,7 +18,7 @@ def start_session(db: Session, user: User, now: datetime, *, user_agent: str = "
         expires_at=now + timedelta(minutes=SESSION_MINUTES),
     )
     db.add(session)
-    db.commit()
+    db.flush()
     return session
 
 
@@ -112,7 +112,6 @@ def revoke_other_sessions(db: Session, session: UserSession, reference: UUID | N
     if reference is not None:
         statement = statement.where(UserSession.reference == reference)
     result = db.execute(statement.values(ended_at=now))
-    db.commit()
     return result.rowcount
 
 
@@ -121,14 +120,14 @@ def end_session(db: Session, session: UserSession, now: datetime) -> None:
     db.commit()
 
 
-def end_user_sessions(db: Session, user_id: int, now: datetime, keep_id: str | None = None) -> None:
-    """The caller commits revocation with the account change."""
+def end_user_sessions(db: Session, user_id: int, now: datetime, keep_id: str | None = None) -> int:
+    """Return the number of active sessions ended by the account change."""
     statement = update(UserSession).where(
-        UserSession.user_id == user_id, UserSession.ended_at.is_(None)
+        UserSession.user_id == user_id, UserSession.ended_at.is_(None), UserSession.expires_at > now
     )
     if keep_id is not None:
         statement = statement.where(UserSession.id != keep_id)
-    db.execute(statement.values(ended_at=now))
+    return db.execute(statement.values(ended_at=now)).rowcount
 
 
 def _delete_expired_sessions(db: Session, user: User, now: datetime) -> None:

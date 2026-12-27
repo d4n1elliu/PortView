@@ -5,8 +5,15 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.domain.demo_accounts import DEMO_ACCOUNTS
-from app.models import Passkey, PasskeyChallenge, RecoveryCode, User, UserSession
+from app.models import (
+    ActivityKind,
+    AuthMethod,
+    Passkey,
+    PasskeyChallenge,
+    RecoveryCode,
+    User,
+    UserSession,
+)
 from app.modules.passkeys import ceremony, repository
 from app.modules.passkeys.schemas import (
     BeginChange,
@@ -17,6 +24,7 @@ from app.modules.passkeys.schemas import (
     VerificationChallenge,
     VerifyFactor,
 )
+from app.modules.security_activity import service as activity
 from app.services import user_sessions, users
 
 CHALLENGE_LIFETIME = timedelta(minutes=5)
@@ -40,14 +48,8 @@ class SiteUnavailable(Exception):
     pass
 
 
-def can_manage(user: User) -> bool:
-    return not users.password_is_locked(user) and all(
-        user.email != account["email"] for account in DEMO_ACCOUNTS
-    )
-
-
 def overview(db: Session, user: User) -> PasskeyOverview:
-    allowed = can_manage(user)
+    allowed = users.is_personal_account(user)
     return PasskeyOverview(
         can_manage=allowed,
         passkeys=repository.for_user(db, user.id) if allowed else [],
@@ -133,7 +135,13 @@ def begin_change(
 
 
 def _verify(
-    db: Session, user: User, keys: list[Passkey], pending: PasskeyChallenge, proof: VerifyFactor
+    db: Session,
+    user: User,
+    keys: list[Passkey],
+    pending: PasskeyChallenge,
+    proof: VerifyFactor,
+    *,
+    login_client: str | None = None,
 ) -> None:
     if proof.credential is not None:
         key = ceremony.authenticate(_site(), pending.challenge, user, keys, proof.credential)
@@ -148,26 +156,33 @@ def _verify(
     ):
         return
     # A failed verification also spends this challenge.
+    if login_client is not None:
+        activity.record(db, user, ActivityKind.SIGN_IN_FAILED, login_client, method=proof.method)
     db.commit()
     raise InvalidFactor("Verification failed. Start again with your password.")
 
 
-def verify_login(db: Session, proof: VerifyFactor) -> tuple[User, str | None]:
+def verify_login(db: Session, proof: VerifyFactor, client_label: str) -> tuple[User, str | None]:
     user = repository.lock_login_account(db, proof.challenge_id)
     if user is None:
         raise ChallengeExpired
     pending = repository.consume(db, proof.challenge_id, user.id, None, ("login",))
     if pending is None:
         raise ChallengeExpired
-    _verify(db, user, repository.for_user(db, user.id), pending, proof)
+    _verify(db, user, repository.for_user(db, user.id), pending, proof, login_client=client_label)
     # Session creation commits both code replacement and challenge consumption.
     replacement = _issue_code(db, user.id) if proof.recovery_code is not None else None
     return user, replacement
 
 
-def _finish_change(db: Session, session: UserSession) -> None:
+def _finish_change(
+    db: Session, session: UserSession, kind: ActivityKind, method: AuthMethod | None = None
+) -> None:
     repository.clear_challenges(db, session.user_id)
-    user_sessions.end_user_sessions(db, session.user_id, datetime.now(UTC), session.id)
+    ended = user_sessions.end_user_sessions(db, session.user_id, datetime.now(UTC), session.id)
+    activity.record(
+        db, session.user, kind, session.client_label, method=method, sessions_ended=ended
+    )
     db.commit()
 
 
@@ -188,17 +203,20 @@ def verify_change(
 
     codes = []
     if action == "disable":
+        kind = ActivityKind.TWO_FACTOR_DISABLED
         for key in keys:
             db.delete(key)
         repository.clear_codes(db, user.id)
     elif action == "remove":
+        kind = ActivityKind.PASSKEY_REMOVED
         target = next((key for key in keys if key.reference == pending.target), None)
         if target is None or len(keys) < 2:
             raise ChangeConflict("Refresh the page to check your current passkeys.")
         db.delete(target)
-    elif action == "regenerate":
+    else:
+        kind = ActivityKind.RECOVERY_CODES_REPLACED
         codes = _replace_codes(db, user.id)
-    _finish_change(db, session)
+    _finish_change(db, session, kind, proof.method)
     return action, PasskeyChange(recovery_codes=codes)
 
 
@@ -224,5 +242,5 @@ def register(db: Session, session: UserSession, data: RegisterPasskey) -> Passke
         db.commit()
         raise ChangeConflict("This passkey is already registered. Try another device.")
     codes = _replace_codes(db, user.id) if first else []
-    _finish_change(db, session)
+    _finish_change(db, session, ActivityKind.PASSKEY_ADDED)
     return PasskeyChange(recovery_codes=codes)

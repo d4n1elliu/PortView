@@ -16,9 +16,12 @@ class FakeSession:
     def add(self, row):
         if isinstance(row, UserSession):
             row.user_id = row.user.id
-        self.user_sessions.append(row)
+            self.user_sessions.append(row)
 
     def commit(self):
+        pass
+
+    def flush(self):
         pass
 
     def scalars(self, statement):

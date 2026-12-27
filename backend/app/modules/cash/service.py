@@ -1,3 +1,4 @@
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -8,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     CashTransfer,
+    IncomeKind,
+    IncomePayment,
     LedgerEvent,
     StockSplit,
     Trade,
@@ -105,6 +108,7 @@ def _entries(
                 currency=payment.security.currency,
                 reference=payment.security.ticker,
                 amount=payment.amount,
+                import_batch_id=payment.import_batch_id,
             )
         )
 
@@ -190,6 +194,34 @@ def list_cash(
         currencies=repository.currencies(db),
         as_of=as_of,
     )
+
+
+def lock_ledger(db: Session, currencies: set[str]) -> None:
+    for currency in sorted(currencies):
+        repository.lock_currency(db, currency)
+    lock_securities(db, repository.security_ids(db, currencies))
+
+
+def check_income_removal(db: Session, payments: list[IncomePayment]) -> None:
+    if not payments:
+        return
+    lock_ledger(db, {payment.security.currency for payment in payments})
+    ids = {payment.id for payment in payments}
+    removed = defaultdict(Decimal)
+    entries, _ = cash_history(db, market_today())
+    for day, activity in groupby(entries, key=lambda e: e.effective_date):
+        closes = {}
+        for entry in activity:
+            if entry.kind in IncomeKind and entry.id in ids:
+                removed[entry.currency] += entry.amount
+            closes[entry.currency] = entry.balance
+        for currency, balance in closes.items():
+            # Allow corrections in incomplete histories, but protect funded daily closes.
+            if 0 <= balance < removed[currency]:
+                raise LedgerConflict(
+                    f"Removing this income would leave a {currency} shortfall of "
+                    f"{removed[currency] - balance:.2f} on {day}. Check your cash history first."
+                )
 
 
 def first_shortfall(

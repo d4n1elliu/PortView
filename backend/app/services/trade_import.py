@@ -1,5 +1,3 @@
-import hashlib
-import json
 from collections import Counter
 
 from sqlalchemy.orm import Session
@@ -7,11 +5,11 @@ from sqlalchemy.orm import Session
 from app.config import IMPORT_MAX_ROWS
 from app.domain.imports import ImportDuplicateError, ImportRowsError, RowError
 from app.domain.trades import TradeSide, ValidatedTrade
-from app.models import ImportBatch, LedgerEvent, StockSplit, Trade, User
-from app.models.import_batch import FILE_NAME_LENGTH
+from app.models import StockSplit, Trade, User
+from app.models.import_batch import ImportKind
 from app.schemas.trade_preview import PreviewRow, TradePreview
 from app.services.csv_parsing import decode_csv, read_rows
-from app.services.import_batches import check_file
+from app.services.import_batches import check_file, record_batch, review_token
 from app.services.market_time import market_today
 from app.services.positions import ZERO
 from app.services.securities import list_securities, lock_securities
@@ -68,13 +66,12 @@ def _review(
     buys = sum(t.side == TradeSide.BUY for t in selected)
     # Bind confirmation to this file, selection and the relevant ledger history.
     splits = active_splits(db, set(ids.values()))
-    snapshot = [
+    review = review_token(
         file_hash,
         sorted(keep),
         [(t.id, trade_key(t)) for t in saved],
         sorted(s.id for s in splits),
-    ]
-    review = hashlib.sha256(json.dumps(snapshot, default=str).encode()).hexdigest()
+    )
     return (
         TradePreview(
             rows=preview,
@@ -114,13 +111,15 @@ def import_trades_csv(
     if not trades:
         raise ImportDuplicateError("Every row was skipped. Nothing was saved.")
 
-    batch = ImportBatch(
-        file_name=file_name[:FILE_NAME_LENGTH],
-        file_hash=file_hash,
-        row_count=len(trades),
-        imported_by_id=user.id,
+    batch = record_batch(
+        db,
+        ImportKind.TRADES,
+        file_name,
+        file_hash,
+        user,
+        imported=len(trades),
+        skipped=len(preview.rows) - len(trades),
     )
-    db.add(batch)
     db.add_all(
         Trade(
             import_batch=batch,
@@ -132,19 +131,6 @@ def import_trades_csv(
             fees=trade.fees,
         )
         for trade in trades
-    )
-    db.flush()
-    db.add(
-        LedgerEvent(
-            actor_id=user.id,
-            action="import",
-            entity_id=batch.id,
-            after={
-                "file": batch.file_name,
-                "trades": len(trades),
-                "skipped": len(preview.rows) - len(trades),
-            },
-        )
     )
     db.commit()
     return len(trades)

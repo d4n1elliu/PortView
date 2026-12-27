@@ -18,7 +18,19 @@ const COLUMNS: Column<Payment>[] = [
   { header: 'Ticker', render: (p) => <TickerLink ticker={p.ticker} /> },
   { header: 'Paid on', className: 'whitespace-nowrap', render: (p) => formatDate(p.paid_on) },
   { header: 'Type', className: 'capitalize', render: (p) => p.kind },
-  { header: 'Recorded by', render: (p) => p.recorded_by },
+  {
+    header: 'Recorded by',
+    render: (p) => (
+      <>
+        {p.recorded_by}
+        {p.import_batch_id && (
+          <span className="block text-xs text-slate-600">
+            Import #{p.import_batch_id} · Row {p.import_row}
+          </span>
+        )}
+      </>
+    ),
+  },
   {
     header: 'Net cash',
     align: 'right',

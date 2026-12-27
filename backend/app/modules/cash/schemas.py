@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.domain.imports import RowError
 from app.models import CashTransfer, TransferKind
 from app.schemas.common import Page
+from app.schemas.import_batch import ImportPreviewRow
 
 
 class TransferInput(BaseModel):
@@ -22,16 +23,8 @@ class TransferDetails(TransferInput):
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
 
-class TransferPreviewRow(BaseModel):
-    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
-    row_number: int
+class TransferPreviewRow(ImportPreviewRow):
     transfer: TransferDetails
-    saved_id: int | None = None
-    repeats_row: int | None = None
-
-    @property
-    def selected(self) -> bool:
-        return self.saved_id is None and self.repeats_row is None
 
 
 class TransferImpact(BaseModel):

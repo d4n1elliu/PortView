@@ -1,4 +1,7 @@
 import hashlib
+import json
+from collections.abc import Iterable
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -6,9 +9,25 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.config import MARKET_TIMEZONE
 from app.domain.imports import ImportDuplicateError
-from app.models import ImportBatch
-from app.models.import_batch import ImportKind
+from app.models import CashTransfer, ImportBatch, IncomePayment, LedgerEvent, User
+from app.models.import_batch import FILE_NAME_LENGTH, ImportKind
+from app.schemas.import_batch import ImportPreviewRow
 from app.services.ledger_errors import LedgerConflict, MissingEntry
+
+
+def mark_duplicates(
+    rows: Iterable[tuple[ImportPreviewRow, tuple]], saved: dict[tuple, int]
+) -> None:
+    seen = {}
+    for row, key in rows:
+        row.saved_id = saved.get(key)
+        row.repeats_row = seen.get(key)
+        seen.setdefault(key, row.row_number)
+
+
+def review_token(file_hash: str, *history: object) -> str:
+    snapshot = json.dumps([file_hash, *history], default=str)
+    return hashlib.sha256(snapshot.encode()).hexdigest()
 
 
 def check_file(db: Session, content: bytes) -> str:
@@ -27,6 +46,64 @@ def check_file(db: Session, content: bytes) -> str:
             f"by {earlier.imported_by.name}. Nothing was saved."
         )
     return file_hash
+
+
+def record_batch(
+    db: Session,
+    kind: ImportKind,
+    file_name: str,
+    file_hash: str,
+    user: User,
+    *,
+    imported: int,
+    skipped: int,
+) -> ImportBatch:
+    batch = ImportBatch(
+        kind=kind,
+        file_name=file_name[:FILE_NAME_LENGTH],
+        file_hash=file_hash,
+        row_count=imported,
+        imported_by_id=user.id,
+    )
+    db.add(batch)
+    db.flush()
+    action, unit = {
+        ImportKind.TRADES: ("import", "trades"),
+        ImportKind.CASH: ("import_cash", "transfers"),
+        ImportKind.INCOME: ("import_income", "payments"),
+    }[kind]
+    db.add(
+        LedgerEvent(
+            actor_id=user.id,
+            action=action,
+            entity_id=batch.id,
+            after={"file": batch.file_name, unit: imported, "skipped": skipped},
+        )
+    )
+    return batch
+
+
+def void_imported_rows(
+    db: Session,
+    batch: ImportBatch,
+    active: list[CashTransfer] | list[IncomePayment],
+    reason: str,
+    user: User,
+) -> None:
+    unit = {ImportKind.CASH: "transfers", ImportKind.INCOME: "payments"}[batch.kind]
+    batch.rolled_back_at = datetime.now(UTC)
+    batch.revision += 1
+    for row in active:
+        row.voided_at = batch.rolled_back_at
+    db.add(
+        LedgerEvent(
+            actor_id=user.id,
+            action=f"rollback_{batch.kind}",
+            entity_id=batch.id,
+            reason=reason,
+            before={"file": batch.file_name, unit: len(active)},
+        )
+    )
 
 
 def lock_batch(db: Session, batch_id: int, kind: ImportKind) -> ImportBatch:

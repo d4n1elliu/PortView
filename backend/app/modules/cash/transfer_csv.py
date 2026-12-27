@@ -1,7 +1,7 @@
 from datetime import date
 
 from app.config import IMPORT_MAX_ROWS
-from app.domain.imports import ImportFileError, ImportRowsError, RowError
+from app.domain.imports import ImportRowsError, RowError
 from app.models import TransferKind
 from app.models.common import CASH_AMOUNT
 from app.modules.cash.schemas import TransferDetails, TransferPreviewRow
@@ -46,10 +46,9 @@ def _validate(
 
 
 def parse_transfers(content: bytes, currencies: set[str], today: date) -> list[TransferPreviewRow]:
-    text = decode_csv(content)
-    if "\x00" in text:
-        raise ImportFileError("Remove null characters from the CSV file.")
-    rows = read_rows(text, REQUIRED_COLUMNS, IMPORT_MAX_ROWS, optional_columns=("reference",))
+    rows = read_rows(
+        decode_csv(content), REQUIRED_COLUMNS, IMPORT_MAX_ROWS, optional_columns=("reference",)
+    )
     transfers, errors = validate_all(
         rows, lambda row, number: _validate(row, number, currencies, today)
     )

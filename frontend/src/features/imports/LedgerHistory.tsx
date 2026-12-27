@@ -7,34 +7,41 @@ import Alert from '../../components/ui/Alert'
 import LoadState from '../../components/ui/LoadState'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatCount, formatDateTime } from '../../lib/format'
-import { batchTransfers, listCashImports, rollbackCashImport } from './api'
-import TransferRows from './TransferRows'
+import { batchRows, listBatches, rollbackBatch, type Ledger } from './api'
+import { ledgerLabels } from './labels'
+import ImportRows from './ImportRows'
 
 interface Props {
+  ledger: Ledger
   editable: boolean
   onRolledBack: (message: string) => void
 }
 
 function BatchReview({
+  ledger,
   batch,
   editable,
   onClose,
   onRolledBack,
 }: Props & { batch: ImportBatch; onClose: () => void }) {
-  const load = useCallback((signal: AbortSignal) => batchTransfers(batch.id, signal), [batch.id])
+  const { name, unit, list, effect } = ledgerLabels[ledger]
+  const load = useCallback(
+    (signal: AbortSignal) => batchRows(ledger, batch.id, signal),
+    [ledger, batch.id],
+  )
   const { state, reload } = useApiQuery(load)
   const rows = state.status === 'loaded' ? state.data : undefined
   const active = rows?.filter((row) => !row.voided_at).length ?? 0
   const canRollback = editable && !batch.rolled_back_at && rows?.length === batch.row_count
   return (
     <ReviewDialog
-      title={'Cash import #' + batch.id}
+      title={name + ' import #' + batch.id}
       fixedActions
       action={canRollback ? 'Confirm rollback' : undefined}
       onClose={onClose}
       onSave={async (data) => {
-        await rollbackCashImport(batch, String(data.get('reason')))
-        onRolledBack('Rolled back cash import #' + batch.id + '.')
+        await rollbackBatch(ledger, batch, String(data.get('reason')))
+        onRolledBack('Rolled back ' + ledger + ' import #' + batch.id + '.')
       }}
     >
       <p className="wrap-anywhere">
@@ -46,28 +53,38 @@ function BatchReview({
       <LoadState
         state={state}
         onRetry={reload}
-        loadingText="Loading transfers…"
-        emptyText="No transfers found for this import."
+        loadingText={'Loading ' + unit + 's…'}
+        emptyText={'No ' + unit + 's found for this import.'}
         isEmpty={(entries) => entries.length === 0}
       >
-        {(entries) => <TransferRows rows={entries} rolledBackAt={batch.rolled_back_at} />}
+        {(entries) => (
+          <ImportRows label={list} rows={entries} rolledBackAt={batch.rolled_back_at} />
+        )}
       </LoadState>
       {canRollback && (
         <Alert variant="warning">
           {active
             ? 'Rolling back removes ' +
-              formatCount(active, 'active transfer', 'active transfers') +
-              ' from cash balances. The original rows and audit history are retained.'
-            : 'All transfers were voided. Roll back to allow this file to be imported again.'}
+              formatCount(active, 'active ' + unit, 'active ' + unit + 's') +
+              ' from ' +
+              effect +
+              '. The original rows and audit history are retained.'
+            : 'All ' + unit + 's were voided. Roll back to allow this file to be imported again.'}
         </Alert>
       )}
     </ReviewDialog>
   )
 }
 
-export default function CashImportHistory(props: Props) {
+export default function LedgerHistory(props: Props) {
+  const { ledger } = props
+  const load = useCallback(
+    (limit: number, offset: number, signal: AbortSignal) =>
+      listBatches(ledger, limit, offset, signal),
+    [ledger],
+  )
   return (
-    <ImportBatchList kind="Cash" loadBatches={listCashImports}>
+    <ImportBatchList kind={ledgerLabels[ledger].name} loadBatches={load}>
       {(batch, close) => <BatchReview {...props} batch={batch} onClose={close} />}
     </ImportBatchList>
   )

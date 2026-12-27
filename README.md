@@ -17,7 +17,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
 - **Cash.** Record transfers or import a CSV. Review duplicates and projected cash balances by currency before confirming. Trace individual entries and roll back a file from import history.
 - **Money-weighted returns.** See how the timing and size of transfers affect your return and compare it with the time-weighted return including cash.
-- **Income.** Record dividends and distributions, compare monthly income with the previous year and see each holding's yield on cost. Explore income by holding, sector and currency.
+- **Income.** Record dividends and distributions individually or import a CSV. Preview duplicates and net income by currency, compare monthly receipts with the previous year and see each holding's yield on cost.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
 - **Allocation.** Compare current weights with shared targets by currency, spot drift and concentration, and preview the trades and cash needed to rebalance.
 - **Price scenarios.** Compare how the same market, sector and holding price changes would affect the current portfolio and a rebalance preview.
@@ -98,6 +98,20 @@ flowchart LR
 **Corrections, voids and rollbacks.** Operations can select **Correct** or **Void** on any active trade and enter a reason. Voided trades leave active calculations and exports. Their details remain in audit history and imported rows are marked **Voided** in the batch review. Select a filename in **Import history** to roll back the remaining active rows with a reason. Only a full rollback releases the file for reimport. PortView rejects changes that create or increase a shortfall in units or leave a payment without a preceding purchase.
 
 **Cash income.** On Income, enter the net amount received for the whole position in the security's currency. The payment date may fall after a sale. To correct a receipt, void it with a reason and enter the replacement. Total P&L includes realised trading profit, unrealised profit and recorded income. Market value and cost basis exclude cash income. Historical holdings include payments through the selected date.
+
+**Income imports.** In **Income → Import CSV**, Operations can download the [income template](frontend/public/income-payments-template.csv). Add one row per payment. PortView credits cash automatically, so leave these payments out of deposit files.
+
+```csv
+ticker,paid_on,kind,amount,currency
+BHP,2025-03-05,dividend,12.30,AUD
+VAS,2025-04-15,distribution,36.50,AUD
+```
+
+Save the file as UTF-8. Enter the date you received each payment as `YYYY-MM-DD`. Future dates are rejected. Each ticker needs a recorded purchase on or before its payment date. Use `dividend` or `distribution` and a positive net amount with up to two decimal places. Leave `currency` blank or omit the column to use the security's currency. A different currency fails validation. The default limits are 1 MiB and 5,000 data rows.
+
+Select **Preview payments** to review new amounts by currency. PortView skips matches against active payments and earlier rows using ticker, payment date, type and amount. **Show duplicates only** filters the preview. **Confirm import** saves all new rows together. Fix any row errors first. Changes to the file or relevant payment history require another preview.
+
+In **Income → Import history**, select a file to inspect its saved rows. Operations can enter a reason and select **Confirm rollback** to void the remaining active payments. PortView preserves the audit trail and blocks individual voids and rollbacks that would create a new end-of-day cash shortfall. To import the same file again, roll it back first. The duplicate check also recognises renamed files.
 
 **Income analytics.** Open **Income → Analytics** and choose a ticker or calendar year. The current year runs through today in the market time zone and compares with the same dates last year. Earlier years compare January through December. **Monthly figures** separates dividends from distributions. If the prior period has no receipts, only the cash change is shown. Each currency has its own totals and shares. Select **Sector** to group the filtered payments by the security's current sector.
 
@@ -459,7 +473,7 @@ portview/
 │   │   │   ├── cash/     Transfers, balances and cash history
 │   │   │   ├── dashboard/  Personal chart layouts and saved view pins
 │   │   │   ├── health_alerts/  Personal limits, alert history and email delivery
-│   │   │   ├── income/   Payments and income analytics
+│   │   │   ├── income/   Payments, CSV imports and income analytics
 │   │   │   ├── notifications/  Per-account inbox, bell preferences and read status
 │   │   │   ├── passkeys/ WebAuthn verification and recovery codes
 │   │   │   ├── saved_views/  Account-specific Holdings and Trades settings
@@ -489,6 +503,7 @@ portview/
 │       │   ├── dashboard/  Chart order, layout editor and pinned shortcuts
 │       │   ├── dataQuality/  Cash, trade and closing price checks
 │       │   ├── health/   Live checks, alert history and personal settings
+│       │   ├── imports/  Shared cash and income previews, history and rollback
 │       │   ├── income/   Payment form, history and analytics
 │       │   ├── notifications/  Header bell, inbox and notification preferences
 │       │   ├── onboarding/  Welcome prompt and portfolio setup checks
@@ -638,7 +653,7 @@ make test-e2e
 
 Playwright starts the production web and API images with a separate PostgreSQL database using `docker-compose.e2e.yml`. Keep `127.0.0.1:4173` free. The test API runs migrations, seeds a small portfolio and captures reset emails inside its container. It uses temporary credentials and needs no local environment files, running development servers or SMTP account. The stack is removed after the run.
 
-The suite covers sign-in and recovery, permissions, trade and cash imports, duplicate detection, rollback, charts, failed page downloads and mobile navigation. To run one file, use `npm --prefix frontend run test:e2e -- cash-import.spec.ts`. When a failed test has a trace, open it from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
+The suite covers sign-in and recovery, permissions, trade, cash and income imports, duplicate detection, rollback, charts, failed page downloads and mobile navigation. Run `npm --prefix frontend run test:e2e -- cash-import.spec.ts income-import.spec.ts` to check both statement imports and simultaneous confirmations. When a failed test has a trace, open it from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
 
 Run `npm --prefix frontend run test:e2e -- passkeys.spec.ts` to test enrolment, sign-in, device changes and single-use recovery with Chromium's virtual authenticator on `localhost`. These tests disable traces and screenshots to keep recovery codes out of recordings.
 
@@ -704,6 +719,8 @@ Revision `f500275e8eec` adds `dashboard_layouts` and `dashboard_pins`. Accounts 
 
 Revision `f69bf681ae25` adds `welcome_dismissed` to `users` and `user_sessions`. Existing accounts and sessions see the welcome prompt until dismissed. A downgrade removes these flags, so the prompt will reappear if you upgrade again.
 
+Revision `f4f2a549e1d2` adds income batches and optional source rows to `income_payments`. Existing payments keep their values and have no import reference. No new settings are required. To preserve the audit trail, the migration blocks a downgrade once an income file has been imported, even after rollback.
+
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 
 The refresh saves each security independently. If a fetch or save fails, or a security still has stale or missing prices, the workflow reports a failure and opens or updates an issue. Check the run log for affected tickers. A day without new quotes is fine when the stored close is still current.
@@ -762,7 +779,7 @@ PortView limits requests per address and IP in each backend process. It sends em
 
 ## Known limitations
 
-- Prices are daily closing prices for ASX tickers only. Cash income is entered manually. PortView does not estimate entitlements, calculate tax credits or automatically reinvest dividends.
+- Prices are daily closing prices for ASX tickers only. Cash income must be recorded manually or imported from CSV. PortView does not estimate entitlements, calculate tax credits or automatically reinvest dividends.
 - Operations enters splits manually. PortView supports exact fractional units up to six decimal places. Issuer-specific rounding and cash in lieu of fractions are unsupported.
 - Cash tracking uses trade dates. It does not move funds, synchronise a bank account, model settlement delays or calculate interest.
 - Currencies are not converted. The Dashboard shows a warning if positions use more than one.

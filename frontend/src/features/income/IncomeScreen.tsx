@@ -14,6 +14,10 @@ import { formatCurrency, formatDate } from '../../lib/format'
 import { can } from '../../lib/roles'
 import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
+import CashRecheck from '../dataQuality/CashRecheck'
+import LedgerActions, { type LedgerPanel } from '../imports/LedgerActions'
+import LedgerHistory from '../imports/LedgerHistory'
+import LedgerImport from '../imports/LedgerImport'
 import { getIncomeAnalytics, listIncome, voidPayment } from './api'
 import type { IncomePage, IncomeReport, Payment } from './api'
 import IncomeAnalytics from './IncomeAnalytics'
@@ -27,8 +31,8 @@ export default function IncomeScreen() {
   const [currency, setCurrency] = useState('')
   const [year, setYear] = useState('')
   const [offset, setOffset] = useState(0)
-  const [notice, setNotice] = useState('')
-  const [adding, setAdding] = useState(false)
+  const [notice, setNotice] = useState<{ message: string; recheck: boolean }>()
+  const [panel, setPanel] = useState<LedgerPanel>()
   const [voiding, setVoiding] = useState<Payment>()
   const { state: auth } = useAuth()
   const canManagePayments = can(auth.status === 'signedIn' ? auth.user : null, 'import_trades')
@@ -47,10 +51,19 @@ export default function IncomeScreen() {
   const selectedYear =
     state.status === 'loaded' && 'as_of' in state.data ? state.data.as_of.slice(0, 4) : year
 
-  function refresh(message: string) {
+  function refresh(message: string, recheck = false) {
     setOffset(0)
-    setNotice(message)
+    setPanel(undefined)
+    setNotice({ message, recheck })
     reload()
+  }
+
+  function batchChanged(message: string) {
+    setView('Payments')
+    setTicker('')
+    setCurrency('')
+    setYear('')
+    refresh(message, true)
   }
 
   return (
@@ -60,16 +73,29 @@ export default function IncomeScreen() {
           Cash dividends and distributions count towards Total P&amp;L on the payment date. Select
           Total return on the Dashboard to see their effect on performance.
         </p>
-        {canManagePayments && (
-          <Button onClick={() => setAdding(true)} disabled={!choices.length}>
-            Record income
-          </Button>
-        )}
+        <LedgerActions
+          editable={canManagePayments}
+          disabled={!choices.length}
+          panel={panel}
+          recordLabel="Record income"
+          onChange={(next) => {
+            if (next === 'import') setNotice(undefined)
+            setPanel(next)
+          }}
+        />
       </div>
       {securities.state.status === 'error' && (
         <LoadError message={securities.state.message} onRetry={securities.reload} />
       )}
-      {notice && <Alert variant="success">{notice}</Alert>}
+      {notice && (
+        <div className="space-y-2">
+          <Alert variant="success">{notice.message}</Alert>
+          {notice.recheck && <CashRecheck key={notice.message} />}
+        </div>
+      )}
+      {panel === 'history' && (
+        <LedgerHistory ledger="income" editable={canManagePayments} onRolledBack={batchChanged} />
+      )}
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <ViewSwitch
           label="Income view"
@@ -164,11 +190,18 @@ export default function IncomeScreen() {
         </Link>
         .
       </p>
-      {adding && (
+      {canManagePayments && panel === 'import' && (
+        <LedgerImport
+          ledger="income"
+          onClose={() => setPanel(undefined)}
+          onImported={batchChanged}
+        />
+      )}
+      {canManagePayments && panel === 'record' && (
         <NewPayment
           initialTicker={ticker}
           securities={choices}
-          onClose={() => setAdding(false)}
+          onClose={() => setPanel(undefined)}
           onSaved={(payment) => {
             if (!analytics || ticker !== payment.ticker) setTicker('')
             setCurrency(payment.currency)
@@ -177,7 +210,7 @@ export default function IncomeScreen() {
           }}
         />
       )}
-      {voiding && (
+      {canManagePayments && voiding && (
         <ReviewDialog
           title="Void payment"
           action="Confirm void"

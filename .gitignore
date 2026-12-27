@@ -26,6 +26,7 @@ frontend/playwright-report/
 *.csv
 !backend/sample_data/*.csv
 !frontend/public/cash-transfers-template.csv
+!frontend/public/income-payments-template.csv
 
 # Editors
 .vscode/

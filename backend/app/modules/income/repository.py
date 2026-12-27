@@ -118,3 +118,32 @@ def payment_exists(
 
 def lock_payment(db: Session, payment_id: int) -> IncomePayment | None:
     return db.get(IncomePayment, payment_id, with_for_update=True, populate_existing=True)
+
+
+def payment_batch_id(db: Session, payment_id: int) -> int | None:
+    return db.scalar(select(IncomePayment.import_batch_id).where(IncomePayment.id == payment_id))
+
+
+def batch_payments(db: Session, batch_id: int) -> list[IncomePayment]:
+    query = (
+        select(IncomePayment)
+        .where(IncomePayment.import_batch_id == batch_id)
+        .options(joinedload(IncomePayment.security), joinedload(IncomePayment.recorded_by))
+        .order_by(IncomePayment.import_row)
+        .execution_options(populate_existing=True)
+    )
+    return list(db.scalars(query))
+
+
+def payment_keys(db: Session, security_ids: set[int]) -> dict[tuple, int]:
+    query = select(
+        IncomePayment.security_id,
+        IncomePayment.paid_on,
+        IncomePayment.kind,
+        IncomePayment.amount,
+        IncomePayment.id,
+    ).where(_active(), IncomePayment.security_id.in_(security_ids))
+    return {
+        (security_id, paid_on, kind, amount): payment_id
+        for security_id, paid_on, kind, amount, payment_id in db.execute(query)
+    }

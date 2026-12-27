@@ -580,6 +580,28 @@
         "title": "Body_import_cash_cash_import_post",
         "type": "object"
       },
+      "Body_import_income_income_import_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "review": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Review",
+            "type": "string"
+          }
+        },
+        "required": [
+          "review",
+          "file"
+        ],
+        "title": "Body_import_income_income_import_post",
+        "type": "object"
+      },
       "Body_import_trades_trades_import_post": {
         "properties": {
           "file": {
@@ -644,6 +666,21 @@
           "file"
         ],
         "title": "Body_preview_import_trades_import_preview_post",
+        "type": "object"
+      },
+      "Body_preview_income_import_income_import_preview_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_income_import_income_import_preview_post",
         "type": "object"
       },
       "Body_upload_document_research_documents_post": {
@@ -3224,6 +3261,35 @@
         "title": "IncomePage",
         "type": "object"
       },
+      "IncomePreview": {
+        "properties": {
+          "review": {
+            "title": "Review",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentPreviewRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeTotals"
+            },
+            "title": "Totals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "totals",
+          "review"
+        ],
+        "title": "IncomePreview",
+        "type": "object"
+      },
       "IncomeTotals": {
         "properties": {
           "currency": {
@@ -3911,6 +3977,42 @@
         "title": "PasswordResetAccepted",
         "type": "object"
       },
+      "PaymentDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IncomeKind"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          },
+          "ticker": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticker",
+          "paid_on",
+          "kind",
+          "amount",
+          "currency"
+        ],
+        "title": "PaymentDetails",
+        "type": "object"
+      },
       "PaymentInput": {
         "additionalProperties": false,
         "properties": {
@@ -3950,6 +4052,47 @@
         "title": "PaymentInput",
         "type": "object"
       },
+      "PaymentPreviewRow": {
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/PaymentDetails"
+          },
+          "repeats_row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeats Row"
+          },
+          "row_number": {
+            "title": "Row Number",
+            "type": "integer"
+          },
+          "saved_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Id"
+          }
+        },
+        "required": [
+          "row_number",
+          "saved_id",
+          "repeats_row",
+          "payment"
+        ],
+        "title": "PaymentPreviewRow",
+        "type": "object"
+      },
       "PaymentRead": {
         "additionalProperties": false,
         "properties": {
@@ -3964,6 +4107,28 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "import_batch_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Batch Id"
+          },
+          "import_row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Row"
           },
           "kind": {
             "$ref": "#/components/schemas/IncomeKind"
@@ -3982,6 +4147,18 @@
             "minLength": 1,
             "title": "Ticker",
             "type": "string"
+          },
+          "voided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided At"
           }
         },
         "required": [
@@ -3989,9 +4166,12 @@
           "paid_on",
           "kind",
           "amount",
-          "id",
           "currency",
-          "recorded_by"
+          "id",
+          "recorded_by",
+          "import_batch_id",
+          "import_row",
+          "voided_at"
         ],
         "title": "PaymentRead",
         "type": "object"
@@ -7049,9 +7229,9 @@
         },
         "required": [
           "row_number",
-          "transfer",
           "saved_id",
-          "repeats_row"
+          "repeats_row",
+          "transfer"
         ],
         "title": "TransferPreviewRow",
         "type": "object"
@@ -10349,6 +10529,348 @@
           }
         },
         "summary": "Analytics",
+        "tags": [
+          "income"
+        ]
+      }
+    },
+    "/income/import": {
+      "post": {
+        "operationId": "import_income_income_import_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_income_income_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The file is not a readable CSV for this import."
+          },
+          "409": {
+            "description": "The file or selection conflicts with the current ledger."
+          },
+          "413": {
+            "description": "The file is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRejected"
+                }
+              }
+            },
+            "description": "One or more rows are invalid."
+          }
+        },
+        "summary": "Import Income",
+        "tags": [
+          "income"
+        ]
+      }
+    },
+    "/income/import/preview": {
+      "post": {
+        "operationId": "preview_income_import_income_import_preview_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_income_import_income_import_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomePreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The file is not a readable CSV for this import."
+          },
+          "409": {
+            "description": "The file or selection conflicts with the current ledger."
+          },
+          "413": {
+            "description": "The file is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRejected"
+                }
+              }
+            },
+            "description": "One or more rows are invalid."
+          }
+        },
+        "summary": "Preview Income Import",
+        "tags": [
+          "income"
+        ]
+      }
+    },
+    "/income/imports": {
+      "get": {
+        "operationId": "list_income_imports_income_imports_get",
+        "parameters": [
+          {
+            "description": "Items per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Items per page.",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Items to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Items to skip.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ImportBatchRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Income Imports",
+        "tags": [
+          "income"
+        ]
+      }
+    },
+    "/income/imports/{batch_id}/payments": {
+      "get": {
+        "operationId": "review_income_import_income_imports__batch_id__payments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentRead"
+                  },
+                  "title": "Response Review Income Import Income Imports  Batch Id  Payments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Income Import",
+        "tags": [
+          "income"
+        ]
+      }
+    },
+    "/income/imports/{batch_id}/rollback": {
+      "post": {
+        "operationId": "rollback_income_import_income_imports__batch_id__rollback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportBatchRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rollback Income Import",
         "tags": [
           "income"
         ]

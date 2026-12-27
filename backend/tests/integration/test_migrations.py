@@ -14,6 +14,7 @@ from app.models import (
     DashboardPin,
     HealthAlertPreference,
     ImportBatch,
+    IncomePayment,
     NotificationMute,
     PortfolioAlert,
     PriceAlert,
@@ -61,6 +62,45 @@ APP_TABLES = {
 
 def test_models_match_the_migrations(migrated_engine, alembic):
     alembic("check")
+
+
+def test_income_import_upgrade_preserves_payments_and_other_batches(db, save):
+    owner, stock = save(make_user(), make_security("BHP"))
+    payment = save(
+        IncomePayment(
+            security=stock,
+            paid_on=datetime.now(UTC).date(),
+            kind="dividend",
+            amount=25,
+            recorded_by=owner,
+        )
+    )
+    cash = save(
+        ImportBatch(
+            kind="cash", file_name="cash.csv", file_hash="c" * 64, row_count=1, imported_by=owner
+        )
+    )
+    scripts = ScriptDirectory(str(Path(__file__).resolve().parents[2] / "alembic"))
+    revision = scripts.get_revision("f4f2a549e1d2")
+    with Operations.context(MigrationContext.configure(db.connection())):
+        revision.module.downgrade()
+        revision.module.upgrade()
+        db.expire_all()
+        assert cash.kind == "cash"
+        assert payment.import_batch_id is payment.import_row is None
+        assert payment.amount == 25 and payment.security.ticker == "BHP"
+        save(
+            ImportBatch(
+                kind="income",
+                file_name="income.csv",
+                file_hash="d" * 64,
+                row_count=1,
+                imported_by=owner,
+                rolled_back_at=datetime.now(UTC),
+            )
+        )
+        with pytest.raises(RuntimeError, match="income import history"):
+            revision.module.downgrade()
 
 
 def test_cash_import_upgrade_preserves_existing_records_and_protects_history(db, save):

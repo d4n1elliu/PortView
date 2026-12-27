@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.models import IncomeKind, IncomePayment
 from app.schemas.common import Page
+from app.schemas.import_batch import ImportPreviewRow
 
 
 class PaymentInput(BaseModel):
@@ -21,10 +22,16 @@ class VoidPayment(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
 
 
-class PaymentRead(PaymentInput):
-    id: int
+class PaymentDetails(PaymentInput):
     currency: str
+
+
+class PaymentRead(PaymentDetails):
+    id: int
     recorded_by: str
+    import_batch_id: int | None
+    import_row: int | None
+    voided_at: datetime | None
 
     @classmethod
     def from_payment(cls, p: IncomePayment):
@@ -36,6 +43,9 @@ class PaymentRead(PaymentInput):
             amount=p.amount,
             currency=p.security.currency,
             recorded_by=p.recorded_by.name,
+            import_batch_id=p.import_batch_id,
+            import_row=p.import_row,
+            voided_at=p.voided_at,
         )
 
 
@@ -44,6 +54,16 @@ class IncomeTotals(BaseModel):
     dividends: Decimal
     distributions: Decimal
     total: Decimal
+
+
+class PaymentPreviewRow(ImportPreviewRow):
+    payment: PaymentDetails
+
+
+class IncomePreview(BaseModel):
+    rows: list[PaymentPreviewRow]
+    totals: list[IncomeTotals]
+    review: str
 
 
 class IncomePage(Page[PaymentRead]):

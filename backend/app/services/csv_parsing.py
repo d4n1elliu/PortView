@@ -69,6 +69,8 @@ def read_rows(
     ImportFileError if the file cannot be used.
     """
     strict = optional_columns is not None
+    if strict and "\x00" in text:
+        raise ImportFileError("Remove null characters from the CSV file.")
     reader = _lines(text, strict)
     header = next(reader, None)
     if header is None:

@@ -1,8 +1,19 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.models import ImportBatch
+
+
+class ImportPreviewRow(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+    row_number: int
+    saved_id: int | None = None
+    repeats_row: int | None = None
+
+    @property
+    def selected(self) -> bool:
+        return self.saved_id is None and self.repeats_row is None
 
 
 class ImportBatchRead(BaseModel):

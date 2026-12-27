@@ -15,18 +15,17 @@ def active_trade():
     )
 
 
-def has_purchase_by(db: Session, security_id: int, as_of: date) -> bool:
-    purchase = (
-        select(Trade.id)
+def first_purchase_dates(db: Session, security_ids: set[int]) -> dict[int, date]:
+    query = (
+        select(Trade.security_id, func.min(Trade.trade_date))
         .where(
-            Trade.security_id == security_id,
+            Trade.security_id.in_(security_ids),
             active_trade(),
             Trade.side == TradeSide.BUY,
-            Trade.trade_date <= as_of,
         )
-        .limit(1)
+        .group_by(Trade.security_id)
     )
-    return db.scalar(purchase) is not None
+    return dict(db.execute(query).all())
 
 
 _SORT_COLUMNS = {

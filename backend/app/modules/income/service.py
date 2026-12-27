@@ -1,15 +1,19 @@
 from datetime import UTC, date, datetime
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
 from app.domain.trades import TradeSide
 from app.models import IncomeKind, IncomePayment, LedgerEvent, Trade, User
+from app.models.import_batch import ImportKind
+from app.modules.cash.service import check_income_removal
 from app.modules.income import repository
 from app.modules.income.schemas import IncomePage, IncomeTotals, PaymentInput, PaymentRead
+from app.services.import_batches import lock_batch
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
-from app.services.securities import find_by_ticker, lock_securities
-from app.services.trades import has_purchase_by
+from app.services.securities import find_by_ticker
+from app.services.trades import first_purchase_dates
 
 
 def check_income_history(db: Session, security_ids: set[int], trades: list[Trade]) -> None:
@@ -26,6 +30,19 @@ def check_income_history(db: Session, security_ids: set[int], trades: list[Trade
             )
 
 
+def add_to_totals(
+    totals: dict[str, IncomeTotals], currency: str, kind: str, amount: Decimal
+) -> None:
+    if currency not in totals:
+        totals[currency] = IncomeTotals(currency=currency, dividends=0, distributions=0, total=0)
+    summary = totals[currency]
+    if kind == IncomeKind.DIVIDEND:
+        summary.dividends += amount
+    else:
+        summary.distributions += amount
+    summary.total += amount
+
+
 def list_income(
     db: Session, ticker: str | None, year: int | None, limit: int, offset: int
 ) -> IncomePage:
@@ -34,14 +51,7 @@ def list_income(
     count = 0
     for currency, kind, amount, rows in groups:
         count += rows
-        summary = totals.setdefault(
-            currency, IncomeTotals(currency=currency, dividends=0, distributions=0, total=0)
-        )
-        if kind == IncomeKind.DIVIDEND:
-            summary.dividends += amount
-        else:
-            summary.distributions += amount
-        summary.total += amount
+        add_to_totals(totals, currency, kind, amount)
     return IncomePage(
         items=[PaymentRead.from_payment(payment) for payment in payments],
         total=count,
@@ -58,7 +68,8 @@ def record_payment(db: Session, data: PaymentInput, user: User) -> PaymentRead:
     security = find_by_ticker(db, data.ticker, lock=True)
     if security is None:
         raise InvalidEntry("Choose a known ticker.")
-    if not has_purchase_by(db, security.id, data.paid_on):
+    first = first_purchase_dates(db, {security.id}).get(security.id)
+    if first is None or first > data.paid_on:
         raise InvalidEntry("Record a purchase of this security on or before the payment date.")
     if repository.payment_exists(db, security.id, data.paid_on, data.kind, data.amount):
         raise LedgerConflict("This payment has already been recorded.")
@@ -77,7 +88,7 @@ def record_payment(db: Session, data: PaymentInput, user: User) -> PaymentRead:
             actor_id=user.id,
             action="income",
             entity_id=payment.id,
-            after=result.model_dump(mode="json"),
+            after=result.model_dump(mode="json", exclude_none=True),
         )
     )
     db.commit()
@@ -85,12 +96,17 @@ def record_payment(db: Session, data: PaymentInput, user: User) -> PaymentRead:
 
 
 def void_payment(db: Session, payment_id: int, reason: str, user: User) -> None:
+    batch_id = repository.payment_batch_id(db, payment_id)
+    batch = lock_batch(db, batch_id, ImportKind.INCOME) if batch_id else None
     payment = repository.lock_payment(db, payment_id)
     if payment is None:
         raise MissingEntry("Payment not found.")
     if payment.voided_at:
         raise LedgerConflict("This payment has already been voided.")
-    lock_securities(db, {payment.security_id})
+    check_income_removal(db, [payment])
+    before = PaymentRead.from_payment(payment).model_dump(mode="json", exclude_none=True)
+    if batch:
+        batch.revision += 1
     payment.voided_at = datetime.now(UTC)
     db.add(
         LedgerEvent(
@@ -98,7 +114,7 @@ def void_payment(db: Session, payment_id: int, reason: str, user: User) -> None:
             action="void_income",
             entity_id=payment.id,
             reason=reason,
-            before=PaymentRead.from_payment(payment).model_dump(mode="json"),
+            before=before,
         )
     )
     db.commit()

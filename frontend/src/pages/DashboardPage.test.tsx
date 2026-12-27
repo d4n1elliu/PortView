@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { CashBalance } from '../features/cash/api'
+import * as dashboard from '../features/dashboard/api'
+import { defaultCharts } from '../features/dashboard/layout'
 import type { Holding, PortfolioHistoryPoint, PortfolioPerformance } from '../api/types'
 import { AuthContext } from '../lib/auth'
 import { ROUTES } from '../routes'
@@ -17,7 +19,20 @@ vi.mock('../components/ui/Chart', () => ({
   default: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const layout: dashboard.Layout = {
+  can_manage: true,
+  revision: 0,
+  charts: defaultCharts,
+  pin_limit: 4,
+  pinned_ids: [],
+  views: [],
+}
 
 const closed = makeUnpricedHolding({
   quantity: '0.000000',
@@ -56,6 +71,7 @@ function renderDashboard(
   decline = '0',
 ) {
   const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('/dashboard/layout')) return Response.json(layout)
     if (url.endsWith('/watchlist')) return Response.json([])
     if (url.includes('/watchlist/alerts?')) return Response.json({ unread: 2 })
     if (url.endsWith('/portfolio/health'))
@@ -460,5 +476,87 @@ describe('Dashboard trade warnings', () => {
     expect(await screen.findByRole('link', { name: 'Record or import trades' })).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
     await checkSummaryRequests(fetch.mock.calls)
+  })
+})
+
+describe('Personal dashboard layout', () => {
+  it('keeps health, stale prices and cash visible and skips hidden chart requests', async () => {
+    vi.spyOn(dashboard, 'getLayout').mockResolvedValue({ ...layout, charts: [] })
+    const fetch = renderDashboard([makeHolding({ price_status: 'stale' })], true, undefined, [
+      cashBalance,
+    ])
+    await screen.findByText('Cash balance')
+    expect(screen.getByRole('region', { name: 'Portfolio health' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Market data' }).textContent).toContain('Stale')
+    expect(stat('Market value')).toBe('$4,500.00')
+    expect(screen.queryByText('Sector allocation')).toBeNull()
+    expect(screen.queryByText('Unrealised P&L by holding')).toBeNull()
+    expect(
+      fetch.mock.calls.some(([url]) =>
+        /\/portfolio\/(performance|history|risk|value-history)/.test(url),
+      ),
+    ).toBe(false)
+  })
+
+  it('loads summaries while waiting for a layout and then renders only those charts in order', async () => {
+    let finish!: (value: dashboard.Layout) => void
+    vi.spyOn(dashboard, 'getLayout').mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
+    const fetch = renderDashboard([makeHolding()], true)
+    await screen.findByText('Total P&L')
+    expect(screen.getByText('Loading dashboard layout…')).toBeTruthy()
+    await checkSummaryRequests(fetch.mock.calls)
+    finish({ ...layout, charts: ['unrealised_pnl', 'sector_allocation'] })
+    await screen.findByText('Sector allocation')
+    const headings = screen.getAllByRole('heading').map((el) => el.textContent)
+    expect(headings.slice(-2)).toEqual(['Unrealised P&L by holding', 'Sector allocation'])
+    await checkSummaryRequests(fetch.mock.calls)
+  })
+
+  it('temporarily reveals hidden performance when opening a drawdown link without saving', async () => {
+    vi.spyOn(dashboard, 'getLayout').mockResolvedValue({ ...layout, charts: [] })
+    const update = vi.spyOn(dashboard, 'saveLayout')
+    const fetch = renderDashboard([makeHolding()], true, undefined, [], '12.5')
+    fireEvent.click(await screen.findByRole('button', { name: 'View alerts' }))
+    expect(screen.queryByRole('heading', { name: 'Performance' })).toBeNull()
+    fireEvent.click(await screen.findByRole('link', { name: 'View drawdown' }))
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.some(([url]) =>
+          url.endsWith('/portfolio/risk?basis=total&period=inception'),
+        ),
+      ).toBe(true),
+    )
+    expect(screen.getByText(/Your saved layout is unchanged/)).toBeTruthy()
+    expect(document.activeElement?.id).toBe('drawdown')
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('falls back to default charts and reloads only the layout after a failed request', async () => {
+    const load = vi
+      .spyOn(dashboard, 'getLayout')
+      .mockRejectedValueOnce(new Error('Unavailable'))
+      .mockResolvedValue({ ...layout, charts: ['sector_allocation'] })
+    const fetch = renderDashboard([makeHolding()], true)
+    await screen.findByText(/Using the default dashboard/)
+    expect(await screen.findByText('Performance')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Customise dashboard' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByRole('button', { name: 'Customise dashboard' })
+    expect(screen.queryByText('Performance')).toBeNull()
+    expect(screen.getByText('Sector allocation')).toBeTruthy()
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(fetch.mock.calls.filter(([url]) => url.includes('/holdings?'))).toHaveLength(1)
+  })
+
+  it('keeps account shortcuts separate from the controls for shared accounts', async () => {
+    vi.spyOn(dashboard, 'getLayout').mockResolvedValue({ ...layout, can_manage: false })
+    renderDashboard([makeHolding()])
+    await screen.findByText('Sector allocation')
+    expect(screen.queryByRole('button', { name: 'Customise dashboard' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Pinned views' })).toBeNull()
   })
 })

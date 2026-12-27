@@ -1,16 +1,12 @@
 import { Link } from 'react-router'
 
 import type { Holding } from '../../api/types'
-import PortfolioValueHistory from '../../components/PortfolioValueHistory'
 import Alert from '../../components/ui/Alert'
-import LoadError from '../../components/ui/LoadError'
-import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatCurrency, formatDate, NO_VALUE } from '../../lib/format'
 import { sumMoney } from '../../lib/holdings'
 import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
 import { priceCoverage } from '../../lib/valuation'
 import { ROUTES } from '../../routes'
-import { getCashBalances } from './api'
 import type { CashBalance } from './api'
 
 function CurrencySummary({ cash, holdings }: { cash: CashBalance; holdings: Holding[] }) {
@@ -71,22 +67,18 @@ function CurrencySummary({ cash, holdings }: { cash: CashBalance; holdings: Hold
   )
 }
 
-export default function CashOverview({ holdings }: { holdings: Holding[] }) {
-  const { state, reload } = useApiQuery(getCashBalances)
-  if (state.status === 'loading') return <p className={MUTED_TEXT}>Loading cash…</p>
-  if (state.status === 'error')
-    return <LoadError message={'Could not load cash. ' + state.message} onRetry={reload} />
-  if (!state.data.length) return null
-  return (
-    <>
-      {state.data.map((cash) => (
-        <CurrencySummary
-          key={cash.currency}
-          cash={cash}
-          holdings={holdings.filter((h) => h.currency === cash.currency)}
-        />
-      ))}
-      <PortfolioValueHistory currencies={state.data.map((cash) => cash.currency)} />
-    </>
-  )
+export default function CashOverview({
+  holdings,
+  balances,
+}: {
+  holdings: Holding[]
+  balances: CashBalance[]
+}) {
+  return balances.map((cash) => (
+    <CurrencySummary
+      key={cash.currency}
+      cash={cash}
+      holdings={holdings.filter((h) => h.currency === cash.currency)}
+    />
+  ))
 }

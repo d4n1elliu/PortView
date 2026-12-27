@@ -1,6 +1,10 @@
 @import 'tailwindcss';
 
 @layer base {
+  html:has(dialog.global-search[open]) {
+    overflow: hidden;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-slate-900);
     outline-offset: 2px;

@@ -24,7 +24,7 @@ import { nextSort } from '../lib/sorting'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { pricesAsAt } from '../lib/valuation'
 import { NEWEST_FIRST, NO_TRADE_FILTERS } from '../lib/trades'
-import { ROUTES } from '../routes'
+import { ROUTES, watchlistPath } from '../routes'
 
 function SecurityPage() {
   const ticker = (useParams().ticker ?? '').toUpperCase()
@@ -91,7 +91,7 @@ function SecurityDetails({
         <p className={MUTED_TEXT}>
           {holding.security_name} · {holding.sector} · {holding.asset_class} · {currency}
         </p>
-        <Link className={TEXT_LINK} to={ROUTES.watchlist + '?ticker=' + encodeURIComponent(ticker)}>
+        <Link className={TEXT_LINK} to={watchlistPath(ticker)}>
           Manage {ticker} on watchlist
         </Link>
       </div>

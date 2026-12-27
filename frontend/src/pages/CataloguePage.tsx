@@ -19,7 +19,7 @@ import { useAuth } from '../lib/auth'
 import { formatDate } from '../lib/format'
 import { can } from '../lib/roles'
 import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_LINK } from '../lib/styles'
-import { ROUTES } from '../routes'
+import { recordTradePath, ROUTES, watchlistPath } from '../routes'
 
 const views = { active: 'Active', review: 'Missing or stale prices', archived: 'Archived' }
 type View = keyof typeof views
@@ -178,17 +178,11 @@ export default function CataloguePage() {
             {notice.type !== 'archive' && (
               <>
                 {can(user, 'import_trades') && (
-                  <Link
-                    className={TEXT_LINK}
-                    to={ROUTES.trades + '?record=' + encodeURIComponent(notice.ticker)}
-                  >
+                  <Link className={TEXT_LINK} to={recordTradePath(notice.ticker)}>
                     Record trade
                   </Link>
                 )}
-                <Link
-                  className={TEXT_LINK}
-                  to={ROUTES.watchlist + '?ticker=' + encodeURIComponent(notice.ticker)}
-                >
+                <Link className={TEXT_LINK} to={watchlistPath(notice.ticker)}>
                   Manage on watchlist
                 </Link>
               </>

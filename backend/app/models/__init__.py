@@ -14,6 +14,7 @@ from app.models.passkey import Passkey, PasskeyChallenge, RecoveryCode
 from app.models.price import BenchmarkPrice, Price
 from app.models.report import DeliveryStatus, ReportDelivery, ReportSubscription
 from app.models.research import ResearchChunk, ResearchDocument
+from app.models.saved_view import SavedView
 from app.models.security import Security
 from app.models.security_event import ActivityKind, AuthMethod, SecurityEvent
 from app.models.stock_split import StockSplit
@@ -49,6 +50,7 @@ __all__ = [
     "ResearchChunk",
     "ResearchDocument",
     "Role",
+    "SavedView",
     "Security",
     "SecurityEvent",
     "StockSplit",

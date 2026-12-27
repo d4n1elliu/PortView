@@ -1,11 +1,10 @@
 from dataclasses import dataclass
 from datetime import date
-from enum import StrEnum
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
-from app.domain.trades import TradeSide
+from app.domain.trades import TradeSide, TradeSort
 from app.models import ImportBatch, Security, Trade
 
 
@@ -28,17 +27,6 @@ def has_purchase_by(db: Session, security_id: int, as_of: date) -> bool:
         .limit(1)
     )
     return db.scalar(purchase) is not None
-
-
-class TradeSort(StrEnum):
-    """The columns a list of trades can be ordered by."""
-
-    TRADE_DATE = "trade_date"
-    TICKER = "ticker"
-    SIDE = "side"
-    QUANTITY = "quantity"
-    PRICE = "price"
-    FEES = "fees"
 
 
 _SORT_COLUMNS = {

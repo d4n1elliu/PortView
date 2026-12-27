@@ -2480,6 +2480,88 @@
         "title": "HoldingRead",
         "type": "object"
       },
+      "HoldingsView": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "asset_class": {
+            "default": "",
+            "maxLength": 50,
+            "title": "Asset Class",
+            "type": "string"
+          },
+          "direction": {
+            "default": "ascending",
+            "enum": [
+              "ascending",
+              "descending"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "page": {
+            "const": "holdings",
+            "title": "Page",
+            "type": "string"
+          },
+          "search": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Search",
+            "type": "string"
+          },
+          "sector": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Sector",
+            "type": "string"
+          },
+          "show_closed": {
+            "default": false,
+            "title": "Show Closed",
+            "type": "boolean"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ticker",
+                  "sector",
+                  "quantity",
+                  "average_cost",
+                  "last_price",
+                  "cost_basis",
+                  "market_value",
+                  "unrealised_pnl",
+                  "weight",
+                  "realised_pnl"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "title": "HoldingsView",
+        "type": "object"
+      },
       "ImportBatchRead": {
         "properties": {
           "created_at": {
@@ -5013,6 +5095,75 @@
         "title": "RowError",
         "type": "object"
       },
+      "SavedViewList": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedViewRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "can_manage",
+          "limit",
+          "items"
+        ],
+        "title": "SavedViewList",
+        "type": "object"
+      },
+      "SavedViewRead": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "settings": {
+            "discriminator": {
+              "mapping": {
+                "holdings": "#/components/schemas/HoldingsView",
+                "trades": "#/components/schemas/TradesView"
+              },
+              "propertyName": "page"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HoldingsView"
+              },
+              {
+                "$ref": "#/components/schemas/TradesView"
+              }
+            ],
+            "title": "Settings"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "settings",
+          "revision"
+        ],
+        "title": "SavedViewRead",
+        "type": "object"
+      },
       "SectorIncome": {
         "properties": {
           "sector": {
@@ -6154,6 +6305,74 @@
         "title": "TradeSort",
         "type": "string"
       },
+      "TradesView": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To"
+          },
+          "direction": {
+            "default": "descending",
+            "enum": [
+              "ascending",
+              "descending"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "page": {
+            "const": "trades",
+            "title": "Page",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TradeSide"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sort": {
+            "$ref": "#/components/schemas/TradeSort",
+            "default": "trade_date"
+          },
+          "ticker": {
+            "default": "",
+            "pattern": "^[A-Z0-9]{0,12}$",
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "title": "TradesView",
+        "type": "object"
+      },
       "TransferInput": {
         "additionalProperties": false,
         "properties": {
@@ -6483,6 +6702,82 @@
           "challenge_id"
         ],
         "title": "VerifyFactor",
+        "type": "object"
+      },
+      "ViewInput": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "settings": {
+            "discriminator": {
+              "mapping": {
+                "holdings": "#/components/schemas/HoldingsView",
+                "trades": "#/components/schemas/TradesView"
+              },
+              "propertyName": "page"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HoldingsView"
+              },
+              {
+                "$ref": "#/components/schemas/TradesView"
+              }
+            ],
+            "title": "Settings"
+          }
+        },
+        "required": [
+          "name",
+          "settings"
+        ],
+        "title": "ViewInput",
+        "type": "object"
+      },
+      "ViewUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "settings": {
+            "discriminator": {
+              "mapping": {
+                "holdings": "#/components/schemas/HoldingsView",
+                "trades": "#/components/schemas/TradesView"
+              },
+              "propertyName": "page"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HoldingsView"
+              },
+              {
+                "$ref": "#/components/schemas/TradesView"
+              }
+            ],
+            "title": "Settings"
+          }
+        },
+        "required": [
+          "name",
+          "settings",
+          "revision"
+        ],
+        "title": "ViewUpdate",
         "type": "object"
       },
       "VoidPayment": {
@@ -10656,6 +10951,298 @@
         "summary": "Read Document",
         "tags": [
           "research"
+        ]
+      }
+    },
+    "/saved-views": {
+      "get": {
+        "operationId": "list_views_saved_views_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedViewList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Views",
+        "tags": [
+          "saved views"
+        ]
+      },
+      "post": {
+        "operationId": "create_view_saved_views_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedViewRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create View",
+        "tags": [
+          "saved views"
+        ]
+      }
+    },
+    "/saved-views/{view_id}": {
+      "delete": {
+        "operationId": "delete_view_saved_views__view_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "view_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "View Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Revision",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete View",
+        "tags": [
+          "saved views"
+        ]
+      },
+      "get": {
+        "operationId": "read_view_saved_views__view_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "view_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "View Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedViewRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read View",
+        "tags": [
+          "saved views"
+        ]
+      },
+      "put": {
+        "operationId": "update_view_saved_views__view_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "view_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "View Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedViewRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update View",
+        "tags": [
+          "saved views"
         ]
       }
     },

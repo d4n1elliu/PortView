@@ -15,6 +15,17 @@ class TradeSide(StrEnum):
     SELL = "SELL"
 
 
+class TradeSort(StrEnum):
+    """The columns a list of trades can be ordered by."""
+
+    TRADE_DATE = "trade_date"
+    TICKER = "ticker"
+    SIDE = "side"
+    QUANTITY = "quantity"
+    PRICE = "price"
+    FEES = "fees"
+
+
 @dataclass(frozen=True)
 class ValidatedTrade:
     """A row that passed every check, with its values converted from text."""

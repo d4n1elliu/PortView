@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.domain.permissions import Permission
-from app.domain.trades import TradeSide
+from app.domain.trades import TradeSide, TradeSort
 from app.models import User
 from app.routes.dependencies import (
     PageParams,
@@ -28,7 +28,7 @@ from app.services import ledger
 from app.services import trades as trades_service
 from app.services.trade_export import trades_to_csv
 from app.services.trade_import import import_trades_csv, preview_trades
-from app.services.trades import TradeQuery, TradeSort
+from app.services.trades import TradeQuery
 
 router = APIRouter(prefix="/trades", tags=["trades"])
 

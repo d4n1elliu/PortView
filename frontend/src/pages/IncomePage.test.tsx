@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, fireEvent, within } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, it, expect, vi } from 'vitest'
 import type { components } from '../api/generated/schema'
 import type { User } from '../api/types'
 import type { IncomeReport } from '../features/income/api'
 import { AuthContext } from '../lib/auth'
+import { saveFile } from '../lib/download'
 import IncomePage from './IncomePage'
+
+vi.mock('../lib/download', () => ({ saveFile: vi.fn() }))
 
 const chart = vi.hoisted(() => vi.fn())
 vi.mock('../components/ui/Chart', () => ({
@@ -76,7 +79,7 @@ function renderIncome(
     name: 'Test',
     email: 'user@example.com',
     role: operations ? 'operations' : 'analyst',
-    permissions: operations ? ['import_trades'] : [],
+    permissions: operations ? ['import_trades', 'export_ledgers'] : [],
     ai_enabled: false,
   }
   const item = {
@@ -88,7 +91,11 @@ function renderIncome(
     recorded_by: 'Operations',
   }
   const fetch = vi.fn(async (url: string, init: RequestInit) => {
-    if (url.endsWith('/securities')) return Response.json([{ ticker: 'BHP', currency: 'AUD' }])
+    if (url.endsWith('/securities'))
+      return Response.json([
+        { ticker: 'BHP', currency: 'AUD' },
+        { ticker: 'INTL', currency: 'USD' },
+      ])
     if (url.includes('/income/analytics')) return analytics()
     if (url.endsWith('/void')) {
       total -= 1
@@ -145,12 +152,71 @@ it('shows payments and filter totals without write controls for analysts', async
   expect(screen.queryByText('Record income')).toBeNull()
   expect(screen.queryByText('Void')).toBeNull()
   expect(screen.queryByText('Import CSV')).toBeNull()
+  expect(screen.queryByText('Export CSV')).toBeNull()
   fireEvent.change(screen.getByLabelText('Calendar year'), { target: { value: '2025' } })
   expect(await screen.findByText('No payments match these filters.')).toBeTruthy()
   expect(fetch.mock.calls.at(-1)?.[0]).toContain('year=2025')
   expect(screen.queryByText('Total income (AUD)')).toBeNull()
   fireEvent.click(screen.getByText('Clear filters'))
   expect(await screen.findByText('Total income (AUD)')).toBeTruthy()
+})
+
+it('exports all pages and keeps the dialog open after failed or invalid downloads', async () => {
+  const fetch = renderIncome(true, { total: 26 })
+  fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
+  await screen.findByRole('button', { name: 'Void BHP payment 26' })
+  fireEvent.click(screen.getByText('Export CSV'))
+  const dialog = within(screen.getByRole('dialog', { name: 'Export income payments' }))
+  const download = dialog.getByText('Download CSV')
+  fetch.mockResolvedValueOnce(Response.json({ detail: 'Access denied.' }, { status: 403 }))
+  fireEvent.click(download)
+  await dialog.findByText('Access denied.')
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/\/income\/export$/)
+  fetch.mockResolvedValueOnce(new Response('Not CSV', { headers: { 'Content-Type': 'text/html' } }))
+  fireEvent.click(download)
+  await dialog.findByText(/Could not download/)
+  expect(saveFile).not.toHaveBeenCalled()
+  fireEvent.change(dialog.getByLabelText('Ticker'), { target: { value: 'INTL' } })
+  fireEvent.change(dialog.getByLabelText('Currency'), { target: { value: 'AUD' } })
+  expect(dialog.getByRole('alert').textContent).toMatch(/INTL pays income in USD/)
+  expect(download).toHaveProperty('disabled', true)
+  fireEvent.change(dialog.getByLabelText('Currency'), { target: { value: 'USD' } })
+  fetch.mockResolvedValueOnce(
+    new Response('dividend', { headers: { 'Content-Type': 'text/csv; charset=utf-8' } }),
+  )
+  fireEvent.click(download)
+  expect(dialog.getByText('Preparing CSV…')).toHaveProperty('disabled', true)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/\/income\/export\?currency=USD&ticker=INTL$/)
+  expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'portview-income-payments.csv')
+  expect(screen.getByLabelText('Ticker')).toHaveProperty('value', '')
+  expect(screen.getByRole('button', { name: 'Void BHP payment 26' })).toBeTruthy()
+})
+
+it('uses the displayed analytics period and currency only while in Analytics', async () => {
+  const usd = { ...report.currencies[0], currency: 'USD' }
+  renderIncome(true, {
+    analytics: () => Response.json({ ...report, currencies: [...report.currencies, usd] }),
+  })
+  await openAnalytics()
+  const currency = await screen.findByLabelText('Income currency')
+  fireEvent.click(screen.getByText('Export CSV'))
+  const initial = within(screen.getByRole('dialog'))
+  expect(initial.getByLabelText('From (optional)')).toHaveProperty('value', '2026-01-01')
+  expect(initial.getByLabelText('To')).toHaveProperty('value', report.as_of)
+  expect(initial.getByLabelText('Currency')).toHaveProperty('value', 'AUD')
+  fireEvent.click(initial.getByText('Cancel'))
+  fireEvent.change(currency, { target: { value: 'USD' } })
+  fireEvent.click(screen.getByText('Export CSV'))
+  expect(within(screen.getByRole('dialog')).getByLabelText('Currency')).toHaveProperty(
+    'value',
+    'USD',
+  )
+  fireEvent.click(screen.getByText('Cancel'))
+  fireEvent.click(screen.getByRole('button', { name: 'Payments' }))
+  await screen.findByText('Payment history')
+  fireEvent.click(screen.getByText('Export CSV'))
+  expect(within(screen.getByRole('dialog')).getByLabelText('Currency')).toHaveProperty('value', '')
 })
 
 it('requires a reason to void a payment and reloads the payment history', async () => {

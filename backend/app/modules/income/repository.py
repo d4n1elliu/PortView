@@ -54,6 +54,26 @@ def payment_page(
     return payments, groups
 
 
+def payment_rows(
+    db: Session, start: date | None, end: date, currency: str | None, ticker: str | None
+) -> Iterable[Row[str, date, str, Decimal, str]]:
+    query = (
+        select(
+            Security.ticker,
+            IncomePayment.paid_on,
+            IncomePayment.kind,
+            IncomePayment.amount,
+            Security.currency,
+        )
+        .join(IncomePayment.security)
+        .where(_active(start=start, end=end, ticker=ticker))
+        .order_by(IncomePayment.paid_on, IncomePayment.id)
+    )
+    if currency is not None:
+        query = query.where(Security.currency == currency)
+    return db.execute(query.execution_options(yield_per=500))
+
+
 def payments_through(
     db: Session, end: date, *, start: date | None = None, ticker: str | None = None
 ) -> Iterable[IncomePayment]:

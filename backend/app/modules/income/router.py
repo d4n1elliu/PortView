@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, Form, Query
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, Query, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -9,6 +11,7 @@ from app.modules.income import imports, repository
 from app.modules.income.analytics import compare_income
 from app.modules.income.schemas import (
     IncomeAnalytics,
+    IncomeExportFilters,
     IncomePage,
     IncomePreview,
     PaymentInput,
@@ -25,10 +28,12 @@ from app.routes.dependencies import (
     require_permission,
 )
 from app.routes.errors import IMPORT_ERROR_RESPONSES
+from app.routes.ledger_export import EXPORT_RESPONSES, download_csv, export_ledgers
 from app.schemas.common import ImportResult, Page
 from app.schemas.import_batch import ImportBatchRead
 from app.schemas.ledger import Change
 from app.services.import_batches import list_import_batches
+from app.services.ledger_export import payments_csv
 
 router = APIRouter(prefix="/income", tags=["income"])
 operations = require_permission(Permission.IMPORT_TRADES)
@@ -51,6 +56,19 @@ def analytics(
     db: Session = Depends(get_db),
 ):
     return compare_income(db, ticker, year)
+
+
+@router.get(
+    "/export",
+    response_class=Response,
+    responses=EXPORT_RESPONSES,
+    dependencies=[Depends(export_ledgers)],
+)
+def export_payments(
+    filters: Annotated[IncomeExportFilters, Query()], db: Session = Depends(get_db)
+):
+    """Download active dividends and distributions for the inclusive date range."""
+    return download_csv("portview-income-payments.csv", payments_csv(db, filters))
 
 
 @router.post("", response_model=PaymentRead, status_code=201)

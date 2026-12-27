@@ -9,6 +9,8 @@ from app.modules.income.schemas import IncomeMonth
     [
         ("post", "/ai/chat", "text/event-stream"),
         ("get", "/trades/export", "text/csv"),
+        ("get", "/cash/export", "text/csv"),
+        ("get", "/income/export", "text/csv"),
         ("get", "/portfolio/statement/positions.csv", "text/csv"),
     ],
 )

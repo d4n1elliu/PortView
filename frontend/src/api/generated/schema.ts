@@ -368,6 +368,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cash/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_transfers_cash_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cash/import": {
         parameters: {
             query?: never;
@@ -632,6 +648,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["analytics_income_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/income/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_payments_income_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2130,7 +2162,7 @@ export interface components {
             portfolio_return: string | null;
             start_date: string | null;
         };
-        Permission: "import_trades" | "export_statements" | "export_trades" | "manage_securities" | "manage_targets" | "upload_research";
+        Permission: "import_trades" | "export_ledgers" | "export_statements" | "export_trades" | "manage_securities" | "manage_targets" | "upload_research";
         "PlanInput-Input": {
             concentration_limit_pct: number | string;
             currency: string;
@@ -3502,6 +3534,45 @@ export interface operations {
             };
         };
     };
+    export_transfers_cash_export_get: {
+        parameters: {
+            query?: {
+                date_from?: string | null;
+                date_to?: string | null;
+                currency?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     import_cash_cash_import_post: {
         parameters: {
             query?: never;
@@ -4149,6 +4220,46 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["IncomeAnalytics"];
                 };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_payments_income_export_get: {
+        parameters: {
+            query?: {
+                date_from?: string | null;
+                date_to?: string | null;
+                currency?: string | null;
+                ticker?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             422: {
                 headers: {

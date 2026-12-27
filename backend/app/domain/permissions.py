@@ -9,6 +9,7 @@ class Role(StrEnum):
 
 class Permission(StrEnum):
     IMPORT_TRADES = "import_trades"
+    EXPORT_LEDGERS = "export_ledgers"
     EXPORT_STATEMENTS = "export_statements"
     EXPORT_TRADES = "export_trades"
     MANAGE_SECURITIES = "manage_securities"
@@ -20,6 +21,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.OPERATIONS: frozenset(
         {
             Permission.IMPORT_TRADES,
+            Permission.EXPORT_LEDGERS,
             Permission.EXPORT_STATEMENTS,
             Permission.EXPORT_TRADES,
             Permission.MANAGE_SECURITIES,
@@ -28,7 +30,12 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         }
     ),
     Role.PORTFOLIO_MANAGER: frozenset(
-        {Permission.EXPORT_STATEMENTS, Permission.EXPORT_TRADES, Permission.MANAGE_TARGETS}
+        {
+            Permission.EXPORT_LEDGERS,
+            Permission.EXPORT_STATEMENTS,
+            Permission.EXPORT_TRADES,
+            Permission.MANAGE_TARGETS,
+        }
     ),
     Role.ANALYST: frozenset({Permission.UPLOAD_RESEARCH}),
 }

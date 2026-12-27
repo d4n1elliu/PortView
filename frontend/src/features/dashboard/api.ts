@@ -12,6 +12,10 @@ export function getLayout(signal?: AbortSignal) {
   return request<Layout>(PATH, { signal })
 }
 
+export function dismissWelcome(signal: AbortSignal) {
+  return request<void>('/dashboard/welcome/dismiss', { method: 'POST', signal })
+}
+
 export function saveLayout(update: LayoutUpdate) {
   return request<Layout>(PATH, {
     method: 'PUT',

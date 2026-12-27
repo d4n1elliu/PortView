@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 
 import { listHoldings } from '../api/holdings'
 import AsOfNotice from '../components/AsOfNotice'
@@ -11,6 +11,7 @@ import HoldingsTable from '../components/HoldingsTable'
 import LoadError from '../components/ui/LoadError'
 import MarketData from '../components/MarketData'
 import OversoldWarning from '../components/OversoldWarning'
+import SetupLink from '../features/onboarding/SetupLink'
 import type { SavedView } from '../features/savedViews/api'
 import SavedViewPage from '../features/savedViews/SavedViewPage'
 import SavedViews from '../features/savedViews/SavedViews'
@@ -39,6 +40,7 @@ function HoldingsPage() {
 
 function Positions({ view }: { view?: SavedView }) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
   const [settings, setSettings] = useState(() => holdingsView(view?.settings))
   const filters = {
     search: settings.search,
@@ -77,7 +79,7 @@ function Positions({ view }: { view?: SavedView }) {
     const next = new URLSearchParams(searchParams)
     if (show) next.set('closed', '1')
     else next.delete('closed')
-    setSearchParams(next, { replace: true })
+    setSearchParams(next, { replace: true, state: location.state })
   }
 
   return (
@@ -135,11 +137,7 @@ function Positions({ view }: { view?: SavedView }) {
 
         {holdings && holdings.length === 0 && asOf === '' && (
           <p className={`px-6 pb-6 ${MUTED_TEXT}`}>
-            No positions yet.{' '}
-            <Link to={ROUTES.trades} className={TEXT_LINK}>
-              Record or import trades
-            </Link>{' '}
-            to get started.
+            No positions yet. <SetupLink />
           </p>
         )}
 

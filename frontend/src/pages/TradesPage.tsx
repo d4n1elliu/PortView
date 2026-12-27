@@ -21,6 +21,7 @@ import TradeEntry from '../components/TradeEntry'
 import TradeFilters from '../components/TradeFilters'
 import TradeImport from '../components/TradeImport'
 import TradeTable from '../components/TradeTable'
+import SetupLink from '../features/onboarding/SetupLink'
 import type { SavedView } from '../features/savedViews/api'
 import SavedViewPage from '../features/savedViews/SavedViewPage'
 import SavedViews from '../features/savedViews/SavedViews'
@@ -163,7 +164,7 @@ function Trades({ view }: { view?: SavedView }) {
 
         {page && page.total === 0 && !filtered && (
           <p className={`px-6 pb-6 ${MUTED_TEXT}`}>
-            No trades yet.{canImport && ' Record a trade or import a CSV file to get started.'}
+            No trades yet. <SetupLink />
           </p>
         )}
 

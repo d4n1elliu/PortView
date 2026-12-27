@@ -6,6 +6,7 @@ import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
 import NotificationBell from '../features/notifications/NotificationBell'
 import SearchIcon from '../features/search/SearchIcon'
 import { useAuth } from '../lib/auth'
+import { TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
 import NavBar from './NavBar'
 
@@ -18,7 +19,7 @@ interface PageLayoutProps {
 }
 
 function PageLayout({ title, children }: PageLayoutProps) {
-  const { pathname, key, hash } = useLocation()
+  const { pathname, key, hash, state: origin } = useLocation()
   const navigation = useNavigationType()
   const { state } = useAuth()
   const signedIn = state.status === 'signedIn'
@@ -91,6 +92,14 @@ function PageLayout({ title, children }: PageLayoutProps) {
         tabIndex={-1}
         className={`${PAGE_WIDTH} w-full min-w-0 flex-1 space-y-6 px-4 py-6 focus-visible:-outline-offset-2 motion-safe:animate-page-in sm:px-8 sm:py-8`}
       >
+        {signedIn && origin?.fromSetup === true && (
+          <Link
+            to={ROUTES.gettingStarted}
+            className={TEXT_LINK + ' inline-flex items-center gap-2 text-sm'}
+          >
+            <span aria-hidden="true">←</span> Back to setup guide
+          </Link>
+        )}
         {title && <h1 className="text-2xl font-semibold wrap-anywhere">{title}</h1>}
         {children}
       </main>

@@ -1,17 +1,12 @@
 import { useCallback, useState } from 'react'
 import { batchTrades, listImports, rollbackBatch } from '../api/trades'
 import type { ImportBatch } from '../api/types'
-import { IMPORT_HISTORY_SIZE } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCount, formatDateTime } from '../lib/format'
-import { TEXT_LINK } from '../lib/styles'
 import Alert from './ui/Alert'
-import Badge from './ui/Badge'
-import Card from './ui/Card'
-import DataTable from './ui/DataTable'
-import type { Column } from './ui/DataTable'
 import LoadState from './ui/LoadState'
 import Pagination from './ui/Pagination'
+import ImportBatchList from './ImportBatchList'
 import ReviewDialog from './ReviewDialog'
 import TradeTable from './TradeTable'
 
@@ -84,66 +79,9 @@ function BatchReview({
 }
 
 export default function ImportHistory(props: Props) {
-  const [batch, setBatch] = useState<ImportBatch>()
-  const [offset, setOffset] = useState(0)
-  const load = useCallback(
-    (signal: AbortSignal) => listImports(IMPORT_HISTORY_SIZE, offset, signal),
-    [offset],
-  )
-  const { state, reload } = useApiQuery(load)
-  const columns: Column<ImportBatch>[] = [
-    {
-      header: 'File',
-      render: (row) => (
-        <button
-          className={TEXT_LINK + ' max-w-48 break-all text-left'}
-          type="button"
-          onClick={() => setBatch(row)}
-        >
-          #{row.id} · {row.file_name}
-        </button>
-      ),
-    },
-    { header: 'Imported', render: (row) => formatDateTime(row.created_at) },
-    { header: 'Trades', align: 'right', render: (row) => row.row_count },
-    { header: 'Imported by', render: (row) => row.imported_by },
-    {
-      header: 'Status',
-      render: (row) =>
-        row.rolled_back_at ? (
-          <Badge tone="neutral">Rolled back</Badge>
-        ) : (
-          <Badge tone="positive">Active</Badge>
-        ),
-    },
-  ]
   return (
-    <Card title="Import history" aside="Select a file to review its trades">
-      <LoadState
-        state={state}
-        onRetry={reload}
-        loadingText="Loading imports…"
-        emptyText="No files have been imported yet."
-        isEmpty={(data) => data.total === 0}
-      >
-        {(data) => (
-          <>
-            <DataTable
-              label="Trade imports"
-              columns={columns}
-              rows={data.items}
-              getRowKey={(r) => r.id}
-            />
-            <Pagination
-              offset={offset}
-              pageSize={data.limit}
-              total={data.total}
-              onChange={setOffset}
-            />
-          </>
-        )}
-      </LoadState>
-      {batch && <BatchReview {...props} batch={batch} onClose={() => setBatch(undefined)} />}
-    </Card>
+    <ImportBatchList kind="Trade" loadBatches={listImports}>
+      {(batch, close) => <BatchReview {...props} batch={batch} onClose={close} />}
+    </ImportBatchList>
   )
 }

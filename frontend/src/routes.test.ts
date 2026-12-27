@@ -3,6 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { ROUTES, pagesFor, researchDocumentPath, returnPage, securityPath } from './routes'
 
 describe('returnPage', () => {
+  it.each([ROUTES.holdings, ROUTES.trades])('keeps only valid private view IDs on %s', (from) => {
+    const id = '8e63caae-2d52-4bf3-b77f-d6e340cdc635'
+    expect(returnPage({ from, search: '?view=' + id + '&record=BHP&closed=1' })?.path).toBe(
+      from + '?view=' + id,
+    )
+    expect(returnPage({ from, search: '?view=//example.org' })?.path).toBe(from)
+    expect(returnPage({ from, search: '?view=' + id + '%2F..' })?.path).toBe(from)
+  })
+
   it('keeps recognised account links through sign-in and drops unknown fragments', () => {
     expect(returnPage({ from: ROUTES.account, hash: '#health-alerts' })?.path).toBe(
       '/account#health-alerts',

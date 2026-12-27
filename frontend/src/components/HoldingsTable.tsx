@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 
 import type { Holding } from '../api/types'
+import type { HoldingSort } from '../features/savedViews/api'
+import { sortRows } from '../hooks/useSortedRows'
+import type { SortBy } from '../lib/sorting'
 import {
   NO_VALUE,
   UNIT_PRICE_DECIMALS,
@@ -14,9 +17,13 @@ import type { Column } from './ui/DataTable'
 import Profit from './Profit'
 import TickerLink from './TickerLink'
 
-const COLUMNS: Column<Holding>[] = [
+type HoldingColumn = Column<Holding> & { sortKey: HoldingSort }
+type NumericKey = Exclude<HoldingSort, 'ticker' | 'sector'>
+
+const COLUMNS: HoldingColumn[] = [
   {
     header: 'Security',
+    sortKey: 'ticker',
     render: (holding) => (
       <TwoLines main={<TickerLink ticker={holding.ticker} />} detail={holding.security_name} />
     ),
@@ -24,36 +31,28 @@ const COLUMNS: Column<Holding>[] = [
   },
   {
     header: 'Sector',
+    sortKey: 'sector',
     render: (holding) => <TwoLines main={holding.sector} detail={holding.asset_class} />,
     sortValue: (holding) => holding.sector,
   },
-  numberColumn('Quantity', (holding) => holding.quantity, formatQuantity),
-  moneyColumn('Avg cost', (holding) => holding.average_cost, formatUnitCost),
+  numberColumn('Quantity', 'quantity', formatQuantity),
+  moneyColumn('Avg cost', 'average_cost', formatUnitCost),
   {
     header: 'Last price',
+    sortKey: 'last_price',
     align: 'right',
     sortValue: (holding) => (holding.last_price === null ? null : Number(holding.last_price)),
     render: (holding) => <LastPrice holding={holding} />,
   },
-  moneyColumn('Cost basis', (holding) => holding.cost_basis),
-  moneyColumn('Market value', (holding) => holding.market_value),
-  numberColumn(
-    'Unrealised P&L',
-    (holding) => holding.unrealised_pnl,
-    (pnl, holding) => (
-      <Profit amount={pnl} currency={holding.currency} returnOnCost={holding.unrealised_return} />
-    ),
-  ),
-  numberColumn(
-    'Weight',
-    (holding) => holding.weight,
-    (weight) => formatPercent(Number(weight)),
-  ),
-  numberColumn(
-    'Realised P&L',
-    (holding) => holding.realised_pnl,
-    (pnl, holding) => <Profit amount={pnl} currency={holding.currency} />,
-  ),
+  moneyColumn('Cost basis', 'cost_basis'),
+  moneyColumn('Market value', 'market_value'),
+  numberColumn('Unrealised P&L', 'unrealised_pnl', (pnl, holding) => (
+    <Profit amount={pnl} currency={holding.currency} returnOnCost={holding.unrealised_return} />
+  )),
+  numberColumn('Weight', 'weight', (weight) => formatPercent(Number(weight))),
+  numberColumn('Realised P&L', 'realised_pnl', (pnl, holding) => (
+    <Profit amount={pnl} currency={holding.currency} />
+  )),
 ]
 
 function LastPrice({ holding }: { holding: Holding }) {
@@ -73,18 +72,19 @@ function LastPrice({ holding }: { holding: Holding }) {
 
 function numberColumn(
   header: string,
-  valueOf: (holding: Holding) => string | null,
+  sortKey: NumericKey,
   show: (value: string, holding: Holding) => ReactNode,
-): Column<Holding> {
+): HoldingColumn {
   return {
     header,
+    sortKey,
     align: 'right',
     render: (holding) => {
-      const value = valueOf(holding)
+      const value = holding[sortKey]
       return value === null ? NO_VALUE : show(value, holding)
     },
     sortValue: (holding) => {
-      const value = valueOf(holding)
+      const value = holding[sortKey]
       return value === null ? null : Number(value)
     },
   }
@@ -92,10 +92,10 @@ function numberColumn(
 
 function moneyColumn(
   header: string,
-  amountOf: (holding: Holding) => string | null,
+  sortKey: NumericKey,
   format: (amount: string, currency: string) => string = formatCurrency,
-): Column<Holding> {
-  return numberColumn(header, amountOf, (amount, holding) => format(amount, holding.currency))
+): HoldingColumn {
+  return numberColumn(header, sortKey, (amount, holding) => format(amount, holding.currency))
 }
 
 interface TwoLinesProps {
@@ -117,12 +117,20 @@ function formatUnitCost(value: string, currency: string): string {
   return formatCurrency(value, currency, UNIT_PRICE_DECIMALS, UNIT_PRICE_DECIMALS)
 }
 
-function HoldingsTable({ holdings }: { holdings: Holding[] }) {
+interface Props {
+  holdings: Holding[]
+  sort: SortBy<HoldingSort> | null
+  onSort: (key: HoldingSort) => void
+}
+
+function HoldingsTable({ holdings, sort, onSort }: Props) {
   return (
     <DataTable
       label="Portfolio positions"
       columns={COLUMNS}
-      rows={holdings}
+      rows={sortRows(holdings, COLUMNS, sort)}
+      sort={sort}
+      onSort={(key) => onSort(key as HoldingSort)}
       getRowKey={(holding) => holding.ticker}
     />
   )

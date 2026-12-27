@@ -70,6 +70,15 @@ export function recordTradePath(ticker: string): string {
   return ROUTES.trades + '?record=' + encodeURIComponent(ticker)
 }
 
+export function savedViewId(search: string) {
+  const id = new URLSearchParams(search).get('view')
+  return id && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id) ? id : null
+}
+
+export function savedViewPath(page: 'holdings' | 'trades', id: string) {
+  return ROUTES[page] + '?view=' + encodeURIComponent(id)
+}
+
 export function researchDocumentPath(id: number, chunkPosition?: number): string {
   const path = ROUTES.researchDocument.replace(':id', String(id))
   return chunkPosition === undefined ? path : `${path}#${chunkAnchor(chunkPosition)}`
@@ -84,6 +93,13 @@ export interface LoginState {
 /** Restrict sign-in redirects to known pages. */
 export function returnPage(state: unknown): Page | undefined {
   const { from, search, hash } = (state as Partial<LoginState> | null) ?? {}
+  if (from === ROUTES.holdings || from === ROUTES.trades) {
+    const id = typeof search === 'string' && savedViewId(search)
+    if (id) {
+      const page = from === ROUTES.holdings ? 'holdings' : 'trades'
+      return { path: savedViewPath(page, id), label: page === 'holdings' ? 'Holdings' : 'Trades' }
+    }
+  }
   if (from === ROUTES.reports) {
     const params = new URLSearchParams(typeof search === 'string' ? search : '')
     const on = params.get('on') ?? ''

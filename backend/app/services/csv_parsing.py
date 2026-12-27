@@ -7,7 +7,7 @@ Nothing here is specific to trades or uses the database, so other imports
 import csv
 import io
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, datetime
 from decimal import Decimal
 from typing import TypeVar
@@ -47,30 +47,53 @@ def decode_csv(content: bytes) -> str:
         raise ImportFileError("The file is not valid UTF-8 text.") from None
 
 
-def read_rows(text: str, required_columns: tuple[str, ...], max_rows: int) -> list[Row]:
+def _lines(text: str, strict: bool) -> Iterator[tuple[int, list[str]]]:
+    reader = csv.reader(io.StringIO(text, newline=""), strict=strict)
+    try:
+        for values in reader:
+            yield reader.line_num, values
+    except csv.Error:
+        raise ImportFileError(f"Could not read the CSV near row {reader.line_num}.") from None
+
+
+def read_rows(
+    text: str,
+    required_columns: tuple[str, ...],
+    max_rows: int,
+    *,
+    optional_columns: tuple[str, ...] | None = None,
+) -> list[Row]:
     """Split CSV text into rows, each with its row number in the file.
 
     Column names are lower-cased and values are trimmed. Raises
     ImportFileError if the file cannot be used.
     """
-    reader = csv.reader(io.StringIO(text))
+    strict = optional_columns is not None
+    reader = _lines(text, strict)
     header = next(reader, None)
     if header is None:
         raise ImportFileError("The file is empty.")
 
-    columns = [name.strip().lower() for name in header]
+    columns = [name.strip().lower() for name in header[1]]
     missing = [name for name in required_columns if name not in columns]
     if missing:
         raise ImportFileError(f"The header row is missing required columns: {', '.join(missing)}.")
+    if optional_columns is not None:
+        if len(set(columns)) != len(columns):
+            raise ImportFileError("Each column name must appear only once.")
+        if set(columns).difference(required_columns, optional_columns):
+            raise ImportFileError("Unexpected column. Use the columns in the CSV template.")
 
     rows: list[Row] = []
-    for values in reader:
+    for row_number, values in reader:
         if not any(value.strip() for value in values):
-            continue  # Blank line.
+            continue
         if len(rows) == max_rows:
             raise ImportFileError(f"The file has more than {max_rows} rows.")
+        if strict and len(values) > len(columns):
+            raise ImportFileError(f"Row {row_number} has more values than the header.")
         row = {name: value.strip() for name, value in zip(columns, values)}
-        rows.append((reader.line_num, row))
+        rows.append((row_number, row))
 
     if not rows:
         raise ImportFileError("The file has a header row but no data rows.")

@@ -558,6 +558,28 @@
         "title": "BellMute",
         "type": "object"
       },
+      "Body_import_cash_cash_import_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "review": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Review",
+            "type": "string"
+          }
+        },
+        "required": [
+          "review",
+          "file"
+        ],
+        "title": "Body_import_cash_cash_import_post",
+        "type": "object"
+      },
       "Body_import_trades_trades_import_post": {
         "properties": {
           "file": {
@@ -587,6 +609,21 @@
           "file"
         ],
         "title": "Body_import_trades_trades_import_post",
+        "type": "object"
+      },
+      "Body_preview_cash_import_cash_import_preview_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_cash_import_cash_import_preview_post",
         "type": "object"
       },
       "Body_preview_import_trades_import_preview_post": {
@@ -728,6 +765,17 @@
             "title": "Id",
             "type": "integer"
           },
+          "import_batch_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Batch Id"
+          },
           "kind": {
             "enum": [
               "deposit",
@@ -764,6 +812,7 @@
           "amount",
           "reference",
           "recorded_by",
+          "import_batch_id",
           "balance"
         ],
         "title": "CashEntry",
@@ -2911,6 +2960,66 @@
           "message"
         ],
         "title": "ImportRowError",
+        "type": "object"
+      },
+      "ImportedTransfer": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_date": {
+            "format": "date",
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "import_row": {
+            "title": "Import Row",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TransferKind"
+          },
+          "reference": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Reference",
+            "type": "string"
+          },
+          "voided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided At"
+          }
+        },
+        "required": [
+          "kind",
+          "effective_date",
+          "currency",
+          "amount",
+          "reference",
+          "id",
+          "import_row",
+          "voided_at"
+        ],
+        "title": "ImportedTransfer",
         "type": "object"
       },
       "IncomeAnalytics": {
@@ -6747,6 +6856,76 @@
         "title": "TradesView",
         "type": "object"
       },
+      "TransferDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_date": {
+            "format": "date",
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TransferKind"
+          },
+          "reference": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "effective_date",
+          "currency",
+          "amount",
+          "reference"
+        ],
+        "title": "TransferDetails",
+        "type": "object"
+      },
+      "TransferImpact": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "deposits": {
+            "title": "Deposits",
+            "type": "string"
+          },
+          "withdrawals": {
+            "title": "Withdrawals",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "before",
+          "deposits",
+          "withdrawals",
+          "after"
+        ],
+        "title": "TransferImpact",
+        "type": "object"
+      },
       "TransferInput": {
         "additionalProperties": false,
         "properties": {
@@ -6798,6 +6977,84 @@
         ],
         "title": "TransferKind",
         "type": "string"
+      },
+      "TransferPreview": {
+        "properties": {
+          "balances": {
+            "items": {
+              "$ref": "#/components/schemas/TransferImpact"
+            },
+            "title": "Balances",
+            "type": "array"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/RowError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "review": {
+            "title": "Review",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TransferPreviewRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "balances",
+          "errors",
+          "review"
+        ],
+        "title": "TransferPreview",
+        "type": "object"
+      },
+      "TransferPreviewRow": {
+        "properties": {
+          "repeats_row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeats Row"
+          },
+          "row_number": {
+            "title": "Row Number",
+            "type": "integer"
+          },
+          "saved_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Id"
+          },
+          "transfer": {
+            "$ref": "#/components/schemas/TransferDetails"
+          }
+        },
+        "required": [
+          "row_number",
+          "transfer",
+          "saved_id",
+          "repeats_row"
+        ],
+        "title": "TransferPreviewRow",
+        "type": "object"
       },
       "TransferRead": {
         "additionalProperties": false,
@@ -8829,6 +9086,348 @@
           }
         },
         "summary": "Balances",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/cash/import": {
+      "post": {
+        "operationId": "import_cash_cash_import_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_cash_cash_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The file is not a readable CSV for this import."
+          },
+          "409": {
+            "description": "The file or selection conflicts with the current ledger."
+          },
+          "413": {
+            "description": "The file is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRejected"
+                }
+              }
+            },
+            "description": "One or more rows are invalid."
+          }
+        },
+        "summary": "Import Cash",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/cash/import/preview": {
+      "post": {
+        "operationId": "preview_cash_import_cash_import_preview_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_cash_import_cash_import_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The file is not a readable CSV for this import."
+          },
+          "409": {
+            "description": "The file or selection conflicts with the current ledger."
+          },
+          "413": {
+            "description": "The file is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRejected"
+                }
+              }
+            },
+            "description": "One or more rows are invalid."
+          }
+        },
+        "summary": "Preview Cash Import",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/cash/imports": {
+      "get": {
+        "operationId": "list_cash_imports_cash_imports_get",
+        "parameters": [
+          {
+            "description": "Items per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Items per page.",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Items to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Items to skip.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ImportBatchRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Cash Imports",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/cash/imports/{batch_id}/rollback": {
+      "post": {
+        "operationId": "rollback_cash_import_cash_imports__batch_id__rollback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportBatchRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rollback Cash Import",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/cash/imports/{batch_id}/transfers": {
+      "get": {
+        "operationId": "review_cash_import_cash_imports__batch_id__transfers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportedTransfer"
+                  },
+                  "title": "Response Review Cash Import Cash Imports  Batch Id  Transfers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Cash Import",
         "tags": [
           "cash"
         ]
@@ -11444,7 +12043,7 @@
             "description": "The file is not a readable CSV for this import."
           },
           "409": {
-            "description": "The file or selection conflicts with saved trades."
+            "description": "The file or selection conflicts with the current ledger."
           },
           "413": {
             "description": "The file is too large."
@@ -12749,7 +13348,7 @@
             "description": "The file is not a readable CSV for this import."
           },
           "409": {
-            "description": "The file or selection conflicts with saved trades."
+            "description": "The file or selection conflicts with the current ledger."
           },
           "413": {
             "description": "The file is too large."
@@ -12817,7 +13416,7 @@
             "description": "The file is not a readable CSV for this import."
           },
           "409": {
-            "description": "The file or selection conflicts with saved trades."
+            "description": "The file or selection conflicts with the current ledger."
           },
           "413": {
             "description": "The file is too large."

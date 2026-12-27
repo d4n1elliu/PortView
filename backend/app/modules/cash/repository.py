@@ -27,10 +27,12 @@ def transfers_through(db: Session, as_of: date) -> Iterable[CashTransfer]:
     )
 
 
-def security_ids(db: Session, currency: str) -> set[int]:
+def security_ids(db: Session, currencies: set[str]) -> set[int]:
     return set(
         db.scalars(
-            select(Security.id).where(Security.currency == currency, Security.archived_at.is_(None))
+            select(Security.id).where(
+                Security.currency.in_(currencies), Security.archived_at.is_(None)
+            )
         )
     )
 
@@ -47,3 +49,17 @@ def lock_currency(db: Session, currency: str) -> None:
 
 def lock_transfer(db: Session, transfer_id: int) -> CashTransfer | None:
     return db.get(CashTransfer, transfer_id, with_for_update=True, populate_existing=True)
+
+
+def transfer_batch_id(db: Session, transfer_id: int) -> int | None:
+    return db.scalar(select(CashTransfer.import_batch_id).where(CashTransfer.id == transfer_id))
+
+
+def batch_transfers(db: Session, batch_id: int) -> list[CashTransfer]:
+    query = (
+        select(CashTransfer)
+        .where(CashTransfer.import_batch_id == batch_id)
+        .order_by(CashTransfer.import_row)
+        .execution_options(populate_existing=True)
+    )
+    return list(db.scalars(query))

@@ -11,6 +11,7 @@ import {
   UNIT_PRICE_DECIMALS,
 } from '../lib/format'
 import { FILE_INPUT, MUTED_TEXT } from '../lib/styles'
+import ImportErrors from './ImportErrors'
 import Alert from './ui/Alert'
 import Button from './ui/Button'
 import Card from './ui/Card'
@@ -20,18 +21,6 @@ import Pagination from './ui/Pagination'
 
 function duplicate(row: PreviewRow) {
   return row.saved_matches > 0 || row.repeats_row !== null
-}
-
-function Errors({ errors }: { errors: ImportRowError[] }) {
-  return (
-    <ul className="max-h-48 overflow-auto">
-      {errors.map(({ row, column, message }, i) => (
-        <li key={i}>
-          Row {row}, {column} · {message}
-        </li>
-      ))}
-    </ul>
-  )
 }
 
 interface Props {
@@ -171,7 +160,7 @@ function TradeImport({ tickers, onImported }: Props) {
         {failure && (
           <Alert variant="error">
             {failure.message}
-            <Errors errors={failure.errors} />
+            <ImportErrors errors={failure.errors} />
           </Alert>
         )}
         {success && <Alert variant="success">{success}</Alert>}
@@ -219,7 +208,7 @@ function TradeImport({ tickers, onImported }: Props) {
               <>
                 {preview.errors.length > 0 && (
                   <Alert variant="error">
-                    <Errors errors={preview.errors} />
+                    <ImportErrors errors={preview.errors} />
                   </Alert>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-3">

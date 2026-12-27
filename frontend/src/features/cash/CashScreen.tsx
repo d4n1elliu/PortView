@@ -21,6 +21,9 @@ import { listCash, recordTransfer, voidTransfer } from './api'
 import type { CashEntry, CashFilters } from './api'
 import CashActivity from './CashActivity'
 import CashBreakdown from './CashBreakdown'
+import CashImportHistory from './CashImportHistory'
+import CashRecheck from './CashRecheck'
+import TransferImport from './TransferImport'
 
 const allCash = { currency: '', asOf: '', transfersOnly: false }
 
@@ -31,8 +34,8 @@ export default function CashScreen() {
   const [asOf, setAsOf] = useState(() => reviewTarget(origin).cashDate ?? '')
   const [transfersOnly, setTransfersOnly] = useState(false)
   const [offset, setOffset] = useState(0)
-  const [notice, setNotice] = useState('')
-  const [adding, setAdding] = useState(false)
+  const [notice, setNotice] = useState<{ message: string; recheck: boolean }>()
+  const [panel, setPanel] = useState<'record' | 'import' | 'history'>()
   const [voiding, setVoiding] = useState<CashEntry>()
   const { state: auth } = useAuth()
   const operations = can(auth.status === 'signedIn' ? auth.user : null, 'import_trades')
@@ -53,13 +56,21 @@ export default function CashScreen() {
     if (changes.asOf !== undefined) setAsOf(changes.asOf)
     if (changes.transfersOnly !== undefined) setTransfersOnly(changes.transfersOnly)
     setOffset(0)
-    setNotice('')
+    setNotice(undefined)
+    setPanel(undefined)
   }
 
-  function refresh(message: string) {
+  function refresh(message: string, recheck = false) {
     setOffset(0)
-    setNotice(message)
+    setNotice({ message, recheck })
+    setPanel(undefined)
     reload()
+  }
+
+  function batchChanged(message: string) {
+    setCurrency('')
+    setTransfersOnly(false)
+    refresh(message, true)
   }
 
   return (
@@ -72,13 +83,50 @@ export default function CashScreen() {
             ? 'Record deposits and withdrawals from your statement.'
             : 'Check deposits and withdrawals against your statement.'}
         </p>
-        {editable && (
-          <Button disabled={!data} onClick={() => setAdding(true)}>
-            Record transfer
-          </Button>
+        {!asOf && !unknownCurrency && (
+          <div className={editable ? 'grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto' : ''}>
+            <Button
+              variant="secondary"
+              className="max-sm:px-2"
+              aria-expanded={panel === 'history'}
+              onClick={() => setPanel(panel === 'history' ? undefined : 'history')}
+            >
+              Import history
+            </Button>
+            {editable && (
+              <>
+                <Button
+                  variant="secondary"
+                  className="max-sm:px-2"
+                  disabled={!data}
+                  onClick={() => {
+                    setNotice(undefined)
+                    setPanel('import')
+                  }}
+                >
+                  Import CSV
+                </Button>
+                <Button
+                  className="max-sm:col-span-2"
+                  disabled={!data}
+                  onClick={() => setPanel('record')}
+                >
+                  Record transfer
+                </Button>
+              </>
+            )}
+          </div>
         )}
       </div>
-      {notice && <Alert variant="success">{notice}</Alert>}
+      {notice && (
+        <div className="space-y-2">
+          <Alert variant="success">{notice.message}</Alert>
+          {notice.recheck && <CashRecheck key={notice.message} />}
+        </div>
+      )}
+      {panel === 'history' && !asOf && (
+        <CashImportHistory editable={editable && !!data} onRolledBack={batchChanged} />
+      )}
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label>
           Currency
@@ -176,12 +224,19 @@ export default function CashScreen() {
         </Link>
         .
       </p>
-      {adding && (
+      {panel === 'import' && editable && (
+        <TransferImport
+          currencies={currencies}
+          onClose={() => setPanel(undefined)}
+          onImported={batchChanged}
+        />
+      )}
+      {panel === 'record' && editable && (
         <ReviewDialog
           title="Record transfer"
           action="Save transfer"
           reason={false}
-          onClose={() => setAdding(false)}
+          onClose={() => setPanel(undefined)}
           onSave={async (data) => {
             const transfer = await recordTransfer(data)
             setCurrency(transfer.currency)
@@ -261,7 +316,7 @@ export default function CashScreen() {
         >
           <Alert variant="warning">
             Remove the {voiding.currency} {voiding.kind} of{' '}
-            {formatCurrency(Math.abs(Number(voiding.amount)), voiding.currency)} on{' '}
+            {formatCurrency(voiding.amount.replace(/^-/, ''), voiding.currency)} on{' '}
             {formatDate(voiding.effective_date)}? The original entry stays in audit history.
           </Alert>
         </ReviewDialog>

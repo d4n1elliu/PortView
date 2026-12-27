@@ -1,5 +1,5 @@
-import { postJson, request } from '../../api/client'
-import type { paths } from '../../api/generated/schema'
+import { postForm, postJson, request } from '../../api/client'
+import type { components, paths } from '../../api/generated/schema'
 import { PAGE_SIZE } from '../../config'
 
 type Cash = paths['/cash']
@@ -12,6 +12,10 @@ type VoidTransfer =
 export type CashPage = Cash['get']['responses'][200]['content']['application/json']
 export type CashBalance = Balances[number]
 export type CashEntry = CashPage['items'][number]
+export type TransferPreview = components['schemas']['TransferPreview']
+export type ImportedTransfer = components['schemas']['ImportedTransfer']
+type Batch = components['schemas']['ImportBatchRead']
+type Batches = paths['/cash/imports']['get']['responses'][200]['content']['application/json']
 
 export interface CashFilters {
   currency: string
@@ -46,4 +50,27 @@ export function recordTransfer(data: FormData) {
 
 export function voidTransfer(id: number, reason: string) {
   return postJson<void>('/cash/' + id + '/void', { reason } satisfies VoidTransfer)
+}
+
+export function previewTransfers(file: File) {
+  return postForm<TransferPreview>('/cash/import/preview', { file })
+}
+
+export function importTransfers(file: File, review: string) {
+  return postForm<components['schemas']['ImportResult']>('/cash/import', { file, review })
+}
+
+export function listCashImports(limit: number, offset: number, signal: AbortSignal) {
+  return request<Batches>('/cash/imports?limit=' + limit + '&offset=' + offset, { signal })
+}
+
+export function batchTransfers(id: number, signal: AbortSignal) {
+  return request<ImportedTransfer[]>('/cash/imports/' + id + '/transfers', { signal })
+}
+
+export function rollbackCashImport(batch: Batch, reason: string) {
+  return postJson<Batch>('/cash/imports/' + batch.id + '/rollback', {
+    revision: batch.revision,
+    reason,
+  } satisfies components['schemas']['Change'])
 }

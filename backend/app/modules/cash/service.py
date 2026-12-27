@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -13,10 +14,12 @@ from app.models import (
     TransferKind,
     User,
 )
+from app.models.import_batch import ImportKind
 from app.modules.cash import repository
 from app.modules.cash.schemas import CashBalance, CashEntry, CashPage, TransferInput, TransferRead
 from app.modules.income.repository import payments_through
 from app.schemas.common import CENTS, round_decimal
+from app.services.import_batches import lock_batch
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
 from app.services.positions import EMPTY_POSITION, Position, apply_split, apply_trade
@@ -39,6 +42,10 @@ class LedgerActivity:
     oversales: list[Oversale]
 
 
+def signed_amount(transfer: CashTransfer | TransferInput) -> Decimal:
+    return transfer.amount if transfer.kind == TransferKind.DEPOSIT else -transfer.amount
+
+
 def _entries(
     db: Session,
     as_of: date,
@@ -55,7 +62,8 @@ def _entries(
             currency=transfer.currency,
             reference=transfer.reference,
             recorded_by=transfer.recorded_by.name,
-            amount=transfer.amount if deposit else -transfer.amount,
+            import_batch_id=transfer.import_batch_id,
+            amount=signed_amount(transfer),
         )
         (entries if deposit else withdrawals).append(entry)
 
@@ -184,10 +192,13 @@ def list_cash(
     )
 
 
-def _check_funds(db: Session, currency: str, effective_date: date, amount: Decimal):
-    lock_securities(db, repository.security_ids(db, currency))
-    entries, _, _ = _entries(db, market_today())
-    changes = {effective_date: -amount}
+def first_shortfall(
+    currency: str,
+    entries: Iterable[CashEntry],
+    adjustments: dict[date, Decimal],
+    check_from: date,
+) -> tuple[date, str] | None:
+    changes = adjustments.copy()
     for entry in entries:
         if entry.currency == currency:
             day = entry.effective_date
@@ -195,11 +206,20 @@ def _check_funds(db: Session, currency: str, effective_date: date, amount: Decim
     balance = Decimal(0)
     for day in sorted(changes):
         balance += changes[day]
-        if day >= effective_date and balance < 0:
-            raise LedgerConflict(
+        if day >= check_from and balance < 0:
+            message = (
                 f"This would leave a {currency} shortfall of {-balance:.2f} on {day}. "
                 "Check the date and record any missing deposits first."
             )
+            return day, message
+    return None
+
+
+def _check_funds(db: Session, currency: str, effective_date: date, amount: Decimal):
+    lock_securities(db, repository.security_ids(db, {currency}))
+    entries, _, _ = _entries(db, market_today())
+    if issue := first_shortfall(currency, entries, {effective_date: -amount}, effective_date):
+        raise LedgerConflict(issue[1])
 
 
 def record_transfer(db: Session, data: TransferInput, user: User):
@@ -233,6 +253,8 @@ def record_transfer(db: Session, data: TransferInput, user: User):
 
 
 def void_transfer(db: Session, transfer_id: int, reason: str, user: User):
+    batch_id = repository.transfer_batch_id(db, transfer_id)
+    batch = lock_batch(db, batch_id, ImportKind.CASH) if batch_id else None
     transfer = repository.lock_transfer(db, transfer_id)
     if transfer is None:
         raise MissingEntry("Transfer not found.")
@@ -242,13 +264,17 @@ def void_transfer(db: Session, transfer_id: int, reason: str, user: User):
     if transfer.kind == TransferKind.DEPOSIT:
         _check_funds(db, transfer.currency, transfer.effective_date, transfer.amount)
     transfer.voided_at = datetime.now(UTC)
+    before = TransferRead.from_transfer(transfer).model_dump(mode="json")
+    if batch:
+        batch.revision += 1
+        before.update(import_id=batch.id, row=transfer.import_row)
     db.add(
         LedgerEvent(
             actor_id=user.id,
             action="void_cash",
             entity_id=transfer.id,
             reason=reason,
-            before=TransferRead.from_transfer(transfer).model_dump(mode="json"),
+            before=before,
         )
     )
     db.commit()

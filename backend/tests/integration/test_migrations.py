@@ -9,9 +9,11 @@ from sqlalchemy import inspect, select
 
 from app.models import (
     ActivityKind,
+    CashTransfer,
     DashboardLayout,
     DashboardPin,
     HealthAlertPreference,
+    ImportBatch,
     NotificationMute,
     PortfolioAlert,
     PriceAlert,
@@ -59,6 +61,43 @@ APP_TABLES = {
 
 def test_models_match_the_migrations(migrated_engine, alembic):
     alembic("check")
+
+
+def test_cash_import_upgrade_preserves_existing_records_and_protects_history(db, save):
+    owner = save(make_user())
+    batch = save(
+        ImportBatch(file_name="trades.csv", file_hash="a" * 64, row_count=3, imported_by=owner)
+    )
+    transfer = save(
+        CashTransfer(
+            kind="deposit",
+            effective_date=datetime.now(UTC).date(),
+            amount=100,
+            reference="Opening",
+            currency="AUD",
+            recorded_by=owner,
+        )
+    )
+    scripts = ScriptDirectory(str(Path(__file__).resolve().parents[2] / "alembic"))
+    revision = scripts.get_revision("c24820c9c797")
+    with Operations.context(MigrationContext.configure(db.connection())):
+        revision.module.downgrade()
+        revision.module.upgrade()
+        db.expire_all()
+        assert batch.kind == "trades" and batch.row_count == 3
+        assert transfer.import_batch_id is transfer.import_row is None
+        assert transfer.amount == 100 and transfer.reference == "Opening"
+        save(
+            ImportBatch(
+                kind="cash",
+                file_name="cash.csv",
+                file_hash="b" * 64,
+                row_count=1,
+                imported_by=owner,
+            )
+        )
+        with pytest.raises(RuntimeError, match="cash import history"):
+            revision.module.downgrade()
 
 
 def test_welcome_upgrade_keeps_existing_sessions_and_dashboard_settings(db, save):

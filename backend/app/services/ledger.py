@@ -9,9 +9,11 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.domain.trades import TradeSide, ValidatedTrade
 from app.models import ImportBatch, LedgerEvent, StockSplit, Trade, User
+from app.models.import_batch import ImportKind
 from app.modules.income.service import check_income_history
 from app.schemas.common import CENTS, round_decimal
 from app.schemas.ledger import Change, ConfirmTrade, Correction, EntryPreview, TradeInput
+from app.services.import_batches import lock_batch
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MatchingTrade, MissingEntry
 from app.services.market_time import market_today
 from app.services.securities import find_by_ticker, lock_securities, security_ids_by_ticker
@@ -37,15 +39,6 @@ def batch_trades(db: Session, batch_id: int):
         .order_by(Trade.id)
     )
     return list(db.scalars(statement))
-
-
-def _lock_batch(db: Session, batch_id: int) -> ImportBatch:
-    batch = db.get(ImportBatch, batch_id, with_for_update=True, populate_existing=True)
-    if batch is None:
-        raise MissingEntry("Import not found.")
-    if batch.rolled_back_at:
-        raise LedgerConflict("This import has already been rolled back.")
-    return batch
 
 
 def _shortfalls(trades: list[Trade], splits: list[StockSplit]):
@@ -159,7 +152,7 @@ def record_trade(db: Session, data: ConfirmTrade, user: User):
 
 def _lock_trade(db: Session, trade_id: int, revision: int) -> tuple[Trade, ImportBatch | None]:
     batch_id = db.scalar(select(Trade.import_batch_id).where(Trade.id == trade_id))
-    batch = _lock_batch(db, batch_id) if batch_id else None
+    batch = lock_batch(db, batch_id, ImportKind.TRADES) if batch_id else None
     trade = db.get(Trade, trade_id, with_for_update=True, populate_existing=True)
     if trade is None:
         raise MissingEntry("Trade not found.")
@@ -254,7 +247,7 @@ def void_trade(db: Session, trade_id: int, change: Change, user: User):
 
 
 def rollback_import(db: Session, batch_id: int, change: Change, user: User):
-    batch = _lock_batch(db, batch_id)
+    batch = lock_batch(db, batch_id, ImportKind.TRADES)
     if batch.revision != change.revision:
         raise LedgerConflict("This import has changed. Reload and review its trades again.")
     rows = batch_trades(db, batch_id)

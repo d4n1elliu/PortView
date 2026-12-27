@@ -1,9 +1,10 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domain.imports import RowError
 from app.models import CashTransfer, TransferKind
 from app.schemas.common import Page
 
@@ -17,14 +18,50 @@ class TransferInput(BaseModel):
     reference: str = Field(default="", max_length=100)
 
 
+class TransferDetails(TransferInput):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+class TransferPreviewRow(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+    row_number: int
+    transfer: TransferDetails
+    saved_id: int | None = None
+    repeats_row: int | None = None
+
+    @property
+    def selected(self) -> bool:
+        return self.saved_id is None and self.repeats_row is None
+
+
+class TransferImpact(BaseModel):
+    currency: str
+    before: Decimal
+    deposits: Decimal
+    withdrawals: Decimal
+    after: Decimal
+
+
+class TransferPreview(BaseModel):
+    rows: list[TransferPreviewRow]
+    balances: list[TransferImpact]
+    errors: list[RowError]
+    review: str
+
+
+class ImportedTransfer(TransferDetails):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    import_row: int
+    voided_at: datetime | None
+
+
 class VoidTransfer(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     reason: str = Field(min_length=1, max_length=500)
 
 
-class TransferRead(TransferInput):
-    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
-
+class TransferRead(TransferDetails):
     id: int
     recorded_by: str
 
@@ -51,6 +88,7 @@ class CashEntry(BaseModel):
     amount: Decimal
     reference: str
     recorded_by: str | None = None
+    import_batch_id: int | None = None
     balance: Decimal = Decimal("0.00")
 
 

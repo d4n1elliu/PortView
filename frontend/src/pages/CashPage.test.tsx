@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, it, expect, vi } from 'vitest'
 import { AuthContext } from '../lib/auth'
+import { saveFile } from '../lib/download'
 import type { components } from '../api/generated/schema'
 import type { User } from '../api/types'
 import type { CashEntry, CashPage as CashPageData } from '../features/cash/api'
 import CashPage from './CashPage'
 
+vi.mock('../lib/download', () => ({ saveFile: vi.fn() }))
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.clearAllMocks()
 })
 
 const transfer = {
@@ -60,7 +64,7 @@ function renderCash(operations = true, result = page, path = '/cash') {
     name: 'Test',
     email: 'user@example.com',
     role: operations ? 'operations' : 'analyst',
-    permissions: operations ? ['import_trades'] : [],
+    permissions: operations ? ['import_trades', 'export_ledgers'] : [],
     ai_enabled: false,
   }
   const post = vi.fn(async (url: string, body: unknown) =>
@@ -107,8 +111,39 @@ it('shows cash and its sources but hides writes from analysts', async () => {
   expect(screen.getByText('BHP').getAttribute('href')).toBe('/securities/BHP')
   expect(screen.getByText('Funding')).toBeTruthy()
   expect(screen.queryByText('Import CSV')).toBeNull()
+  expect(screen.queryByText('Export CSV')).toBeNull()
   expect(screen.queryByText('Record transfer')).toBeNull()
   expect(screen.queryByText('Void')).toBeNull()
+})
+
+it('downloads filtered transfers without changing the cash activity filters', async () => {
+  const { fetch } = renderCash(true, page, '/cash?currency=AUD')
+  await screen.findByText('Cash activity')
+  fireEvent.click(screen.getByLabelText('Transfers only'))
+  await screen.findByText('Cash activity')
+  fireEvent.click(screen.getByText('Export CSV'))
+  const dialog = within(screen.getByRole('dialog', { name: 'Export cash transfers' }))
+  expect(dialog.getByLabelText('Currency')).toHaveProperty('value', 'AUD')
+  expect(dialog.getByLabelText('To')).toHaveProperty('value', page.as_of)
+  fill('From (optional)', '2026-02-02')
+  fill('To', '2026-02-01')
+  expect(dialog.getByRole('alert').textContent).toMatch(/start date/)
+  expect(dialog.getByText('Download CSV')).toHaveProperty('disabled', true)
+  fill('From (optional)', '2026-01-01')
+  fireEvent.change(dialog.getByLabelText('Currency'), { target: { value: 'USD' } })
+  fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+  fireEvent.click(dialog.getByText('Download CSV'))
+  expect(await dialog.findByText('No transfers match these filters.')).toBeTruthy()
+  expect(saveFile).not.toHaveBeenCalled()
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(
+    /\/cash\/export\?date_from=2026-01-01&date_to=2026-02-01&currency=USD$/,
+  )
+  fetch.mockResolvedValueOnce(new Response('deposit', { headers: { 'Content-Type': 'text/csv' } }))
+  fireEvent.click(dialog.getByText('Download CSV'))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'portview-cash-transfers.csv')
+  expect(screen.getByLabelText('Currency')).toHaveProperty('value', 'AUD')
+  expect(screen.getByLabelText('Transfers only')).toHaveProperty('checked', true)
 })
 
 it('retains a rejected withdrawal and refreshes the selected currency on save', async () => {

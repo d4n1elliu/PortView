@@ -36,13 +36,11 @@ const yieldFormat = new Intl.NumberFormat(LOCALE, {
 
 interface Props {
   report: IncomeReport
-  preferredCurrency: string
+  comparison: IncomeComparison
   onCurrencyChange: (currency: string) => void
 }
 
-export default function IncomeAnalytics({ report, preferredCurrency, onCurrencyChange }: Props) {
-  const comparison =
-    report.currencies.find((c) => c.currency === preferredCurrency) ?? report.currencies[0]
+export default function IncomeAnalytics({ report, comparison, onCurrencyChange }: Props) {
   const year = report.as_of.slice(0, 4)
   const priorYear = report.previous_as_of.slice(0, 4)
   const { currency, total, previous_total, change, change_fraction, dividends, distributions } =

@@ -9,6 +9,8 @@ interface Props {
   title: string
   children: ReactNode
   action?: string
+  busyLabel?: string
+  failureMessage?: string
   fixedActions?: boolean
   saveDisabled?: boolean
   onClose: () => void
@@ -20,6 +22,8 @@ function ReviewDialog({
   title,
   children,
   action,
+  busyLabel = 'Saving…',
+  failureMessage = 'Could not save this change.',
   fixedActions = false,
   onClose,
   onSave,
@@ -69,7 +73,7 @@ function ReviewDialog({
                 'code' in err.body &&
                 err.body.code === 'matching_trade',
             )
-            setError(messageFrom(err, 'Could not save this change.'))
+            setError(messageFrom(err, failureMessage))
           } finally {
             setBusy(false)
           }
@@ -122,7 +126,7 @@ function ReviewDialog({
           </Button>
           {action && (
             <Button type="submit" disabled={busy || saveDisabled}>
-              {busy ? 'Saving…' : action}
+              {busy ? busyLabel : action}
             </Button>
           )}
         </div>

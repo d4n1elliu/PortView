@@ -19,6 +19,7 @@ import { ROUTES } from '../../routes'
 import CashRecheck from '../dataQuality/CashRecheck'
 import { reviewTarget } from '../dataQuality/review'
 import LedgerActions, { type LedgerPanel } from '../imports/LedgerActions'
+import LedgerExport from '../imports/LedgerExport'
 import LedgerHistory from '../imports/LedgerHistory'
 import LedgerImport from '../imports/LedgerImport'
 import { listCash, recordTransfer, voidTransfer } from './api'
@@ -39,7 +40,9 @@ export default function CashScreen() {
   const [panel, setPanel] = useState<LedgerPanel>()
   const [voiding, setVoiding] = useState<CashEntry>()
   const { state: auth } = useAuth()
-  const operations = can(auth.status === 'signedIn' ? auth.user : null, 'import_trades')
+  const user = auth.status === 'signedIn' ? auth.user : null
+  const operations = can(user, 'import_trades')
+  const canExport = can(user, 'export_ledgers')
   const load = useCallback(
     (signal: AbortSignal) => listCash({ currency, asOf, transfersOnly }, offset, signal),
     [currency, asOf, transfersOnly, offset],
@@ -84,9 +87,11 @@ export default function CashScreen() {
             ? 'Record deposits and withdrawals from your statement.'
             : 'Check deposits and withdrawals against your statement.'}
         </p>
-        {!asOf && !unknownCurrency && (
+        {(!asOf || canExport) && !unknownCurrency && (
           <LedgerActions
             editable={editable}
+            canExport={canExport}
+            historical={!!asOf}
             disabled={!data}
             panel={panel}
             recordLabel="Record transfer"
@@ -203,6 +208,15 @@ export default function CashScreen() {
         </Link>
         .
       </p>
+      {panel === 'export' && canExport && data && (
+        <LedgerExport
+          ledger="cash"
+          currencies={currencies}
+          currency={currency}
+          asOf={data.as_of}
+          onClose={() => setPanel(undefined)}
+        />
+      )}
       {panel === 'import' && editable && (
         <LedgerImport
           ledger="cash"

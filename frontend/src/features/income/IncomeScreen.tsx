@@ -16,6 +16,7 @@ import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import CashRecheck from '../dataQuality/CashRecheck'
 import LedgerActions, { type LedgerPanel } from '../imports/LedgerActions'
+import LedgerExport from '../imports/LedgerExport'
 import LedgerHistory from '../imports/LedgerHistory'
 import LedgerImport from '../imports/LedgerImport'
 import { getIncomeAnalytics, listIncome, voidPayment } from './api'
@@ -35,7 +36,9 @@ export default function IncomeScreen() {
   const [panel, setPanel] = useState<LedgerPanel>()
   const [voiding, setVoiding] = useState<Payment>()
   const { state: auth } = useAuth()
-  const canManagePayments = can(auth.status === 'signedIn' ? auth.user : null, 'import_trades')
+  const user = auth.status === 'signedIn' ? auth.user : null
+  const canManagePayments = can(user, 'import_trades')
+  const canExport = can(user, 'export_ledgers')
   const securities = useApiQuery(listSecurities)
   const choices = securities.state.status === 'loaded' ? securities.state.data : []
   const load = useCallback(
@@ -48,8 +51,10 @@ export default function IncomeScreen() {
   const { state, reload } = useApiQuery<IncomePage | IncomeReport>(load)
   const years = state.status === 'loaded' ? state.data.years.map(String) : []
   if (year && !years.includes(year)) years.unshift(year)
-  const selectedYear =
-    state.status === 'loaded' && 'as_of' in state.data ? state.data.as_of.slice(0, 4) : year
+  const report = state.status === 'loaded' && 'currencies' in state.data ? state.data : undefined
+  const selectedYear = report?.as_of.slice(0, 4) ?? year
+  const comparison =
+    report?.currencies.find((c) => c.currency === currency) ?? report?.currencies[0]
 
   function refresh(message: string, recheck = false) {
     setOffset(0)
@@ -75,7 +80,9 @@ export default function IncomeScreen() {
         </p>
         <LedgerActions
           editable={canManagePayments}
+          canExport={canExport}
           disabled={!choices.length}
+          exportDisabled={!choices.length || state.status !== 'loaded'}
           panel={panel}
           recordLabel="Record income"
           onChange={(next) => {
@@ -169,11 +176,13 @@ export default function IncomeScreen() {
       >
         {(data) =>
           'currencies' in data ? (
-            <IncomeAnalytics
-              report={data}
-              preferredCurrency={currency}
-              onCurrencyChange={setCurrency}
-            />
+            comparison && (
+              <IncomeAnalytics
+                report={data}
+                comparison={comparison}
+                onCurrencyChange={setCurrency}
+              />
+            )
           ) : (
             <PaymentHistory
               page={data}
@@ -190,6 +199,17 @@ export default function IncomeScreen() {
         </Link>
         .
       </p>
+      {panel === 'export' && canExport && (
+        <LedgerExport
+          ledger="income"
+          securities={choices}
+          ticker={ticker}
+          year={selectedYear}
+          currency={comparison?.currency ?? ''}
+          asOf={report?.as_of}
+          onClose={() => setPanel(undefined)}
+        />
+      )}
       {canManagePayments && panel === 'import' && (
         <LedgerImport
           ledger="income"

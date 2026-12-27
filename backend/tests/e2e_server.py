@@ -47,6 +47,7 @@ def seed() -> None:
             ("activity@example.org", "Security activity tester"),
             ("health@example.org", "Health alerts tester"),
             ("inbox@example.org", "Notification tester"),
+            ("preferences@example.org", "Notification preferences tester"),
         ):
             db.add(User(email=email, name=name, role="analyst", password_hash=owner.password_hash))
         db.add(

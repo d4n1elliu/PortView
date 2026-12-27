@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.domain.permissions import Permission
 from app.models import User
 from app.models.security import DEFAULT_CURRENCY
 from app.routes.dependencies import PageParams, get_current_user, page_params, require_permission
@@ -24,7 +25,6 @@ from app.schemas.statement import Statement, StatementPreview
 from app.services import portfolio_history as portfolio_history_service
 from app.services import portfolio_performance as portfolio_performance_service
 from app.services.contributions import list_contributions
-from app.services.permissions import Permission
 from app.services.portfolio_health import portfolio_health
 from app.services.portfolio_report import preview_report
 from app.services.portfolio_risk import list_risk

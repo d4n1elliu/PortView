@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 
+from app.domain.permissions import Permission, permissions_of
 from app.models import User
-from app.services.permissions import Permission, permissions_of
 
 
 class LoginRequest(BaseModel):

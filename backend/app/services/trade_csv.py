@@ -1,12 +1,10 @@
-from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
 
+from app.domain.imports import RowError
+from app.domain.trades import TradeSide, ValidatedTrade
 from app.models.common import CASH_AMOUNT, QUANTITY, UNIT_PRICE
-from app.models.trade import TradeSide
 from app.services.csv_parsing import (
     Row,
-    RowError,
     RowErrors,
     parse_date,
     parse_decimal,
@@ -16,19 +14,6 @@ from app.services.csv_parsing import (
 
 REQUIRED_COLUMNS = ("trade_date", "ticker", "side", "quantity", "price")
 SIDE_CHOICES = " or ".join(side.value for side in TradeSide)
-
-
-@dataclass(frozen=True)
-class ValidatedTrade:
-    """A row that passed every check, with its values converted from text."""
-
-    row_number: int
-    trade_date: date
-    ticker: str
-    side: TradeSide
-    quantity: Decimal
-    price: Decimal
-    fees: Decimal
 
 
 def validate_row(

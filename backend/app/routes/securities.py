@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.domain.permissions import Permission
 from app.models import Security, User
 from app.routes.dependencies import get_security, require_permission
 from app.schemas.ledger import Change
@@ -9,7 +10,6 @@ from app.schemas.security import CatalogueEntry, EditSecurity, NewSecurity, Pric
 from app.services import catalogue as catalogue_service
 from app.services import prices as prices_service
 from app.services import securities as securities_service
-from app.services.permissions import Permission
 
 router = APIRouter(prefix="/securities", tags=["securities"])
 operations = require_permission(Permission.MANAGE_SECURITIES)

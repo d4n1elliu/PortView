@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.domain.permissions import Permission
 from app.models import User
 from app.routes.dependencies import PageParams, page_params, require_permission
 from app.schemas.common import Page
@@ -13,7 +14,6 @@ from app.schemas.corporate_actions import (
     SplitRead,
 )
 from app.services import corporate_actions
-from app.services.permissions import Permission
 
 router = APIRouter(prefix="/corporate-actions", tags=["corporate actions"])
 operations = require_permission(Permission.IMPORT_TRADES)

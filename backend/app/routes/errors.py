@@ -3,8 +3,8 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.domain.imports import ImportDuplicateError, ImportFileError, ImportRowsError
 from app.schemas.common import ImportRejected, ImportRowError
-from app.services.csv_parsing import ImportDuplicateError, ImportFileError, ImportRowsError
 from app.services.ledger_errors import InvalidEntry, LedgerError, MatchingTrade, MissingEntry
 
 IMPORT_ERROR_RESPONSES = {

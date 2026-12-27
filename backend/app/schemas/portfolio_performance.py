@@ -1,11 +1,16 @@
+from __future__ import annotations
+
 import datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
 from app.schemas.common import CENTS, FRACTION_PLACES, round_decimal, round_optional
-from app.services.portfolio_performance import Performance
-from app.services.total_return import TotalReturn
+
+if TYPE_CHECKING:
+    from app.services.portfolio_performance import Performance
+    from app.services.total_return import TotalReturn
 
 
 class PeriodReturnRead(BaseModel):
@@ -39,7 +44,7 @@ class PerformanceRead(BaseModel):
     growth: list[GrowthPointRead]
 
     @classmethod
-    def from_performance(cls, performance: Performance) -> "PerformanceRead":
+    def from_performance(cls, performance: Performance) -> PerformanceRead:
         return cls(
             as_of=performance.as_of,
             benchmark=performance.benchmark,

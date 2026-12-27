@@ -1,5 +1,4 @@
-from app.models import Role
-from app.services.permissions import ROLE_PERMISSIONS, Permission, permissions_of
+from app.domain.permissions import ROLE_PERMISSIONS, Permission, Role, permissions_of
 
 
 def test_every_role_has_its_permissions_listed():

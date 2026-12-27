@@ -4,7 +4,9 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Query, Response, st
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import TradeSide, User
+from app.domain.permissions import Permission
+from app.domain.trades import TradeSide
+from app.models import User
 from app.routes.dependencies import (
     PageParams,
     SortOrder,
@@ -24,7 +26,6 @@ from app.schemas.trade_preview import TradePreview
 from app.services import import_batches as import_batches_service
 from app.services import ledger
 from app.services import trades as trades_service
-from app.services.permissions import Permission
 from app.services.trade_export import trades_to_csv
 from app.services.trade_import import import_trades_csv, preview_trades
 from app.services.trades import TradeQuery, TradeSort

@@ -18,7 +18,7 @@ from app.ai.retrieval import (
     SearchOptions,
     no_reranker,
 )
-from app.models import TradeSide
+from app.domain.trades import TradeSide
 from app.models.security import DEFAULT_CURRENCY
 from app.schemas.holding import HoldingRead
 from app.schemas.portfolio_history import PortfolioHistoryPoint

@@ -3,7 +3,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
-from app.models import Trade, TradeSide
+from app.domain.trades import TradeSide
+from app.models import Trade
 
 
 class TradeRead(BaseModel):

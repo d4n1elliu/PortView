@@ -4,7 +4,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
-from app.models import StockSplit, Trade, TradeSide
+from app.domain.trades import TradeSide
+from app.models import StockSplit, Trade
 from app.services.splits import split_units, timeline
 
 ZERO = Decimal("0")

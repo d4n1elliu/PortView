@@ -3,7 +3,8 @@ from datetime import UTC, date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import IncomeKind, IncomePayment, LedgerEvent, Security, Trade, TradeSide, User
+from app.domain.trades import TradeSide
+from app.models import IncomeKind, IncomePayment, LedgerEvent, Security, Trade, User
 from app.schemas.income import IncomePage, IncomeTotals, PaymentInput, PaymentRead
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today

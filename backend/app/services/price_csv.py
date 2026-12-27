@@ -3,11 +3,11 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from app.domain.imports import RowError
 from app.domain.pricing import DailyClose
 from app.models.common import UNIT_PRICE
 from app.services.csv_parsing import (
     Row,
-    RowError,
     RowErrors,
     parse_date,
     parse_decimal,

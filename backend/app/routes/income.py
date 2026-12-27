@@ -2,11 +2,11 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.domain.permissions import Permission
 from app.models import User
 from app.routes.dependencies import PageParams, page_params, require_permission
 from app.schemas.income import IncomeAnalytics, IncomePage, PaymentInput, PaymentRead, VoidPayment
 from app.services import income, income_analytics
-from app.services.permissions import Permission
 
 router = APIRouter(prefix="/income", tags=["income"])
 operations = require_permission(Permission.IMPORT_TRADES)

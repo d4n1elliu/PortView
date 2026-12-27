@@ -5,7 +5,8 @@ from enum import StrEnum
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
-from app.models import ImportBatch, Security, Trade, TradeSide
+from app.domain.trades import TradeSide
+from app.models import ImportBatch, Security, Trade
 
 
 def active_trade():

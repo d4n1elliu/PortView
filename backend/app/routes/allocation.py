@@ -2,12 +2,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.domain.permissions import Permission
 from app.models import User
 from app.models.security import DEFAULT_CURRENCY
 from app.routes.dependencies import require_permission
 from app.schemas.allocation import AllocationReport, PlanInput
 from app.services.allocation import allocation
-from app.services.permissions import Permission
 
 router = APIRouter(prefix="/allocation", tags=["allocation"])
 

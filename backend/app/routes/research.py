@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.ai import research
 from app.ai.providers import get_embeddings
 from app.database import get_db
+from app.domain.permissions import Permission
 from app.models import Security, User
 from app.models.research import TITLE_LENGTH
 from app.routes.dependencies import (
@@ -24,7 +25,6 @@ from app.routes.errors import IMPORT_ERROR_RESPONSES
 from app.schemas.research import ResearchDocumentDetailRead, ResearchDocumentRead
 from app.services import securities
 from app.services.market_time import market_today
-from app.services.permissions import Permission
 
 if TYPE_CHECKING:
     from langchain_core.embeddings import Embeddings

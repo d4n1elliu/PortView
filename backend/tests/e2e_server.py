@@ -1,7 +1,7 @@
 """Test-only entry point mounted into the disposable API container."""
 
 import os
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -44,7 +44,14 @@ def seed() -> None:
         bhp = db.scalar(select(Security).where(Security.ticker == "BHP"))
         portfolio = os.environ.get("E2E_PORTFOLIO")
         if portfolio in ("empty", "review"):
-            db.add(Price(security=bhp, price_date=market_today(), close=45))
+            today = market_today()
+            db.add(Price(security=bhp, price_date=today, close=45))
+            if portfolio == "empty":
+                cba = db.scalar(select(Security).where(Security.ticker == "CBA"))
+                latest = today - timedelta(days=max(0, today.weekday() - 4))
+                previous = latest - timedelta(days=3 if latest.weekday() == 0 else 1)
+                db.add(Price(security=cba, price_date=previous, close=125))
+                db.add(Price(security=cba, price_date=latest, close=100))
             if portfolio == "review":
                 # A legacy oversale after a full page of trades, with no opening deposit.
                 for day, count in ((date(2025, 1, 3), 1), (date(2025, 1, 6), 25)):

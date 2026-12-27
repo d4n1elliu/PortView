@@ -8,7 +8,8 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 ## Features
 
-- **Global search.** Find securities and pages from the header. Press `⌘ K` on Mac or `Ctrl K` on Windows and Linux.
+- **Global search.** Find securities, pages and saved views from the header. Press `⌘ K` on Mac or `Ctrl K` on Windows and Linux.
+- **Saved views.** Save personal filters, dates and sort order for Holdings and Trades, then reopen them on any device.
 - **Security catalogue.** Search securities, check price coverage and review archived tickers. Operations can add ASX securities, edit their details and archive or restore unused entries.
 - **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
 - **Cash.** Track deposits, withdrawals and the effect of trades and income. Review running balances by currency and date, including after the last sale.
@@ -168,10 +169,22 @@ After signing in, select the magnifying glass in the header or press `⌘ K` or 
 - Enter `BHP` or `BHP.AX` to open the security or manage it on your watchlist. Operations can also open **Record trade**. Both forms start with the ticker selected and require you to save any changes.
 - Combine search terms such as `materials equity` to filter active securities by name, sector or asset class. Use **Security catalogue → Archived** to find archived tickers.
 - Try `dividends`, `drawdown` or `notification settings` to jump to a page. Assistant and Research appear only when AI is enabled for your account.
+- Enter a view name or try `saved views`. Add `holdings` or `trades` to narrow the results.
 
 Use the up and down arrows to move through the first 12 matches. Press Enter to open a result or Escape to close search. On touch screens, tap a result.
 
-PortView loads active securities when you open search and filters them in your browser. Typing sends no search terms to the server. Page links still work while the list loads or if it fails. Select **Try again** to retry without clearing your search.
+PortView loads active securities and your saved views separately when you open search. It filters both in the browser, so typing sends no search terms to the server. If one list fails to load, you can still search pages and any available results. Select **Try again** to retry without clearing your search.
+
+### Personal saved views
+
+Filter and sort the table on **Holdings** or **Trades**, then select **Saved views → Save current view**. Give the view a unique name of up to 60 characters and select **Save view**. Each personal account can store 20 views across both pages. Shared demo accounts can still filter and sort the tables.
+
+- **Holdings** remembers your ticker or name search, sector, asset class, closed positions setting and **As at** date. Leave the date blank to see the latest positions.
+- **Trades** remembers the ticker, side and date range. A saved view opens on the first page. CSV exports use the current filters and sort order across all matching trades.
+
+Open a view from **Saved views** on either page, global search or a browser bookmark. The link contains only the view ID and requires the same account. Each visit loads the latest records for the selected dates. Saving or deleting a view leaves the portfolio unchanged.
+
+When you change a filter or sort order, **Modified** appears. Choose **Reset** to restore the saved settings or **Exit view** to leave the view. In **Saved views**, choose **Update view** to rename it or save your changes, **Save as new** to keep a copy, or the bin icon to review and confirm deletion. If another session changed the view, reopen the latest version before updating it.
 
 ### Security catalogue
 
@@ -394,6 +407,7 @@ portview/
 │   │   │   ├── income/   Payments and income analytics
 │   │   │   ├── notifications/  Per-account inbox, bell preferences and read status
 │   │   │   ├── passkeys/ WebAuthn verification and recovery codes
+│   │   │   ├── saved_views/  Account-specific Holdings and Trades settings
 │   │   │   ├── security_activity/  Private account history and browser recognition
 │   │   │   └── watchlist/  Watchlists, price alerts and email delivery
 │   │   ├── routes/       Other endpoints, request dependencies and error handlers
@@ -420,6 +434,7 @@ portview/
 │       │   ├── health/   Live checks, alert history and personal settings
 │       │   ├── income/   Payment form, history and analytics
 │       │   ├── notifications/  Header bell, inbox and notification preferences
+│       │   ├── savedViews/  Personal filters, sorting and bookmarks
 │       │   ├── search/   Global search, quick links and ticker actions
 │       │   └── watchlist/  Watchlist, alert history and email preferences
 │       ├── hooks/        Shared hooks
@@ -436,7 +451,7 @@ portview/
 
 Keep shared rules and value types in `app/domain/` independent of the database and HTTP layer. Schemas can use these types directly. Use `TYPE_CHECKING` for service types used only in method annotations.
 
-Cash, Health alerts, Income, Passkeys, Security activity and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Health alerts and Watchlist group alert evaluation and email delivery with their preferences.
+Cash, Health alerts, Income, Notifications, Passkeys, Saved views, Security activity and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Health alerts and Watchlist group alert evaluation and email delivery with their preferences.
 
 Reuse the module queries for other features. For example, cash history, holdings and total returns use `income/repository.py` to exclude voided payments and apply date filters.
 
@@ -577,6 +592,8 @@ Run `npm --prefix frontend run test:e2e -- notifications.spec.ts notification-pr
 
 Run `npm --prefix frontend run test:e2e -- global-search.spec.ts` to check keyboard and touch navigation, role permissions, prefilled forms, slow catalogue responses and recovery from failed downloads.
 
+Run `npm --prefix frontend run test:e2e -- saved-views.spec.ts` to check bookmarks across sessions, account isolation, mobile filters, stale edits and recovery from failed requests.
+
 Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
 
 CI runs the same suite on pull requests and pushes to `main`. Download the `playwright-failures` artifact for traces and screenshots within seven days of a failure.
@@ -616,6 +633,8 @@ Revision `08cdc19e5eb8` adds `health_alert_preferences` and `portfolio_alerts`. 
 Revision `6ee75a31099c` adds read status to health alerts, report deliveries and security events. Existing events start as read. Existing watchlist alerts keep their read status and show their price date. New watchlist alerts also record when they were created. A schema downgrade discards the new read flags and creation timestamps but keeps the original events and watchlist read status. No additional settings or scheduled jobs are required.
 
 Revision `66e4386402b4` adds an empty `notification_mutes` table. All categories remain enabled by default. The API checks expiry when reading preferences, so no new job or environment variable is needed. The migration blocks a downgrade while any indefinite mute or unexpired pause remains.
+
+Revision `618f9ac5adf8` adds an empty `saved_views` table. It needs no new settings or scheduled jobs. The migration blocks a downgrade while any saved views exist.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 

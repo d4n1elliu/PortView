@@ -30,6 +30,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
 - **Two-factor authentication.** Add a passkey in Account and save single-use recovery codes for when your device is unavailable.
 - **Active sessions.** Check which browsers are signed in and end other sessions from Account.
+- **Security activity.** Review the last 90 days of sign-ins and account changes. With SMTP configured, PortView emails you when you sign in from an unfamiliar browser.
 - **AI assistant.** Ask questions about the portfolio in plain English. Answers stream in, show which tools were used, and conversations are saved.
 - **Research.** Upload research notes as PDF, Markdown or text. The assistant searches them and cites the passages it uses.
 
@@ -145,6 +146,18 @@ Open **Account → Active sessions** to see your current session and other valid
 Choose **Sign out** beside a session to end it. If you have several other sessions, you can choose **Sign out all other sessions**. Both actions ask for confirmation and keep this session active. The signed-out browser must sign in again on its next protected request. Accounts in `PASSWORD_LOCKED_EMAILS` can only see their current session.
 
 Browser and operating system labels are estimates based on the sign-in request. The session table stores the short label without the raw browser header or IP address. The API uses a separate reference for each other session and never returns the session cookie or its internal ID in the list.
+
+### Security activity
+
+Open **Account → Security activity** on a personal account. Events appear newest first in your local time zone. Filter by successful or failed sign-ins, password changes and resets, passkey changes, recovery codes or sessions. **Refresh** returns to the latest matching events. When you end other sessions, the history shows how many ended and which browser requested the change.
+
+**New browser** means PortView did not recognise the browser cookie for this account. Expect this on your first sign-in after deployment. Clearing cookies, private browsing, changing accounts or going 90 days without signing in can also trigger it. A password change or reset clears recognition across your browsers.
+
+With SMTP configured, a successful sign-in from an unfamiliar browser sends an email with the browser label and time in UTC. Using a recovery code on a new browser sends one combined notice. A failed attempt or an unfinished passkey prompt sends no email. If you don’t recognise a sign-in, check **Active sessions**, sign out other browsers and change your password.
+
+`GET /auth/security-activity` returns only the signed-in user’s events. PortView skips shared demo accounts and addresses in `PASSWORD_LOCKED_EMAILS`. Activity stays separate from portfolio audit history.
+
+Each event includes a short browser label. For successful sign-ins, PortView stores an account-specific hash of the random browser cookie. The cookie survives sign-out and cannot grant access. History omits IP addresses, raw browser headers, session tokens, passwords and recovery codes.
 
 ### Security catalogue
 
@@ -339,6 +352,7 @@ portview/
 │   │   │   ├── cash/     Transfers, balances and cash history
 │   │   │   ├── income/   Payments and income analytics
 │   │   │   ├── passkeys/ WebAuthn verification and recovery codes
+│   │   │   ├── security_activity/  Private account history and browser recognition
 │   │   │   └── watchlist/  Watchlists, price alerts and email delivery
 │   │   ├── routes/       Other endpoints, request dependencies and error handlers
 │   │   ├── schemas/      Shared types and payloads for routes/
@@ -377,7 +391,7 @@ portview/
 
 Keep shared rules and value types in `app/domain/` independent of the database and HTTP layer. Schemas can use these types directly. Use `TYPE_CHECKING` for service types used only in method annotations.
 
-Cash, Income, Passkeys and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Watchlist also groups price alert evaluation and email delivery with the alert preferences they use.
+Cash, Income, Passkeys, Security activity and Watchlist live under `app/modules/`. Each module defines HTTP routes in `router.py`, payloads in `schemas.py`, business rules in `service.py` and database queries in `repository.py`. Cash and Income record changes with their audit entries. Watchlist also groups price alert evaluation and email delivery with the alert preferences they use.
 
 Reuse the module queries for other features. For example, cash history, holdings and total returns use `income/repository.py` to exclude voided payments and apply date filters.
 
@@ -510,6 +524,8 @@ The suite covers sign-in and recovery, permissions, trade imports and rollback, 
 
 Run `npm --prefix frontend run test:e2e -- passkeys.spec.ts` to test enrolment, sign-in, device changes and single-use recovery with Chromium's virtual authenticator on `localhost`. These tests disable traces and screenshots to keep recovery codes out of recordings.
 
+Run `npm --prefix frontend run test:e2e -- security-activity.spec.ts` to check browser recognition, failed sign-ins, history filters, pagination and session revocation on a narrow screen.
+
 Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
 
 CI runs the same suite on pull requests and pushes to `main`. Download the `playwright-failures` artifact for traces and screenshots within seven days of a failure.
@@ -541,6 +557,8 @@ Revision `dec89461aee2` adds a unique `reference` and a `client_label` to `user_
 Revision `d699a71ee63d` adds a random WebAuthn user handle to each account and tables for passkeys, five-minute challenges and recovery code hashes. Existing passwords and sessions remain valid. Once anyone enrols, keep the backend on a version that enforces two-factor authentication. Older versions accept a password alone. The migration blocks a schema downgrade while passkeys exist.
 
 Passkeys use the first `CORS_ORIGINS` entry as the exact browser origin and its hostname as the relying party ID. Production Compose already sets this to the HTTPS site from `SITE_DOMAIN`. Keep the hostname stable. For local testing, open `http://localhost:5173`. No new environment variables are required.
+
+Revision `ba97151b80b3` adds an empty `security_events` table. History starts at deployment. Existing accounts, sessions and passkeys stay valid. The API excludes events once they reach 90 days and deletes expired rows at startup and daily, including for inactive accounts. Check the logs for `security_activity_cleanup_failed` if cleanup fails. A populated table blocks schema downgrade. Browser alerts use the existing SMTP settings.
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.
 

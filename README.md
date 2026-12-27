@@ -339,7 +339,8 @@ portview/
 │       ├── lib/          Helpers such as formatting
 │       └── pages/        Route entries and page-level tests
 ├── contracts/            OpenAPI schema and TypeScript generator
-├── scripts/sync-api.sh   Regenerate the schema and client types
+├── scripts/              Local development servers and API type generation
+├── Makefile              Development, test and build commands
 └── .github/workflows/    CI, deploy and the daily price refresh
 ```
 
@@ -361,7 +362,7 @@ Use `components/ui/` for components that work independently of portfolio data an
 
 ## Local setup
 
-You need Python 3.12+, Node.js 24+ and Docker.
+Use Python 3.12, a current Node.js 24 release (24.15.0 or later for the test dependencies) and Docker with Compose.
 
 **1. Start the database** from the project folder. It listens on port 5433.
 
@@ -404,6 +405,23 @@ npm run dev
 ```
 
 **To use the AI features,** add `AI_ENABLED=true` and `ANTHROPIC_API_KEY` to `backend/.env`. Every other setting is optional and listed in `backend/.env.example` with its default.
+
+### Everyday commands
+
+After the first-time setup, run `make` from the repository root to list the commands. They use GNU Make on macOS or Linux. Backend commands use the active Python environment or fall back to `backend/.venv`. The [API generator](#api-contract) also supports its own environment.
+
+| Command | What it does |
+| --- | --- |
+| `make dev` | Wait for local PostgreSQL, then run FastAPI and Vite together. Ctrl+C stops both servers and leaves the database running. |
+| `make db` | Start just the local PostgreSQL service. |
+| `make test-fast` | Run unit, API and frontend tests without PostgreSQL. |
+| `make test` | Run pytest and Vitest, including integration tests when a [disposable test database](#tests-and-linting) is configured. |
+| `make test-backend` or `make test-frontend` | Run one side of the test suite. |
+| `make lint` | Check Python and frontend lint, formatting and TypeScript without reformatting files. |
+| `make build` | Build `frontend/dist/` with the production `/api` path. |
+| `make sync-api` or `make check-api` | Regenerate the API contract and types or check them for drift. |
+
+Keep migrations and seeding explicit. Run them from `backend/` as described in [local setup](#local-setup). Before using `make dev`, stop any existing API or Vite server on the same ports.
 
 ## API contract
 

@@ -24,7 +24,7 @@ def _run_alembic(*arguments: str) -> None:
 
 
 @pytest.fixture(scope="session")
-def alembic():
+def alembic(migrated_engine):
     return _run_alembic
 
 
@@ -70,3 +70,15 @@ def save(db):
         return rows[0] if len(rows) == 1 else rows
 
     return save_rows
+
+
+@pytest.fixture
+def assistant_memory(monkeypatch):
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from app.ai.memory import get_checkpointer
+    from app.main import app
+
+    memory = InMemorySaver()
+    monkeypatch.setitem(app.dependency_overrides, get_checkpointer, lambda: memory)
+    return memory

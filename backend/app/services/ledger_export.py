@@ -7,6 +7,7 @@ from itertools import batched
 from sqlalchemy.orm import Session
 
 from app.modules.cash import repository as cash
+from app.modules.cash.schemas import CashExportFilters
 from app.modules.cash.transfer_csv import REQUIRED_COLUMNS as TRANSFER_COLUMNS
 from app.modules.income import repository as income
 from app.modules.income.payment_csv import REQUIRED_COLUMNS as PAYMENT_COLUMNS
@@ -47,8 +48,8 @@ def _csv(columns: tuple[str, ...], rows: Iterable[Sequence[object]]) -> Iterator
         output.truncate()
 
 
-def transfers_csv(db: Session, filters: LedgerExportFilters) -> Iterator[str]:
-    rows = cash.transfer_rows(db, filters.date_from, _end_date(filters), filters.currency)
+def transfers_csv(db: Session, filters: CashExportFilters) -> Iterator[str]:
+    rows = cash.transfer_rows(db, filters, _end_date(filters))
     return _csv((*TRANSFER_COLUMNS, "reference"), rows)
 
 

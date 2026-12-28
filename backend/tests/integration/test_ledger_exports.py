@@ -91,7 +91,13 @@ def test_download_tracks_imports_voids_and_rollbacks(
             other.split(","),
         ]
         assert operations.get("/income/export?kind=transfer").status_code == 422
+    else:
+        assert rows(download(operations, ledger, kind="withdrawal", currency="AUD")) == [
+            header.split(","),
+            other.split(","),
+        ]
         assert operations.get("/cash/export?kind=distribution").status_code == 422
+        assert operations.get("/cash/export?kind=withdrawal&date_to=2025-03-03").status_code == 204
     matches = preview(operations, ledger, exported)["rows"]
     assert all(row["saved_id"] for row in matches)
     assert (
@@ -101,6 +107,8 @@ def test_download_tracks_imports_voids_and_rollbacks(
         == 204
     )
     assert rows(download(operations, ledger)) == rows(exported)[:2]
+    if ledger == "cash":
+        assert operations.get("/cash/history").json()["cash_out"] == "0.00"
     batch = operations.get(f"/{ledger}/imports").json()["items"][0]
     assert operations.post(
         f"/{ledger}/imports/{batch['id']}/rollback",
@@ -110,6 +118,8 @@ def test_download_tracks_imports_voids_and_rollbacks(
     assert empty.status_code == 204 and not empty.content
     assert "content-disposition" not in empty.headers
     assert empty.headers["cache-control"] == "no-store"
+    if ledger == "cash":
+        assert operations.get("/cash/history").json()["points"] == []
 
 
 def test_manager_can_export_each_ledger_separately_across_currencies(db, save, client_with_session):

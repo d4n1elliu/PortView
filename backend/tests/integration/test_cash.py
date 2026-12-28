@@ -47,11 +47,21 @@ def test_cash_follows_fees_splits_and_active_payments(operations, save):
             "oversold": False,
         }
     ]
+    history = operations.get(f"/cash/history?as_of={SECOND}").json()
+    assert history["closing"] == page["balances"][0]
+    assert history["points"] == [
+        {"date": str(FIRST), "balance": "-202.50", "change": "-202.50", "entries": 1},
+        {"date": str(SECOND), "balance": "23.50", "change": "226.00", "entries": 3},
+    ]
+    assert history["cash_in"] == "226.00"
+    assert history["cash_out"] == "202.50"
+    assert history["net_change"] == "23.50"
     assert (
         operations.post(f"/income/{dividend['id']}/void", json={"reason": "Duplicate"}).status_code
         == 204
     )
     assert operations.get("/cash/balances").json()[0]["balance"] == "20.00"
+    assert operations.get(f"/cash/history?as_of={SECOND}").json()["points"][-1]["entries"] == 2
 
 
 def test_cash_keeps_currencies_separate_and_caps_legacy_oversells(operations, save):
@@ -65,6 +75,10 @@ def test_cash_keeps_currencies_separate_and_caps_legacy_oversells(operations, sa
     assert aud["balance"] == "-2.01" and not aud["oversold"]
     assert usd["balance"] == "3.50" and usd["oversold"]
     assert usd["first_shortfall_on"] is None
+    assert operations.get("/cash/history").json()["closing"] == aud
+    history = operations.get("/cash/history?currency=USD").json()
+    assert history["closing"] == usd
+    assert history["cash_in"] == "23.50" and history["cash_out"] == "20.00"
 
 
 def test_trade_corrections_and_rollback_replace_cash_flows(operations, save):
@@ -80,15 +94,122 @@ def test_trade_corrections_and_rollback_replace_cash_flows(operations, save):
     correction.update(price="15", reason="Wrong price")
     assert operations.post(f"/trades/{trade['id']}/correct", json=correction).status_code == 200
     assert operations.get("/cash/balances").json()[0]["balance"] == "-151.00"
+    assert operations.get("/cash/history").json()["net_change"] == "-151.00"
     batch = operations.get("/trades/imports").json()["items"][0]
     reason = {"reason": "Wrong file", "revision": batch["revision"]}
     assert operations.post(f"/trades/imports/{batch['id']}/rollback", json=reason).is_success
     assert operations.get("/cash/balances").json() == []
+    assert operations.get("/cash/history").json()["points"] == []
 
 
 DEPOSIT = {"kind": "deposit", "currency": "AUD", "effective_date": str(FIRST), "amount": "100.00"}
 WITHDRAW = {**DEPOSIT, "kind": "withdrawal", "amount": "20.00"}
 VOID = {"reason": "Duplicate on statement"}
+
+
+def test_cash_history_carries_forward_balances_and_uses_inclusive_dates(operations, save):
+    bhp = make_security("BHP")
+    save(bhp, buy(bhp, "1", "20", on=SECOND))
+    assert operations.post("/cash", json=DEPOSIT).is_success
+    assert operations.post("/cash", json={**WITHDRAW, "effective_date": str(SECOND)}).is_success
+    assert operations.post("/cash", json={**DEPOSIT, "effective_date": "2026-02-08"}).is_success
+    history = operations.get(f"/cash/history?date_from={SECOND}&as_of=2026-02-05").json()
+    assert history["opening_balance"] == "100.00"
+    assert history["cash_in"] == "0.00" and history["cash_out"] == "40.00"
+    assert history["net_change"] == "-40.00"
+    assert history["closing"]["balance"] == "60.00"
+    assert history["points"][0] == {
+        "date": str(SECOND),
+        "entries": 2,
+        "balance": "60.00",
+        "change": "-40.00",
+    }
+    assert history["points"][-1]["date"] == "2026-02-05"
+    assert history["points"][-1]["entries"] == 0
+
+    quiet = operations.get("/cash/history?date_from=2026-02-04&as_of=2026-02-07").json()
+    assert quiet["opening_balance"] == quiet["closing"]["balance"] == "60.00"
+    assert quiet["net_change"] == "0.00"
+    assert [(p["date"], p["entries"]) for p in quiet["points"]] == [
+        ("2026-02-04", 0),
+        ("2026-02-07", 0),
+    ]
+    one = operations.get("/cash/history?date_from=2026-02-05&as_of=2026-02-05").json()
+    assert len(one["points"]) == 1
+    assert operations.get("/cash/history?as_of=2026-01-01").json()["points"] == []
+
+
+def test_cash_history_picks_an_active_currency_and_preserves_cents(operations, save):
+    usd = make_security("ABC")
+    usd.currency = "USD"
+    save(usd)
+    amount = "900719925474099.91"
+    assert operations.post(
+        "/cash", json={**DEPOSIT, "currency": "USD", "amount": amount}
+    ).is_success
+    history = operations.get(f"/cash/history?as_of={FIRST}&date_from=2026-02-01").json()
+    assert history["currencies"] == ["AUD", "USD"]
+    assert history["closing"]["currency"] == "USD"
+    assert history["points"][0]["balance"] == "0.00"
+    assert history["points"][-1]["balance"] == history["net_change"] == amount
+    assert operations.get("/cash/history?currency=AUD").json()["points"] == []
+
+
+def test_filtered_rows_keep_their_original_balances_and_same_day_order(operations, save):
+    bhp = make_security("BHP")
+    save(bhp, buy(bhp, "1", "25", on=SECOND))
+    assert operations.post("/cash", json=DEPOSIT).is_success
+    for transfer in ({**DEPOSIT, "amount": "5"}, WITHDRAW):
+        assert operations.post("/cash", json={**transfer, "effective_date": str(SECOND)}).is_success
+    params = {"currency": "AUD", "date_from": SECOND, "as_of": SECOND, "order": "asc"}
+    page = operations.get("/cash", params=params).json()
+    assert [(e["kind"], e["balance"]) for e in page["items"]] == [
+        ("deposit", "105.00"),
+        ("buy", "80.00"),
+        ("withdrawal", "60.00"),
+    ]
+    for entry in page["items"]:
+        result = operations.get("/cash", params={**params, "kind": entry["kind"]}).json()
+        assert result["total"] == 1
+        assert result["items"] == [entry]
+        assert result["balances"] == page["balances"]
+
+
+@pytest.mark.parametrize(
+    ("sort", "indices"),
+    [
+        ("effective_date", [0, 1, 2]),
+        ("amount", [2, 0, 1]),
+        ("reference", [1, 2, 0]),
+        ("kind", [0, 1, 2]),
+        ("balance", [0, 2, 1]),
+    ],
+)
+def test_cash_sorts_before_paging_with_a_stable_order(operations, sort, indices):
+    ids = []
+    for data, reference in [(DEPOSIT, "Z"), (DEPOSIT, "A"), (WITHDRAW, "B")]:
+        response = operations.post("/cash", json={**data, "reference": reference})
+        ids.append(response.json()["id"])
+    for direction, expected in (("asc", indices), ("desc", reversed(indices))):
+        for offset, index in enumerate(expected):
+            params = {"sort": sort, "order": direction, "limit": 1, "offset": offset}
+            page = operations.get("/cash", params=params).json()
+            assert page["total"] == 3 and page["items"][0]["id"] == ids[index]
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["sort=id", "order=other", "currency=AU", "kind=trade", "kind=sell&transfers_only=true"],
+)
+def test_invalid_cash_filters_are_rejected(operations, query):
+    assert operations.get("/cash?" + query).status_code == 422
+
+
+def test_invalid_cash_windows_are_rejected(operations):
+    for path in ("/cash", "/cash/history"):
+        assert operations.get(path + "?as_of=2999-01-01").status_code == 422
+        assert operations.get(path + f"?date_from={SECOND}&as_of={FIRST}").status_code == 422
+    assert operations.get("/cash/history?currency=ZZZ").status_code == 422
 
 
 def test_transfers_work_before_first_trade_and_keep_audit_history(operations):
@@ -201,9 +322,10 @@ def test_reject_invalid_transfers(operations):
 def test_only_operations_can_change_cash(db, save, client_with_session, role):
     save(make_user(role))
     client = client_with_session(db)
-    for path in ("/cash", "/cash/balances"):
+    for path in ("/cash", "/cash/balances", "/cash/history"):
         assert client.get(path).status_code == 401
     sign_in(client, role)
     assert client.get("/cash").status_code == 200
+    assert client.get("/cash/history").status_code == 200
     assert client.post("/cash", json=DEPOSIT).status_code == 403
     assert client.post("/cash/1/void", json=VOID).status_code == 403

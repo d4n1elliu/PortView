@@ -6,11 +6,12 @@ import Alert from '../../components/ui/Alert'
 import { useToday } from '../../hooks/useToday'
 import { saveFile } from '../../lib/download'
 import { MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
+import type { PaymentFilters } from '../income/api'
 import { exportLedger } from './api'
 
 type Props = (
   | { ledger: 'cash'; currencies: string[]; asOf: string }
-  | { ledger: 'income'; securities: Security[]; ticker: string; year: string; asOf?: string }
+  | ({ ledger: 'income'; securities: Security[]; asOf?: string } & PaymentFilters)
 ) & {
   currency: string
   onClose: () => void
@@ -26,6 +27,7 @@ export default function LedgerExport(props: Props) {
     : [...new Set(props.securities.map((s) => s.currency))].sort()
   const [currency, setCurrency] = useState(props.currency)
   const [ticker, setTicker] = useState(cash ? '' : props.ticker)
+  const [kind, setKind] = useState<PaymentFilters['kind']>(cash ? '' : props.kind)
   const [start, setStart] = useState(year ? year + '-01-01' : '')
   const [end, setEnd] = useState(
     props.asOf ?? (year && year < today.slice(0, 4) ? year + '-12-31' : ''),
@@ -47,6 +49,7 @@ export default function LedgerExport(props: Props) {
       date_to: end,
       currency,
       ticker,
+      kind: kind || undefined,
     })
     if (!file.size) {
       throw new Error(
@@ -123,6 +126,20 @@ export default function LedgerExport(props: Props) {
               {props.securities.map((s) => (
                 <option key={s.ticker}>{s.ticker}</option>
               ))}
+            </select>
+          </label>
+        )}
+        {!cash && (
+          <label>
+            Payment type
+            <select
+              className={TEXT_INPUT + ' mt-1'}
+              value={kind}
+              onChange={(event) => setKind(event.target.value as PaymentFilters['kind'])}
+            >
+              <option value="">All types</option>
+              <option value="dividend">Dividend</option>
+              <option value="distribution">Distribution</option>
             </select>
           </label>
         )}

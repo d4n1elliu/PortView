@@ -17,8 +17,10 @@ export function exportLedger(ledger: Ledger, filters: ExportFilters) {
   if (filters.date_from) params.set('date_from', filters.date_from)
   if (filters.date_to) params.set('date_to', filters.date_to)
   if (filters.currency) params.set('currency', filters.currency)
-  if (ledger === 'income' && 'ticker' in filters && filters.ticker)
-    params.set('ticker', filters.ticker)
+  if (ledger === 'income') {
+    if ('ticker' in filters && filters.ticker) params.set('ticker', filters.ticker)
+    if ('kind' in filters && filters.kind) params.set('kind', filters.kind)
+  }
   return requestFile('/' + ledger + '/export' + (params.size ? '?' + params : ''))
 }
 

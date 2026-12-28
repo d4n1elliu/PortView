@@ -1,12 +1,20 @@
 import { postJson, request } from '../../api/client'
 import type { paths } from '../../api/generated/schema'
 import { PAGE_SIZE } from '../../config'
+import type { SortBy } from '../../lib/sorting'
 
 type Income = paths['/income']
 type Analytics = paths['/income/analytics']['get']
 
 export type IncomePage = Income['get']['responses'][200]['content']['application/json']
 export type Payment = Income['post']['responses'][201]['content']['application/json']
+export type PaymentSort = NonNullable<NonNullable<Income['get']['parameters']['query']>['sort']>
+export interface PaymentFilters {
+  ticker: string
+  year: string
+  kind: Payment['kind'] | ''
+  currency: string
+}
 export type IncomeReport = Analytics['responses'][200]['content']['application/json']
 export type IncomeComparison = IncomeReport['currencies'][number]
 export type IncomeMonth = IncomeComparison['months'][number]
@@ -20,10 +28,19 @@ function incomeFilters(ticker: string, year: string) {
   return params
 }
 
-export function listIncome(ticker: string, year: string, offset: number, signal: AbortSignal) {
+export function listIncome(
+  { ticker, year, kind, currency }: PaymentFilters,
+  sort: SortBy<PaymentSort>,
+  offset: number,
+  signal: AbortSignal,
+) {
   const params = incomeFilters(ticker, year)
   params.set('limit', String(PAGE_SIZE))
   params.set('offset', String(offset))
+  if (kind) params.set('kind', kind)
+  if (currency) params.set('currency', currency)
+  params.set('sort', sort.key)
+  params.set('order', sort.direction === 'ascending' ? 'asc' : 'desc')
   return request<IncomePage>('/income?' + params, { signal })
 }
 

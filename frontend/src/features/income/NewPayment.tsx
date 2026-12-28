@@ -4,8 +4,7 @@ import type { Security } from '../../api/types'
 import ReviewDialog from '../../components/ReviewDialog'
 import { useToday } from '../../hooks/useToday'
 import { MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
-import { recordPayment } from './api'
-import type { Payment } from './api'
+import { recordPayment, type Payment } from './api'
 
 interface Props {
   securities: Security[]
@@ -22,6 +21,7 @@ export default function NewPayment({ securities, initialTicker, onClose, onSaved
     <ReviewDialog
       title="Record income"
       action="Save payment"
+      fixedActions
       onClose={onClose}
       reason={false}
       onSave={async (data) => {
@@ -29,8 +29,7 @@ export default function NewPayment({ securities, initialTicker, onClose, onSaved
       }}
     >
       <p className={MUTED_TEXT}>
-        Enter the total cash received after deductions. Use the amount from your statement for the
-        whole position.
+        Enter the net amount received for the whole position. PortView credits cash automatically.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <label>
@@ -40,7 +39,7 @@ export default function NewPayment({ securities, initialTicker, onClose, onSaved
             value={ticker}
             onChange={(e) => setTicker(e.target.value)}
             required
-            className={TEXT_INPUT}
+            className={TEXT_INPUT + ' mt-1'}
           >
             <option value="">Choose a ticker</option>
             {securities.map((s) => (
@@ -52,7 +51,7 @@ export default function NewPayment({ securities, initialTicker, onClose, onSaved
         </label>
         <label>
           Payment type
-          <select name="kind" className={TEXT_INPUT}>
+          <select name="kind" className={TEXT_INPUT + ' mt-1'}>
             <option value="dividend">Dividend</option>
             <option value="distribution">Distribution</option>
           </select>
@@ -65,7 +64,7 @@ export default function NewPayment({ securities, initialTicker, onClose, onSaved
             max={today}
             defaultValue={today}
             name="paid_on"
-            className={TEXT_INPUT}
+            className={TEXT_INPUT + ' mt-1'}
           />
         </label>
         <label>
@@ -79,7 +78,7 @@ export default function NewPayment({ securities, initialTicker, onClose, onSaved
             max="9999999999999999.99"
             step="0.01"
             placeholder="0.00"
-            className={TEXT_INPUT}
+            className={TEXT_INPUT + ' mt-1'}
           />
         </label>
       </div>

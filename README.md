@@ -253,6 +253,14 @@ Choose **Columns** to select fields for both layouts. Security stays visible. Hi
 - **Day change** compares the latest close through the selected date with the previous weekday’s close, adjusted for stock splits. Monday uses Friday. A dash means no comparison is available, including stale prices, closed positions and gaps such as market holidays.
 - **Weight** measures each position’s share of all priced holdings in its currency, excluding cash. Filtering the list leaves these weights unchanged.
 
+### Security details
+
+Open a ticker to see its latest stored close, day change, position, corporate actions and trade history. Price information remains available even if you have never held the security or have sold all its units.
+
+- Select **1M**, **3M**, **6M**, **1Y** or **All** to review prices through the latest stored close. The change compares the first and last closes shown and excludes cash income. **View chart data** lists the exact dates and prices.
+- Closing prices reflect recorded splits. **Show trades** marks buys and sells at the close on the trade date or the nearest earlier close in view. Each marker describes the original quantities and execution prices. Trades before the first close remain in the ledger.
+- Filter **Trade history** by side or date, sort it and page through 25 trades at a time. The chart stays independent of those filters. Users with export permission can download all matching trades for that ticker.
+
 ### Personal saved views
 
 Filter and sort the records on **Holdings** or **Trades**, then select **Saved views → Save current view**. Give the view a unique name of up to 60 characters and select **Save view**. Each personal account can store 20 views across both pages. Shared demo accounts can still filter and sort the tables.
@@ -585,6 +593,7 @@ portview/
 │       │   ├── reports/  Report navigation and the statement balance summary
 │       │   ├── savedViews/  Personal filters, sorting and bookmarks
 │       │   ├── search/   Global search, quick links and ticker actions
+│       │   ├── securities/  Security details, price history and trade markers
 │       │   ├── trades/   Ledger filters, activity by currency, table and cards
 │       │   └── watchlist/  Watchlist, alert history and email preferences
 │       ├── hooks/        Shared hooks

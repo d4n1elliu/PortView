@@ -67,7 +67,7 @@ function RiskDetails({ report, portfolio }: { report: RiskReport; portfolio: Ris
       name: 'Portfolio',
       values: drawdowns.map((p) => Number(p.portfolio)),
       colour: CHART_COLOURS.primary,
-      shade: true,
+      shade: 'above',
     },
   ]
   if (ticker && benchmark) {

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
 import { CHART_COLOURS, CHART_EDGE_PADDING, CHART_TEXT_STYLE } from '../../lib/chartStyle'
 import type { ChartOption, MarkPointComponentOption } from '../../lib/echarts'
@@ -20,7 +20,7 @@ export interface TimeSeriesLine {
   values: (number | null)[]
   colour: string
   dashed?: boolean
-  shade?: boolean
+  shade?: 'above' | 'below'
   step?: 'end'
 }
 
@@ -38,25 +38,38 @@ interface TimeSeriesChartProps {
   markers?: TimeSeriesMarker[]
   label: string
   hasDataTable?: boolean
+  fitValueAxis?: boolean
+  children?: ReactNode
+  renderFigure?: (index: number) => ReactNode
   formatValue: (value: number) => string
   formatAxisValue: (value: number) => string
 }
 
 function TimeSeriesChart(props: TimeSeriesChartProps) {
-  const { dates, lines, markers = NO_MARKERS, label, formatValue, formatAxisValue } = props
+  const {
+    dates,
+    lines,
+    markers = NO_MARKERS,
+    label,
+    formatValue,
+    formatAxisValue,
+    fitValueAxis,
+  } = props
   const option = useMemo(
-    () => timeSeriesOption(dates, lines, markers, formatValue, formatAxisValue),
-    [dates, lines, markers, formatValue, formatAxisValue],
+    () => timeSeriesOption(dates, lines, markers, formatValue, formatAxisValue, fitValueAxis),
+    [dates, lines, markers, formatValue, formatAxisValue, fitValueAxis],
   )
   return (
     <>
       <Chart option={option} label={label} />
+      {props.children}
       {!props.hasDataTable && (
         <ChartFigures
           key={label}
           label={label}
           count={dates.length}
           newestFirst
+          renderItem={props.renderFigure}
           columns={figureColumns(dates, lines, markers, formatValue)}
         />
       )}
@@ -103,8 +116,10 @@ function timeSeriesOption(
   markers: TimeSeriesMarker[],
   formatValue: (value: number) => string,
   formatAxisValue: (value: number) => string,
+  fitValueAxis = false,
 ): ChartOption {
   const mutedLabel = { color: CHART_COLOURS.mutedText }
+  const spansYears = dates[0]?.slice(0, 4) !== dates.at(-1)?.slice(0, 4)
 
   return {
     textStyle: CHART_TEXT_STYLE,
@@ -129,8 +144,7 @@ function timeSeriesOption(
       axisLabel: {
         ...mutedLabel,
         hideOverlap: true,
-        // January shows its month name like the others, not the year.
-        formatter: { year: '{MMM}', month: '{MMM}' },
+        formatter: { year: spansYears ? '{yyyy}' : '{MMM}', month: '{MMM}' },
       },
       axisPointer: {
         label: {
@@ -143,6 +157,8 @@ function timeSeriesOption(
     },
     yAxis: {
       type: 'value',
+      scale: fitValueAxis,
+      boundaryGap: fitValueAxis ? ['9%', '9%'] : undefined,
       axisLabel: { ...mutedLabel, formatter: formatAxisValue },
       splitLine: { lineStyle: { color: CHART_COLOURS.gridLine } },
     },
@@ -160,7 +176,9 @@ function timeSeriesOption(
         : HOVER_DOT_SIZE,
       itemStyle: { color: line.colour },
       lineStyle: { color: line.colour, width: LINE_WIDTH, type: line.dashed ? 'dashed' : 'solid' },
-      areaStyle: line.shade ? { color: line.colour, opacity: 0.1, origin: 'end' } : undefined,
+      areaStyle: line.shade
+        ? { color: line.colour, opacity: 0.1, origin: line.shade === 'below' ? 'start' : 'end' }
+        : undefined,
       markPoint: index === 0 && markers.length > 0 ? markPoints(markers) : undefined,
     })),
   }
@@ -171,7 +189,12 @@ function markPoints(markers: TimeSeriesMarker[]): MarkPointComponentOption {
     symbol: 'triangle',
     symbolSize: MARKER_SIZE,
     label: { show: false },
-    tooltip: { trigger: 'item', formatter: '{b}' },
+    tooltip: {
+      trigger: 'item',
+      formatter: '{b}',
+      confine: true,
+      extraCssText: 'white-space:normal;max-width:min(17rem,65vw);overflow-wrap:anywhere',
+    },
     data: markers.map((marker) => ({
       name: marker.label,
       coord: [marker.date, marker.value],

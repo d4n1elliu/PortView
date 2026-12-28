@@ -18,7 +18,8 @@ export default function DayChange({ price }: { price: Price }) {
     return NO_VALUE
   const period = formatDate(previous_price_date) + ' to ' + formatDate(price_date)
   const amount = Number(day_change)
-  const tone = amount > 0 ? 'bg-emerald-50' : amount < 0 ? 'bg-red-50' : 'bg-slate-100'
+  const tone =
+    amount > 0 ? 'bg-emerald-50' : amount < 0 ? 'bg-red-50' : 'bg-slate-100 text-slate-800'
   return (
     <span
       title={period}

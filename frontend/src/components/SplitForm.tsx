@@ -125,13 +125,13 @@ export default function SplitForm({ tickers, onSaved, onCancel }: Props) {
 
   return (
     <>
-      <form onSubmit={submit} className="mb-4 border-b border-slate-200 pb-4">
+      <form onSubmit={submit} className="@container mb-4 border-b border-slate-200 pb-4">
         <fieldset disabled={busy} className="min-w-0 space-y-4 text-sm">
           <p className={MUTED_TEXT}>
             Use the issuer’s ratio. A 2-for-1 split doubles the units. A 1-for-5 consolidation
             divides them by five.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 @min-[21rem]:grid-cols-2 @3xl:grid-cols-4">
             <label>
               Security
               <select
@@ -185,7 +185,7 @@ export default function SplitForm({ tickers, onSaved, onCancel }: Props) {
               />
             </label>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @lg:grid-cols-2">
             <label>
               Earlier closes without adjustment data
               <select

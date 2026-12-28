@@ -8,7 +8,7 @@ import Pagination from '../../components/ui/Pagination'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import { PAGE_SIZE } from '../../config'
 import { LAYOUTS } from '../../hooks/useTableLayout'
-import { formatRange } from '../../lib/format'
+import { formatCount, formatRange } from '../../lib/format'
 import { MUTED_TEXT } from '../../lib/styles'
 import { hasTradeFilters } from '../../lib/trades'
 import SetupLink from '../onboarding/SetupLink'
@@ -44,6 +44,7 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
   const heading = useRef<HTMLHeadingElement>(null)
   const page = trades.status === 'loaded' ? trades.data : null
   const filtered = hasTradeFilters(query.filters)
+  const emptyHistory = fixedTicker && !filtered && page?.total === 0
 
   function changePage(next: number) {
     setOffset(next)
@@ -74,10 +75,12 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
                 ? 'Updating…'
                 : page &&
                   page.items.length > 0 &&
-                  formatRange(page.offset, page.items.length, page.total)}
+                  (fixedTicker && page.total <= PAGE_SIZE
+                    ? formatCount(page.total, 'trade', 'trades')
+                    : formatRange(page.offset, page.items.length, page.total))}
             </span>
           </div>
-          {(!fixedTicker || canExport) && (
+          {(!fixedTicker || (canExport && !emptyHistory)) && (
             <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm max-md:order-last max-md:w-full max-md:justify-between">
               {!fixedTicker && <SavedViews active={view} current={tradesView(query)} />}
               {canExport && (
@@ -89,15 +92,24 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
               )}
             </div>
           )}
-          <ViewSwitch label="Trade layout" options={LAYOUTS} value={layout} onChange={setLayout} />
+          {!emptyHistory && (
+            <ViewSwitch
+              label="Trade layout"
+              options={LAYOUTS}
+              value={layout}
+              onChange={setLayout}
+            />
+          )}
         </div>
-        <TradeFilters
-          query={query}
-          tickers={tickers}
-          cards={layout === 'Cards'}
-          onFilter={onFilter}
-          onSort={onSort}
-        />
+        {!emptyHistory && (
+          <TradeFilters
+            query={query}
+            tickers={tickers}
+            cards={layout === 'Cards'}
+            onFilter={onFilter}
+            onSort={onSort}
+          />
+        )}
         {trades.status === 'loading' && (
           <p className={MUTED_TEXT + ' px-4 pb-6 sm:px-6'}>Loading trades…</p>
         )}

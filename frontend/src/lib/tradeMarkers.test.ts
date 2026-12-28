@@ -44,6 +44,19 @@ describe('tradeMarkers', () => {
     expect(tradeMarkers([trade('2026-11-12')], PRICES, 'AUD')).toEqual([])
   })
 
+  it('keeps all execution dates visible when multiple trades use the same close', () => {
+    const markers = tradeMarkers(
+      [trade('2026-11-14'), trade('2026-11-13'), trade('2026-11-14', 'SELL')],
+      PRICES,
+      'AUD',
+    )
+    expect(markers).toHaveLength(2)
+    expect(markers[0].label).toBe(
+      'Bought 400 at $41.85 on 13 Nov 2026 · Bought 400 at $41.85 on 14 Nov 2026',
+    )
+    expect(markers[1].label).toBe('Sold 400 at $41.85 on 14 Nov 2026')
+  })
+
   it('lists the markers oldest first, whatever order the trades are in', () => {
     const markers = tradeMarkers([trade('2026-11-16'), trade('2026-11-13')], PRICES, 'AUD')
 

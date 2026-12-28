@@ -14,16 +14,25 @@ function describe(event: TradeMarker, currency: string) {
 export function tradeMarkers(events: TradeMarker[], prices: SecurityPrice[], currency: string) {
   let index = -1
   const oldestFirst = [...events].sort((a, b) => a.trade_date.localeCompare(b.trade_date))
-  return oldestFirst.flatMap((event) => {
+  const markers = new Map<string, { date: string; value: number; label: string; isSell: boolean }>()
+  for (const event of oldestFirst) {
     // A missing close can use a prior price, never a subsequent one.
     while (index + 1 < prices.length && prices[index + 1].date <= event.trade_date) index++
-    if (index < 0) return []
+    if (index < 0) continue
     const price = prices[index]
-    return {
+    const key = price.date + event.side
+    const existing = markers.get(key)
+    const label = describe(event, currency)
+    if (existing) {
+      existing.label += ' · ' + label
+      continue
+    }
+    markers.set(key, {
       date: price.date,
       value: Number(price.close),
-      label: describe(event, currency),
+      label,
       isSell: event.side === 'SELL',
-    }
-  })
+    })
+  }
+  return [...markers.values()]
 }

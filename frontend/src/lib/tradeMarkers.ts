@@ -1,30 +1,29 @@
-import type { SecurityPrice, Trade } from '../api/types'
-import { UNIT_PRICE_DECIMALS, formatCurrency, formatDate, formatQuantity } from './format'
+import type { SecurityPrice, TradeMarker } from '../api/types'
+import { formatCount, formatDate, formatQuantity } from './format'
+import { formatTradePrice } from './trades'
 
-interface TradeMarker {
-  date: string
-  value: number
-  label: string
-  isSell: boolean
+function describe(event: TradeMarker, currency: string) {
+  const verb = event.side === 'SELL' ? 'Sold' : 'Bought'
+  const low = formatTradePrice(event.min_price, currency)
+  const high = formatTradePrice(event.max_price, currency)
+  const price = low === high ? low : low + '–' + high
+  const count = event.count > 1 ? ' across ' + formatCount(event.count, 'trade', 'trades') : ''
+  return `${verb} ${formatQuantity(event.quantity)} at ${price}${count} on ${formatDate(event.trade_date)}`
 }
 
-export function tradeMarkers(trades: Trade[], prices: SecurityPrice[]): TradeMarker[] {
-  const oldestFirst = [...trades].sort((a, b) => a.trade_date.localeCompare(b.trade_date))
-  return oldestFirst.flatMap((trade) => {
-    // Fall back to the previous close when the trade date has no price.
-    const price = prices.findLast((candidate) => candidate.date <= trade.trade_date)
-    if (!price) return []
+export function tradeMarkers(events: TradeMarker[], prices: SecurityPrice[], currency: string) {
+  let index = -1
+  const oldestFirst = [...events].sort((a, b) => a.trade_date.localeCompare(b.trade_date))
+  return oldestFirst.flatMap((event) => {
+    // A missing close can use a prior price, never a subsequent one.
+    while (index + 1 < prices.length && prices[index + 1].date <= event.trade_date) index++
+    if (index < 0) return []
+    const price = prices[index]
     return {
       date: price.date,
       value: Number(price.close),
-      label: describe(trade),
-      isSell: trade.side === 'SELL',
+      label: describe(event, currency),
+      isSell: event.side === 'SELL',
     }
   })
-}
-
-function describe(trade: Trade): string {
-  const verb = trade.side === 'SELL' ? 'Sold' : 'Bought'
-  const price = formatCurrency(trade.price, trade.currency, UNIT_PRICE_DECIMALS)
-  return `${verb} ${formatQuantity(trade.quantity)} at ${price} on ${formatDate(trade.trade_date)}`
 }

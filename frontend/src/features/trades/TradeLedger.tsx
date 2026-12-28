@@ -21,7 +21,7 @@ import type { useTradeLedger } from './useTradeLedger'
 
 interface Props {
   ledger: ReturnType<typeof useTradeLedger>
-  tickers: string[]
+  tickers?: string[]
   canExport: boolean
   actions?: TradeActions
 }
@@ -29,6 +29,7 @@ interface Props {
 export default function TradeLedger({ ledger, tickers, canExport, actions }: Props) {
   const {
     view,
+    fixedTicker,
     query,
     trades,
     isRefreshing,
@@ -52,7 +53,9 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
 
   return (
     <>
-      {page && <TradeOverview page={page} filtered={filtered} busy={isRefreshing} />}
+      {page && !fixedTicker && (
+        <TradeOverview page={page} filtered={filtered} busy={isRefreshing} />
+      )}
       <section
         className="min-w-0 overflow-clip rounded-xl border border-slate-200 bg-white"
         aria-busy={isRefreshing}
@@ -64,7 +67,7 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
               tabIndex={-1}
               className="scroll-mt-5 text-base font-semibold sm:text-lg"
             >
-              Trade records
+              {fixedTicker ? 'Trade history' : 'Trade records'}
             </h2>
             <span aria-live="polite" className="text-xs tabular-nums text-slate-600">
               {isRefreshing
@@ -74,16 +77,18 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
                   formatRange(page.offset, page.items.length, page.total)}
             </span>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm max-md:order-last max-md:w-full max-md:justify-between">
-            <SavedViews active={view} current={tradesView(query)} />
-            {canExport && (
-              <DownloadButton
-                label="Export CSV"
-                fileName="trades.csv"
-                download={() => exportTrades(query)}
-              />
-            )}
-          </div>
+          {(!fixedTicker || canExport) && (
+            <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm max-md:order-last max-md:w-full max-md:justify-between">
+              {!fixedTicker && <SavedViews active={view} current={tradesView(query)} />}
+              {canExport && (
+                <DownloadButton
+                  label="Export CSV"
+                  fileName={fixedTicker ? fixedTicker + '-trades.csv' : 'trades.csv'}
+                  download={() => exportTrades(ledger.requestQuery)}
+                />
+              )}
+            </div>
+          )}
           <ViewSwitch label="Trade layout" options={LAYOUTS} value={layout} onChange={setLayout} />
         </div>
         <TradeFilters
@@ -107,6 +112,8 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
           <div className="border-t border-slate-200 px-4 py-8 text-center text-sm text-slate-600">
             {filtered ? (
               <p>No trades match the filters.</p>
+            ) : fixedTicker ? (
+              <p>No trades recorded for {fixedTicker}.</p>
             ) : (
               <p>
                 No trades yet. <SetupLink />
@@ -115,10 +122,11 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
           </div>
         )}
         {page && page.total > 0 && (
-          <div className={isRefreshing ? 'opacity-60' : undefined}>
+          <>
             {page.items.length ? (
               <TradeRecords
                 trades={page.items}
+                singleSecurity={!!fixedTicker}
                 reviewId={reviewId}
                 cards={layout === 'Cards'}
                 sort={query.sort}
@@ -141,7 +149,7 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
                 onChange={changePage}
               />
             </div>
-          </div>
+          </>
         )}
       </section>
     </>

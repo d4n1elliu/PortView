@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 
-import type { SecurityPrice, Trade } from '../api/types'
+import type { SecurityPrice, TradeMarker } from '../api/types'
 import { CHART_COLOURS } from '../lib/chartStyle'
 import { formatCurrency } from '../lib/format'
 import { tradeMarkers } from '../lib/tradeMarkers'
@@ -10,10 +10,10 @@ interface PriceChartProps {
   ticker: string
   currency: string
   prices: SecurityPrice[]
-  trades: Trade[]
+  events: TradeMarker[]
 }
 
-function PriceChart({ ticker, currency, prices, trades }: PriceChartProps) {
+function PriceChart({ ticker, currency, prices, events }: PriceChartProps) {
   const dates = useMemo(() => prices.map((price) => price.date), [prices])
   const lines = useMemo(
     () => [
@@ -27,14 +27,14 @@ function PriceChart({ ticker, currency, prices, trades }: PriceChartProps) {
   )
   const markers = useMemo(
     () =>
-      tradeMarkers(trades, prices).map((marker) => ({
+      tradeMarkers(events, prices, currency).map((marker) => ({
         ...marker,
         colour: marker.isSell ? CHART_COLOURS.negative : CHART_COLOURS.buy,
         pointsDown: marker.isSell,
       })),
-    [trades, prices],
+    [events, prices, currency],
   )
-  const formatValue = useCallback((value: number) => formatCurrency(value, currency), [currency])
+  const formatValue = useCallback((value: number) => formatCurrency(value, currency, 6), [currency])
 
   return (
     <TimeSeriesChart

@@ -1,10 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { getHolding } from '../api/holdings'
-import { listSecurityPrices } from '../api/securities'
-import { listTrades } from '../api/trades'
-import type { Holding, TradeSortKey } from '../api/types'
+import { getSecurityHistory } from '../api/securities'
+import type { Holding } from '../api/types'
 import Alert from '../components/ui/Alert'
 import CorporateActions from '../components/CorporateActions'
 import Card from '../components/ui/Card'
@@ -14,16 +13,15 @@ import NotFoundNote from '../components/ui/NotFoundNote'
 import PriceChart from '../components/PriceChart'
 import SecurityPosition from '../components/SecurityPosition'
 import SecurityResearch from '../components/SecurityResearch'
-import TradeTable from '../components/TradeTable'
-import { SECURITY_TRADES_LIMIT } from '../config'
+import TradeLedger from '../features/trades/TradeLedger'
+import { useTradeLedger } from '../features/trades/useTradeLedger'
 import { useApiQuery } from '../hooks/useApiQuery'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
-import { formatCount, formatDate } from '../lib/format'
-import { nextSort } from '../lib/sorting'
+import { formatDate } from '../lib/format'
+import { can } from '../lib/roles'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
 import { pricesAsAt } from '../lib/valuation'
-import { NEWEST_FIRST, NO_TRADE_FILTERS } from '../lib/trades'
 import { ROUTES, watchlistPath } from '../routes'
 
 function SecurityPage() {
@@ -62,28 +60,15 @@ function SecurityDetails({
   reloadHolding: () => void
 }) {
   const { ticker, currency } = holding
-  const [sort, setSort] = useState(NEWEST_FIRST)
+  const ledger = useTradeLedger({ fixedTicker: ticker })
   const { state: auth } = useAuth()
-  const aiEnabled = auth.status === 'signedIn' && auth.user.ai_enabled
+  const user = auth.status === 'signedIn' ? auth.user : null
 
   const loadPrices = useCallback(
-    (signal: AbortSignal) => listSecurityPrices(ticker, signal),
+    (signal: AbortSignal) => getSecurityHistory(ticker, signal),
     [ticker],
   )
-  const loadTrades = useCallback(
-    (signal: AbortSignal) =>
-      listTrades(
-        { filters: { ...NO_TRADE_FILTERS, ticker }, sort },
-        { limit: SECURITY_TRADES_LIMIT, offset: 0 },
-        signal,
-      ),
-    [ticker, sort],
-  )
   const { state: prices, reload: reloadPrices } = useApiQuery(loadPrices)
-  const { state: trades, reload: reloadTrades } = useApiQuery(loadTrades, {
-    keepPreviousData: true,
-  })
-  const page = trades.status === 'loaded' ? trades.data : null
 
   return (
     <>
@@ -126,49 +111,24 @@ function SecurityDetails({
           onRetry={reloadPrices}
           loadingText="Loading prices…"
           emptyText="No prices are stored for this security yet."
-          isEmpty={(loaded) => loaded.length === 0}
+          isEmpty={(loaded) => loaded.prices.length === 0}
         >
           {(loaded) => (
             <PriceChart
               ticker={ticker}
               currency={currency}
-              prices={loaded}
-              trades={page?.items ?? []}
+              prices={loaded.prices}
+              events={loaded.events}
             />
           )}
         </LoadState>
       </Card>
 
-      <Card
-        title="Trades"
-        padded={!page || page.total === 0}
-        aside={page && page.total > 0 && tradeCount(page.items.length, page.total)}
-      >
-        <LoadState
-          state={trades}
-          onRetry={reloadTrades}
-          loadingText="Loading trades…"
-          emptyText="No trades yet."
-          isEmpty={(loaded) => loaded.total === 0}
-        >
-          {(loaded) => (
-            <TradeTable
-              trades={loaded.items}
-              sort={sort}
-              onSort={(sortKey: TradeSortKey) => setSort(nextSort(sort, sortKey))}
-            />
-          )}
-        </LoadState>
-      </Card>
+      <TradeLedger ledger={ledger} canExport={can(user, 'export_trades')} />
 
-      {aiEnabled && <SecurityResearch ticker={ticker} />}
+      {user?.ai_enabled && <SecurityResearch ticker={ticker} />}
     </>
   )
-}
-
-function tradeCount(shown: number, total: number): string {
-  const count = formatCount(total, 'trade', 'trades')
-  return shown < total ? `Showing ${shown} of ${count}` : count
 }
 
 export default SecurityPage

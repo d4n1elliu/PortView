@@ -29,11 +29,9 @@ export interface Security {
   currency: string
 }
 
-export interface SecurityPrice {
-  /** Date only, as "YYYY-MM-DD". */
-  date: string
-  close: string
-}
+export type SecurityHistory = components['schemas']['SecurityHistory']
+export type SecurityPrice = components['schemas']['PriceRead']
+export type TradeMarker = components['schemas']['TradeMarker']
 
 /** The position in one security. Decimals arrive as text, like Trade. */
 export type Holding = components['schemas']['HoldingRead']

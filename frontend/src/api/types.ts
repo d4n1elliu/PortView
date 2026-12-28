@@ -298,23 +298,5 @@ export interface ImportBatch {
   created_at: string
 }
 
-export interface ResearchDocument {
-  id: number
-  title: string
-  file_name: string
-  ticker: string
-  document_date: string
-  chunk_count: number
-  uploaded_by: string
-  created_at: string
-}
-
-export interface ResearchChunk {
-  id: number
-  position: number
-  text: string
-}
-
-export interface ResearchDocumentDetail extends ResearchDocument {
-  chunks: ResearchChunk[]
-}
+export type ResearchDocument = components['schemas']['ResearchDocumentRead']
+export type ResearchDocumentDetail = components['schemas']['ResearchDocumentDetailRead']

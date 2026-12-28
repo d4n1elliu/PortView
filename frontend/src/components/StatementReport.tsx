@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import type { PositionMark, Statement } from '../api/statement'
+import { memo, useState, type ReactNode } from 'react'
+import type { PositionMark, Statement, StatementPosition } from '../api/statement'
 import { APP_NAME } from '../config'
 import BalanceOverview from '../features/reports/BalanceOverview'
 import SearchInput from './ui/SearchInput'
@@ -142,11 +142,48 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function Positions({ report }: { report: Statement }) {
+const PositionCells = memo(function PositionCells({
+  row,
+  currency,
+}: {
+  row: StatementPosition
+  currency: string
+}) {
+  return (
+    <>
+      <th
+        scope="row"
+        className="col-span-2 text-left align-top font-semibold md:max-w-48 md:py-3 print:max-w-36 print:py-2"
+      >
+        {row.ticker}
+        {row.oversold && <span className="ml-2 text-xs text-amber-800">Oversold</span>}
+        <span className="block text-xs font-normal text-slate-500">{row.name}</span>
+      </th>
+      <Cell label="Opening value">
+        <Mark mark={row.opening} currency={currency} />
+      </Cell>
+      <Cell label="Closing value">
+        <Mark mark={row.closing} currency={currency} />
+      </Cell>
+      <Cell label="Net trade cash">{money(row.trade_cash, currency)}</Cell>
+      <Cell label="Income">{money(row.income, currency)}</Cell>
+      <Cell label="Period P&L">
+        <Profit value={row.pnl} currency={currency} />
+      </Cell>
+    </>
+  )
+})
+
+interface StatementProps {
+  report: Statement
+  canExport: boolean
+}
+
+function Positions({ report, canExport }: StatementProps) {
   const { positions, currency } = report
   const [query, setQuery] = useState('')
   const term = query.trim().toUpperCase()
-  const matches = (position: Statement['positions'][number]) =>
+  const matches = (position: StatementPosition) =>
     !term || (position.ticker + ' ' + position.name).toUpperCase().includes(term)
   const found = term ? positions.filter(matches).length : positions.length
   return (
@@ -157,7 +194,10 @@ function Positions({ report }: { report: Statement }) {
           <div className="flex min-w-0 flex-wrap items-center gap-3 max-sm:w-full print:hidden">
             {term && (
               <p role="status" className="text-sm text-slate-600">
-                {found} of {positions.length} · Print and CSV include all positions
+                {found} of {positions.length} ·{' '}
+                {canExport
+                  ? 'Print and CSV include all positions.'
+                  : 'Print includes all positions.'}
               </p>
             )}
             <SearchInput
@@ -208,25 +248,7 @@ function Positions({ report }: { report: Statement }) {
                     : 'hidden print:table-row'
                 }
               >
-                <th
-                  scope="row"
-                  className="col-span-2 text-left align-top font-semibold md:max-w-48 md:py-3 print:max-w-36 print:py-2"
-                >
-                  {row.ticker}
-                  {row.oversold && <span className="ml-2 text-xs text-amber-800">Oversold</span>}
-                  <span className="block text-xs font-normal text-slate-500">{row.name}</span>
-                </th>
-                <Cell label="Opening value">
-                  <Mark mark={row.opening} currency={currency} />
-                </Cell>
-                <Cell label="Closing value">
-                  <Mark mark={row.closing} currency={currency} />
-                </Cell>
-                <Cell label="Net trade cash">{money(row.trade_cash, currency)}</Cell>
-                <Cell label="Income">{money(row.income, currency)}</Cell>
-                <Cell label="Period P&L">
-                  <Profit value={row.pnl} currency={currency} />
-                </Cell>
+                <PositionCells row={row} currency={currency} />
               </tr>
             ))}
           </tbody>
@@ -236,7 +258,7 @@ function Positions({ report }: { report: Statement }) {
   )
 }
 
-export default function StatementReport({ report }: { report: Statement }) {
+export default function StatementReport({ report, canExport }: StatementProps) {
   const { currency, opening, closing } = report
   return (
     <article
@@ -271,7 +293,7 @@ export default function StatementReport({ report }: { report: Statement }) {
         unavailable={NO_VALUE}
       />
       <CashSummary report={report} />
-      <Positions report={report} />
+      <Positions report={report} canExport={canExport} />
       <div className="space-y-1 border-t border-slate-200 pt-4 text-xs leading-relaxed text-slate-600">
         <p>
           Values in {currency} use the close before the first day and include activity through the

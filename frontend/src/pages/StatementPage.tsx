@@ -184,7 +184,7 @@ function StatementView({
           No {currency} activity has been recorded by the end of this period.
         </p>
       ) : (
-        <StatementReport report={report} />
+        <StatementReport report={report} canExport={canExport} />
       )}
     </>
   )
@@ -200,7 +200,11 @@ export default function StatementPage() {
       <div className="statement-page space-y-5">
         <ReportNavigation view="statement" />
         <h1 className="hidden text-2xl font-semibold print:block">Portfolio statement</h1>
-        {state.status === 'loading' && <p className={MUTED_TEXT}>Loading statement…</p>}
+        {state.status === 'loading' && (
+          <p role="status" className={MUTED_TEXT}>
+            Loading statement…
+          </p>
+        )}
         {state.status === 'error' && (
           <>
             <LoadError message={state.message} onRetry={reload} />

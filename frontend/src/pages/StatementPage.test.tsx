@@ -99,6 +99,7 @@ it('searches by company or ticker and keeps the original statement for print and
   const position = screen.getByText('BHP Group').closest('tr')!
   fireEvent.change(search, { target: { value: 'missing' } })
   expect(screen.getByText('No positions match your search.')).toBeTruthy()
+  expect(screen.getByText(/0 of 1 · Print and CSV include all positions/)).toBeTruthy()
   expect(position.classList.contains('hidden')).toBe(true)
   expect(position.classList.contains('print:table-row')).toBe(true)
   expect(screen.getByText(csv)).toBeTruthy()
@@ -117,6 +118,8 @@ it('lets analysts print the breakdown without CSV permission', async () => {
   expect(screen.getAllByText('+$6.00')).toHaveLength(2)
   expect(screen.getByText('2 units × $12.00')).toBeTruthy()
   expect(screen.queryByText(csv)).toBeNull()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'BHP' } })
+  expect(screen.getByText(/1 of 1 · Print includes all positions/)).toBeTruthy()
   fireEvent.click(screen.getByText(printLabel))
   expect(print).toHaveBeenCalledOnce()
 })

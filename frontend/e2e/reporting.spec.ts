@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
 import { expect, test } from './fixtures.ts'
 
@@ -36,11 +37,23 @@ test('a completed report opens the same statement and prints all positions after
   await checkAccessibility(page)
   await page.getByRole('searchbox', { name: 'Find a position' }).fill('no match')
   await expect(row).toBeHidden()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export positions CSV' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('portview-positions-AUD-2025-02-01-2025-02-28.csv')
+  expect(await readFile(await file.path(), 'utf8')).toContain('BHP')
   await page.emulateMedia({ media: 'print' })
   await expect(row).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print / Save PDF' })).toBeHidden()
   await page.emulateMedia({ media: 'screen' })
+  await page.getByRole('button', { name: 'Compare with broker' }).click()
+  await page.getByLabel('Broker cash (AUD)').fill('613')
+  await page.getByRole('button', { name: 'Compare balances' }).click()
+  await expect(page.getByText('1 matched', { exact: true })).toBeVisible()
+  await expectNoHorizontalOverflow(page.locator('html'))
+  await checkAccessibility(page)
   await page.getByRole('button', { name: 'Last month' }).click()
+  await expect(page.getByRole('region', { name: 'Broker reconciliation' })).toBeHidden()
   await page.getByRole('button', { name: 'Apply filters' }).click()
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
   await filters.click()

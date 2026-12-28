@@ -26,6 +26,7 @@ services:
       DEMO_PASSWORD_PORTFOLIO_MANAGER: ${E2E_PASSWORD}
       DEMO_PASSWORD_ANALYST: ${E2E_PASSWORD}
       E2E_PORTFOLIO: "${E2E_PORTFOLIO:-standard}"
+      AI_ENABLED: "${E2E_RESEARCH:-false}"
       HEALTH_ALERT_EMAILS_ENABLED: "true"
       SMTP_HOST: localhost
       SMTP_USERNAME: test
@@ -33,6 +34,9 @@ services:
       SMTP_FROM: portview@example.com
     volumes:
       - ./backend/tests/e2e_server.py:/app/e2e_server.py:ro
+      - ./backend/tests/ai_fakes.py:/app/ai_fakes.py:ro
+      - ./backend/scripts/seed_research.py:/app/scripts/seed_research.py:ro
+      - ./backend/sample_data/research:/app/sample_data/research:ro
     command: ["sh", "-ec", "alembic upgrade head && exec python -m e2e_server"]
 
   web:

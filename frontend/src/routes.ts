@@ -1,6 +1,7 @@
 import type { ReportFrequency } from './api/reports'
 import type { StatementFilters } from './api/statement'
-import { chunkAnchor } from './lib/research'
+import { librarySearch, readLibrary } from './features/research/library'
+import { chunkAnchor, chunkPositionIn } from './lib/research'
 
 export const ROUTES = {
   account: '/account',
@@ -113,6 +114,10 @@ export function researchDocumentPath(id: number, chunkPosition?: number): string
   return chunkPosition === undefined ? path : `${path}#${chunkAnchor(chunkPosition)}`
 }
 
+export function researchPath(search?: unknown) {
+  return ROUTES.research + (typeof search === 'string' ? librarySearch(readLibrary(search)) : '')
+}
+
 export interface LoginState {
   from: string
   search?: string
@@ -122,6 +127,11 @@ export interface LoginState {
 /** Restrict sign-in redirects to known pages. */
 export function returnPage(state: unknown): Page | undefined {
   const { from, search, hash } = (state as Partial<LoginState> | null) ?? {}
+  if (from === ROUTES.research) return { path: researchPath(search), label: 'Research' }
+  if (typeof from === 'string' && /^\/research\/[1-9]\d{0,9}$/.test(from)) {
+    const passage = typeof hash === 'string' ? chunkPositionIn(hash) : null
+    return { path: passage ? from + '#' + chunkAnchor(passage) : from, label: 'Research document' }
+  }
   if (from === ROUTES.holdings || from === ROUTES.trades) {
     const id = typeof search === 'string' && savedViewId(search)
     if (id) {

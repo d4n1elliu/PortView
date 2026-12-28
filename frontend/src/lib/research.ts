@@ -1,37 +1,12 @@
-import type { ResearchDocument } from '../api/types'
 import { RESEARCH_FILE_TYPES, RESEARCH_MAX_FILE_BYTES } from '../config'
 
 const BYTES_IN_A_MEGABYTE = 1024 * 1024
-
-export interface ResearchFilters {
-  ticker: string
-  dateFrom: string
-  dateTo: string
-}
-
-export const NO_RESEARCH_FILTERS: ResearchFilters = { ticker: '', dateFrom: '', dateTo: '' }
 
 export interface ResearchUpload {
   file: File | null
   title: string
   ticker: string
   documentDate: string
-}
-
-export function hasResearchFilters(filters: ResearchFilters): boolean {
-  return Object.values(filters).some((value) => value !== '')
-}
-
-export function filterDocuments(
-  documents: ResearchDocument[],
-  filters: ResearchFilters,
-): ResearchDocument[] {
-  return documents.filter(
-    (document) =>
-      (filters.ticker === '' || document.ticker === filters.ticker) &&
-      (filters.dateFrom === '' || document.document_date >= filters.dateFrom) &&
-      (filters.dateTo === '' || document.document_date <= filters.dateTo),
-  )
 }
 
 export function uploadProblem(upload: ResearchUpload, today: string): string | null {
@@ -43,6 +18,8 @@ export function uploadProblem(upload: ResearchUpload, today: string): string | n
   if (file.size > RESEARCH_MAX_FILE_BYTES) {
     return `The file is larger than ${RESEARCH_MAX_FILE_BYTES / BYTES_IN_A_MEGABYTE} MB.`
   }
+  if (file.size === 0) return 'The file is empty. Choose a file with text.'
+  if (title.trim().length > 200) return 'Use 200 characters or fewer for the title.'
   if (title.trim() === '') return 'Give the document a title.'
   if (ticker === '') return 'Choose the ticker the document is about.'
   if (documentDate === '') return 'Choose the date of the document.'
@@ -61,8 +38,7 @@ export function chunkAnchor(position: number): string {
 }
 
 export function chunkPositionIn(hash: string): number | null {
-  const anchor = hash.replace(/^#/, '')
-  if (!anchor.startsWith(CHUNK_ANCHOR_PREFIX)) return null
-  const position = Number(anchor.slice(CHUNK_ANCHOR_PREFIX.length))
-  return Number.isInteger(position) && position > 0 ? position : null
+  const match = /^#?chunk-([1-9]\d*)$/.exec(hash)
+  const position = Number(match?.[1])
+  return Number.isSafeInteger(position) ? position : null
 }

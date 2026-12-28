@@ -28,13 +28,14 @@ describe('uploadResearchDocument', () => {
     answerWith(201, { id: 1 })
     const file = new File(['# BHP'], 'bhp.md')
 
-    await uploadResearchDocument({
+    const uploaded = await uploadResearchDocument({
       file,
       title: '  BHP outlook ',
       ticker: 'BHP',
       documentDate: '2026-10-12',
     })
 
+    expect(uploaded.id).toBe(1)
     const form = vi.mocked(fetch).mock.calls[0][1]?.body as FormData
     expect(form.get('title')).toBe('BHP outlook')
     expect(form.get('ticker')).toBe('BHP')

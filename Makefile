@@ -1,11 +1,12 @@
 PYTHON := $(if $(VIRTUAL_ENV),$(VIRTUAL_ENV),$(CURDIR)/backend/.venv)/bin/python
 
-.PHONY: help db dev preview test test-backend test-frontend test-fast test-e2e lint build sync-api check-api
+.PHONY: help db dev preview preview-research test test-backend test-frontend test-fast test-e2e lint build sync-api check-api
 
 help:
 	@printf '%s\n' \
 	  'make dev            Start PostgreSQL, FastAPI and Vite' \
 	  'make preview        Run the production build locally with disposable sample data' \
+	  'make preview-research  Explore the library with sample notes and fake embeddings' \
 	  'make db             Start the local PostgreSQL service' \
 	  'make test           Run pytest and Vitest, including configured database tests' \
 	  'make test-fast      Run backend and frontend tests without PostgreSQL' \
@@ -25,6 +26,9 @@ dev: db
 
 preview:
 	python3 scripts/preview.py
+
+preview-research:
+	python3 scripts/preview.py --research
 
 test: test-backend test-frontend
 

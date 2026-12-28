@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import CashTransfer, Security
 from app.models.security import DEFAULT_CURRENCY
+from app.modules.cash.schemas import CashExportFilters
 
 
 def currencies(db: Session) -> list[str]:
@@ -29,7 +30,7 @@ def transfers_through(db: Session, as_of: date) -> Iterable[CashTransfer]:
 
 
 def transfer_rows(
-    db: Session, start: date | None, end: date, currency: str | None
+    db: Session, filters: CashExportFilters, end: date
 ) -> Iterable[Row[date, str, str, Decimal, str]]:
     query = (
         select(
@@ -42,10 +43,12 @@ def transfer_rows(
         .where(CashTransfer.voided_at.is_(None), CashTransfer.effective_date <= end)
         .order_by(CashTransfer.effective_date, CashTransfer.kind, CashTransfer.id)
     )
-    if start is not None:
-        query = query.where(CashTransfer.effective_date >= start)
-    if currency is not None:
-        query = query.where(CashTransfer.currency == currency)
+    if filters.date_from is not None:
+        query = query.where(CashTransfer.effective_date >= filters.date_from)
+    if filters.currency is not None:
+        query = query.where(CashTransfer.currency == filters.currency)
+    if filters.kind is not None:
+        query = query.where(CashTransfer.kind == filters.kind)
     return db.execute(query.execution_options(yield_per=500))
 
 

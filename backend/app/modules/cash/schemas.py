@@ -8,6 +8,26 @@ from app.domain.imports import RowError
 from app.models import CashTransfer, TransferKind
 from app.schemas.common import Page
 from app.schemas.import_batch import ImportPreviewRow
+from app.schemas.ledger import LedgerExportFilters
+
+CashKind = Literal["deposit", "withdrawal", "buy", "sell", "dividend", "distribution"]
+
+
+class CashWindow(BaseModel):
+    as_of: date | None = None
+    currency: str | None = Field(None, pattern="^[A-Z]{3}$")
+    date_from: date | None = None
+
+
+class CashQuery(CashWindow):
+    transfers_only: bool = False
+    kind: CashKind | None = None
+    sort: Literal["effective_date", "kind", "reference", "amount", "balance"] = "effective_date"
+    order: Literal["asc", "desc"] = "desc"
+
+
+class CashExportFilters(LedgerExportFilters):
+    kind: TransferKind | None = None
 
 
 class TransferInput(BaseModel):
@@ -76,7 +96,7 @@ class CashEntry(BaseModel):
 
     id: int
     effective_date: date
-    kind: Literal["deposit", "withdrawal", "buy", "sell", "dividend", "distribution"]
+    kind: CashKind
     currency: str
     amount: Decimal
     reference: str
@@ -102,3 +122,21 @@ class CashPage(Page[CashEntry]):
     balances: list[CashBalance]
     currencies: list[str]
     as_of: date
+
+
+class CashClose(BaseModel):
+    date: date
+    balance: Decimal
+    change: Decimal
+    entries: int
+
+
+class CashHistory(BaseModel):
+    currencies: list[str]
+    as_of: date
+    opening_balance: Decimal
+    cash_in: Decimal
+    cash_out: Decimal
+    net_change: Decimal
+    closing: CashBalance
+    points: list[CashClose]

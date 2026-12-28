@@ -98,8 +98,6 @@ test('keyboard users can skip navigation and return from cash dialogs', async ({
   await page.keyboard.press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'Import history' })).toBeFocused()
-  await page.keyboard.press('Tab')
   const download = page.getByRole('button', { name: 'Export CSV' })
   await expect(download).toBeFocused()
   await page.keyboard.press('Enter')
@@ -124,6 +122,10 @@ test('keyboard users can skip navigation and return from cash dialogs', async ({
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(record).toBeFocused()
+  for (const name of ['Activity', 'Balance history', 'Import history']) {
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name, exact: true })).toBeFocused()
+  }
 })
 
 test('watchlist and catalogue headings retain focus when their data arrives', async ({

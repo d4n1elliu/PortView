@@ -15,7 +15,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Personal dashboard.** Choose which charts to see, change their order and pin up to four saved views for quick access on any device.
 - **Security catalogue.** Search securities, check price coverage and review archived tickers. Operations can add ASX securities, edit their details and archive or restore unused entries.
 - **Trades.** Review buys, sells and fees by currency in a table or on cards. Operations can record trades, preview CSV imports, check duplicates, correct or void individual trades and roll back imports.
-- **Cash.** Record transfers individually or import and export them as CSV. Review duplicates and projected cash balances by currency before confirming. Trace individual entries and roll back a file from import history.
+- **Cash.** Track each currency separately, follow daily closes and inspect the activity behind a balance. Record deposits and withdrawals, import or export transfers and review past imports.
 - **Money-weighted returns.** See how the timing and size of transfers affect your return and compare it with the time-weighted return including cash.
 - **Income.** Record dividends and distributions, review payments by currency and export filtered results. Compare monthly receipts with the previous year and trace each holding’s income back to its payments.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
@@ -131,6 +131,18 @@ Choose **Payment type** to see monthly dividends and distributions stacked toget
 
 **Cash balances.** On **Cash**, Operations can select **Record transfer** to enter a deposit or withdrawal from a statement. Start with the actual opening deposit on or before the first purchase and enter subsequent transfers in date order. PortView starts from zero in each currency and never infers funding from imported trades. Choose AUD or a currency used by the portfolio. Provide distinct references for separate transfers with identical dates, amounts and directions. All signed-in users can read references, so omit sensitive details.
 
+**Cash activity.** In **Cash → Activity**, each currency has its own total and breakdown of deposits, withdrawals, net trades and income. Filter by currency, activity type and inclusive dates. On phones, open **Filters** above the summary. Choose **Transfers only** under **Activity type** to hide trades and income. The totals and each entry’s running balance still include earlier and hidden activity. Choose **As of** for a read-only snapshot and **Show current cash** to clear both dates.
+
+Sort the table or cards by date, type, reference, signed amount or balance after the entry. Sorting covers all pages and keeps each balance attached to its original entry. Amounts sort without currency conversion.
+
+**Balance history.** Select **View AUD history** on the AUD summary, or open **Cash → Balance history** and choose a currency. Set a start date or select **30D**, **90D**, **YTD** or **All**. Each range ends on the selected **As of** date or today. Opening cash is the balance immediately before the start date. Cash in and cash out include all activity during the period, regardless of the activity type filter.
+
+Open **View chart data** to see daily changes, closing amounts and entry counts in a table or a list on phones. Choose **View activity** to inspect a single day. **Back to balance history** restores the date range, currency and selected row. Changing the date range keeps the displayed currency. Use **Clear filters** to restore the default currency and dates.
+
+The line holds the previous close between activity dates. A boundary marked **Carried forward** has no entries. A shortfall or oversale changes the label to **net movement** until the history is corrected.
+
+`GET /cash` and `GET /cash/history` accept `currency`, `date_from` and `as_of`. The history endpoint returns one currency and defaults to AUD when it has activity, otherwise the first active currency alphabetically. With no activity it returns an empty series. The activity endpoint also supports `kind`, `transfers_only`, `sort` and `order`.
+
 **Cash imports.** In **Cash → Import CSV**, Operations can download the [CSV template](frontend/public/cash-transfers-template.csv). Include only external deposits and withdrawals. Trades, fees and income already appear in cash activity.
 
 ```csv
@@ -147,14 +159,14 @@ In **Cash → Import history**, select a filename to review its saved rows. Oper
 
 **Cash and income exports.** Operations and Portfolio Managers can open **Cash** or **Income**, select **Export CSV**, check the inclusive dates and currency, then select **Download CSV**. Changing the export filters leaves the page filters unchanged. Both downloads include active entries from every page, oldest first. Voided entries, rolled-back rows and operator names are excluded. If nothing matches, adjust the filters in the dialog.
 
-- **Cash** downloads deposits and withdrawals with their references. The amount is positive for both, and `kind` identifies the direction. The **As of** date caps historical exports. Trades, fees and income stay out of this file to avoid double-counting.
+- **Cash** downloads deposits and withdrawals with their references. The dialog starts with the selected currency and dates. Filtering for deposits or withdrawals also sets **Transfer type**. The amount is positive for both, and `kind` identifies the direction. The **As of** date caps historical exports. Trades, fees and income stay out of this file to avoid double-counting.
 - **Income** downloads net dividends and distributions in each security's currency. The dialog starts with the selected ticker, year, payment type and currency. In **Analytics**, it starts with both payment types for the displayed currency and period, excluding the prior-year comparison.
 
 Both files use the columns from the UTF-8 import templates. PortView follows [OWASP’s CSV guidance for Excel](https://owasp.org/www-community/attacks/CSV_Injection) by prefixing formula-like references with a tab inside the quoted field. Import preview trims this tab. When reimporting a large export, split it into files within the import limits (1 MiB and 5,000 data rows by default), each with the same header. Duplicate checks still apply.
 
-The API accepts optional `date_from`, `date_to` and `currency` filters on `GET /cash/export` and `GET /income/export`. Income also accepts `ticker` and `kind` (`dividend` or `distribution`). Both return a CSV attachment or HTTP 204 when no entries match.
+The API accepts optional `date_from`, `date_to` and `currency` filters on `GET /cash/export` and `GET /income/export`. Cash accepts `kind` (`deposit` or `withdrawal`). Income accepts `ticker` and `kind` (`dividend` or `distribution`). Both return a CSV attachment or HTTP 204 when no entries match.
 
-**Running balances.** Each day starts with deposits, followed by trades in execution order, net income on the payment date and withdrawals. Purchases include fees and sale proceeds are net of fees. Each trade’s cash movement rounds to cents once. Splits do not move cash. Choose **As of** for a read-only view through a past date. **Transfers only** hides trades and income from the list while keeping them in the balances. The assistant can read totals by currency and date without transfer references or operator names.
+**Running balances.** Each day starts with deposits, followed by trades in execution order, net income on the payment date and withdrawals. Purchases include fees and sale proceeds are net of fees. Each trade’s cash movement rounds to cents once. Splits do not move cash. The assistant can read totals by currency and date without transfer references or operator names.
 
 **Corrections.** Void a transfer with a reason and record its replacement. If reducing a deposit would leave a shortfall, record the correct funding first. PortView rejects withdrawals and deposit voids that would leave a negative closing balance on the effective date or any later day. Trade imports, corrections, rollbacks and income changes update cash automatically. A negative daily close or oversold position prompts a review. Cash shows net movement until the history is corrected.
 
@@ -745,6 +757,8 @@ Run `npm --prefix frontend run test:e2e -- allocation.spec.ts allocation-prices.
 Run `npm --prefix frontend run test:e2e -- trades.spec.ts ledger.spec.ts` to check the mobile ledger, filtered CSV exports, audit links, dialog focus, duplicate detection and rollback.
 
 Run `npm --prefix frontend run test:e2e -- income.spec.ts` to check payment entry, sorting, filtered exports, voids, keyboard navigation and the mobile path from a holding in Analytics to its payments.
+
+Run `npm --prefix frontend run test:e2e -- cash.spec.ts` to check transfer corrections, filtered downloads, mobile sorting and the path from a daily close to its read-only activity.
 
 Run `npm --prefix frontend run test:e2e -- first-portfolio.spec.ts onboarding.spec.ts` to check the guide, permissions, dismissal and keyboard navigation. The phone walkthrough starts its own empty portfolio with a current test price and records a deposit, buy and sale through the forms.
 

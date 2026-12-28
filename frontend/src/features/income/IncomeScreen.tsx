@@ -5,7 +5,6 @@ import { listSecurities } from '../../api/securities'
 import ReviewDialog from '../../components/ReviewDialog'
 import Alert from '../../components/ui/Alert'
 import Badge from '../../components/ui/Badge'
-import Button from '../../components/ui/Button'
 import LoadError from '../../components/ui/LoadError'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import { useApiQuery } from '../../hooks/useApiQuery'
@@ -15,6 +14,7 @@ import { can } from '../../lib/roles'
 import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import CashRecheck from '../dataQuality/CashRecheck'
+import LedgerActions, { type LedgerPanel } from '../imports/LedgerActions'
 import LedgerExport from '../imports/LedgerExport'
 import LedgerHistory from '../imports/LedgerHistory'
 import LedgerImport from '../imports/LedgerImport'
@@ -26,14 +26,12 @@ import PaymentHistory from './PaymentHistory'
 import { netCash } from './payments'
 import { ALL_PAYMENTS, INCOME_VIEWS, useIncome } from './useIncome'
 
-const action = 'inline-flex items-center justify-center gap-2 transition-none! max-sm:px-2'
-type Panel = 'import' | 'record' | 'export'
 type Change = 'record' | 'void' | 'batch'
 
 export default function IncomeScreen() {
   const heading = useRef<HTMLHeadingElement>(null)
   const [notice, setNotice] = useState<{ message: string; change: Change }>()
-  const [panel, setPanel] = useState<Panel>()
+  const [panel, setPanel] = useState<LedgerPanel>()
   const [voiding, setVoiding] = useState<Payment>()
   const { state: auth } = useAuth()
   const user = auth.status === 'signedIn' ? auth.user : null
@@ -49,12 +47,6 @@ export default function IncomeScreen() {
   useEffect(() => {
     if (notice?.change === 'void') heading.current?.focus()
   }, [notice])
-
-  function openPanel(trigger: HTMLButtonElement, next: Panel) {
-    trigger.focus({ preventScroll: true })
-    if (next === 'import') setNotice(undefined)
-    setPanel(next)
-  }
 
   function refresh(change: Change, message: string) {
     income.setOffset(0)
@@ -84,73 +76,17 @@ export default function IncomeScreen() {
           Income
         </h1>
         {user && !editable && <Badge tone="neutral">Read only</Badge>}
-        {canExport && view !== 'Import history' && (
-          <Button
-            variant="secondary"
-            className={action}
-            disabled={!choices.length || income.isRefreshing || !(income.page || report)}
-            aria-haspopup="dialog"
-            onClick={(event) => openPanel(event.currentTarget, 'export')}
-          >
-            <svg
-              aria-hidden="true"
-              className="size-4"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M10 2v11m-4-4 4 4 4-4M3 13v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" />
-            </svg>
-            Export CSV
-          </Button>
-        )}
-        {editable && (
-          <div className="flex items-center gap-2 max-sm:w-full max-sm:[&>button]:grow">
-            <Button
-              variant="secondary"
-              className={action}
-              aria-haspopup="dialog"
-              disabled={!choices.length}
-              onClick={(event) => openPanel(event.currentTarget, 'import')}
-            >
-              <svg
-                aria-hidden="true"
-                className="size-4"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M10 13V2m-4 4 4-4 4 4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
-              </svg>
-              Import CSV
-            </Button>
-            <Button
-              className={action}
-              disabled={!choices.length}
-              aria-haspopup="dialog"
-              onClick={(event) => openPanel(event.currentTarget, 'record')}
-            >
-              <svg
-                aria-hidden="true"
-                className="size-4"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              >
-                <path d="M10 3v14M3 10h14" />
-              </svg>
-              Record income
-            </Button>
-          </div>
-        )}
+        <LedgerActions
+          editable={editable}
+          canExport={canExport && view !== 'Import history'}
+          disabled={!choices.length}
+          exportDisabled={!choices.length || income.isRefreshing || !(income.page || report)}
+          recordLabel="Record income"
+          onChange={(next) => {
+            if (next === 'import') setNotice(undefined)
+            setPanel(next)
+          }}
+        />
       </div>
       {securities.state.status === 'error' && (
         <LoadError message={securities.state.message} onRetry={securities.reload} />

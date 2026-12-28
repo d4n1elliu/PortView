@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Query, Response
@@ -11,7 +10,11 @@ from app.models.import_batch import ImportKind
 from app.modules.cash import imports, repository, service
 from app.modules.cash.schemas import (
     CashBalance,
+    CashExportFilters,
+    CashHistory,
     CashPage,
+    CashQuery,
+    CashWindow,
     ImportedTransfer,
     TransferInput,
     TransferPreview,
@@ -30,7 +33,7 @@ from app.routes.errors import IMPORT_ERROR_RESPONSES
 from app.routes.ledger_export import EXPORT_RESPONSES, download_csv, export_ledgers
 from app.schemas.common import ImportResult, Page
 from app.schemas.import_batch import ImportBatchRead
-from app.schemas.ledger import Change, LedgerExportFilters
+from app.schemas.ledger import Change
 from app.services.import_batches import list_import_batches
 from app.services.ledger_export import transfers_csv
 from app.services.market_time import market_today
@@ -41,13 +44,18 @@ operations = require_permission(Permission.IMPORT_TRADES)
 
 @router.get("", response_model=CashPage)
 def activity(
-    as_of: date | None = None,
-    currency: str | None = Query(None, pattern="^[A-Z]{3}$"),
-    transfers_only: bool = False,
+    query: CashQuery = Depends(),
     page: PageParams = Depends(page_params),
     db: Session = Depends(get_db),
 ):
-    return service.list_cash(db, as_of, currency, transfers_only, page.limit, page.offset)
+    """Filter and sort activity without changing the original running balances."""
+    return service.list_cash(db, query, page.limit, page.offset)
+
+
+@router.get("/history", response_model=CashHistory)
+def history(query: Annotated[CashWindow, Query()], db: Session = Depends(get_db)):
+    """Return closing balances for one currency on activity days and at the period boundaries."""
+    return service.balance_history(db, query)
 
 
 @router.get("/balances", response_model=list[CashBalance])
@@ -62,9 +70,7 @@ def balances(db: Session = Depends(get_db)):
     responses=EXPORT_RESPONSES,
     dependencies=[Depends(export_ledgers)],
 )
-def export_transfers(
-    filters: Annotated[LedgerExportFilters, Query()], db: Session = Depends(get_db)
-):
+def export_transfers(filters: Annotated[CashExportFilters, Query()], db: Session = Depends(get_db)):
     """Download active deposits and withdrawals for the inclusive date range."""
     return download_csv("portview-cash-transfers.csv", transfers_csv(db, filters))
 

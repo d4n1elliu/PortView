@@ -384,6 +384,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cash/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history_cash_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cash/import": {
         parameters: {
             query?: never;
@@ -1610,6 +1626,12 @@ export interface components {
             trade_cash: string;
             withdrawals: string;
         };
+        CashClose: {
+            balance: string;
+            change: string;
+            date: string;
+            entries: number;
+        };
         CashEntry: {
             amount: string;
             balance: string;
@@ -1620,6 +1642,16 @@ export interface components {
             kind: "deposit" | "withdrawal" | "buy" | "sell" | "dividend" | "distribution";
             recorded_by: string | null;
             reference: string;
+        };
+        CashHistory: {
+            as_of: string;
+            cash_in: string;
+            cash_out: string;
+            closing: components["schemas"]["CashBalance"];
+            currencies: string[];
+            net_change: string;
+            opening_balance: string;
+            points: components["schemas"]["CashClose"][];
         };
         CashPage: {
             as_of: string;
@@ -3477,7 +3509,11 @@ export interface operations {
             query?: {
                 as_of?: string | null;
                 currency?: string | null;
+                date_from?: string | null;
                 transfers_only?: boolean;
+                kind?: ("deposit" | "withdrawal" | "buy" | "sell" | "dividend" | "distribution") | null;
+                sort?: "effective_date" | "kind" | "reference" | "amount" | "balance";
+                order?: "asc" | "desc";
                 limit?: number;
                 offset?: number;
             };
@@ -3575,6 +3611,7 @@ export interface operations {
                 date_from?: string | null;
                 date_to?: string | null;
                 currency?: string | null;
+                kind?: components["schemas"]["TransferKind"] | null;
             };
             header?: never;
             path?: never;
@@ -3597,6 +3634,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_cash_history_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+                currency?: string | null;
+                date_from?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashHistory"];
+                };
             };
             422: {
                 headers: {

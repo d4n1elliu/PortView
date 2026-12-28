@@ -35,6 +35,7 @@ for (const { pageName, path, unit, row } of ledgers) {
         await page.getByLabel('Calendar year').selectOption('2025')
         await page.getByLabel('Ticker', { exact: true }).selectOption('BHP')
       } else {
+        await page.getByRole('button', { name: /^Filters/ }).click()
         await page.getByLabel('Currency').selectOption('AUD')
       }
       await open.click()

@@ -778,6 +778,35 @@
         "title": "CashBalance",
         "type": "object"
       },
+      "CashClose": {
+        "properties": {
+          "balance": {
+            "title": "Balance",
+            "type": "string"
+          },
+          "change": {
+            "title": "Change",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "balance",
+          "change",
+          "entries"
+        ],
+        "title": "CashClose",
+        "type": "object"
+      },
       "CashEntry": {
         "properties": {
           "amount": {
@@ -853,6 +882,60 @@
           "balance"
         ],
         "title": "CashEntry",
+        "type": "object"
+      },
+      "CashHistory": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "cash_in": {
+            "title": "Cash In",
+            "type": "string"
+          },
+          "cash_out": {
+            "title": "Cash Out",
+            "type": "string"
+          },
+          "closing": {
+            "$ref": "#/components/schemas/CashBalance"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Currencies",
+            "type": "array"
+          },
+          "net_change": {
+            "title": "Net Change",
+            "type": "string"
+          },
+          "opening_balance": {
+            "title": "Opening Balance",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/CashClose"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "currencies",
+          "as_of",
+          "opening_balance",
+          "cash_in",
+          "cash_out",
+          "net_change",
+          "closing",
+          "points"
+        ],
+        "title": "CashHistory",
         "type": "object"
       },
       "CashPage": {
@@ -9294,6 +9377,7 @@
     },
     "/cash": {
       "get": {
+        "description": "Filter and sort activity without changing the original running balances.",
         "operationId": "activity_cash_get",
         "parameters": [
           {
@@ -9332,12 +9416,84 @@
           },
           {
             "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
             "name": "transfers_only",
             "required": false,
             "schema": {
               "default": false,
               "title": "Transfers Only",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "deposit",
+                    "withdrawal",
+                    "buy",
+                    "sell",
+                    "dividend",
+                    "distribution"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "effective_date",
+              "enum": [
+                "effective_date",
+                "kind",
+                "reference",
+                "amount",
+                "balance"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
             }
           },
           {
@@ -9579,6 +9735,22 @@
             }
           },
           {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TransferKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
             "in": "cookie",
             "name": "session",
             "required": false,
@@ -9621,6 +9793,107 @@
           }
         },
         "summary": "Export Transfers",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/cash/history": {
+      "get": {
+        "description": "Return closing balances for one currency on activity days and at the period boundaries.",
+        "operationId": "history_cash_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Z]{3}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "History",
         "tags": [
           "cash"
         ]

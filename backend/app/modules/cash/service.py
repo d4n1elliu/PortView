@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from itertools import groupby
+from operator import attrgetter
 
 from sqlalchemy.orm import Session
 
@@ -18,8 +19,19 @@ from app.models import (
     User,
 )
 from app.models.import_batch import ImportKind
+from app.models.security import DEFAULT_CURRENCY
 from app.modules.cash import repository
-from app.modules.cash.schemas import CashBalance, CashEntry, CashPage, TransferInput, TransferRead
+from app.modules.cash.schemas import (
+    CashBalance,
+    CashClose,
+    CashEntry,
+    CashHistory,
+    CashPage,
+    CashQuery,
+    CashWindow,
+    TransferInput,
+    TransferRead,
+)
 from app.modules.income.repository import payments_through
 from app.schemas.common import CENTS, round_decimal
 from app.services.import_batches import lock_batch
@@ -166,25 +178,33 @@ def cash_history(
     return activity.entries, activity.balances
 
 
-def list_cash(
-    db: Session,
-    as_of: date | None,
-    currency: str | None,
-    transfers_only: bool,
-    limit: int,
-    offset: int,
-) -> CashPage:
+def _cutoff(query: CashWindow) -> date:
     today = market_today()
-    as_of = as_of or today
+    as_of = query.as_of or today
     if as_of > today:
         raise InvalidEntry("Choose a date on or before today.")
+    if query.date_from and query.date_from > as_of:
+        raise InvalidEntry("Choose a start date on or before the end date.")
+    return as_of
+
+
+def list_cash(db: Session, query: CashQuery, limit: int, offset: int) -> CashPage:
+    as_of = _cutoff(query)
+    if query.transfers_only and query.kind and query.kind not in TransferKind:
+        raise InvalidEntry("Choose a deposit or withdrawal when filtering transfers.")
     entries, balances = cash_history(db, as_of)
     matches = [
         e
-        for e in reversed(entries)
-        if (not currency or e.currency == currency)
-        and (not transfers_only or e.kind in ("deposit", "withdrawal"))
+        for e in entries
+        if (not query.currency or e.currency == query.currency)
+        and (not query.date_from or e.effective_date >= query.date_from)
+        and (not query.kind or e.kind == query.kind)
+        and (not query.transfers_only or e.kind in TransferKind)
     ]
+    if query.sort != "effective_date":
+        matches.sort(key=attrgetter(query.sort))
+    if query.order == "desc":
+        matches.reverse()
     return CashPage(
         items=matches[offset : offset + limit],
         total=len(matches),
@@ -193,6 +213,53 @@ def list_cash(
         balances=balances,
         currencies=repository.currencies(db),
         as_of=as_of,
+    )
+
+
+def balance_history(db: Session, query: CashWindow) -> CashHistory:
+    as_of = _cutoff(query)
+    currencies = repository.currencies(db)
+    if query.currency and query.currency not in currencies:
+        raise InvalidEntry("Choose a portfolio currency.")
+    entries, balances = cash_history(db, as_of)
+    by_currency = {row.currency: row for row in balances}
+    currency = query.currency or DEFAULT_CURRENCY
+    if not query.currency and currency not in by_currency and balances:
+        currency = balances[0].currency
+    closing = by_currency.get(currency, CashBalance(currency=currency))
+    opening = cash_in = cash_out = Decimal("0.00")
+    points = []
+    selected = (entry for entry in entries if entry.currency == currency)
+    for day, group in groupby(selected, key=attrgetter("effective_date")):
+        rows = list(group)
+        balance = rows[-1].balance
+        if query.date_from and day < query.date_from:
+            opening = balance
+            continue
+        for row in rows:
+            if row.amount > 0:
+                cash_in += row.amount
+            else:
+                cash_out -= row.amount
+        previous = points[-1].balance if points else opening
+        points.append(
+            CashClose(date=day, balance=balance, change=balance - previous, entries=len(rows))
+        )
+
+    if currency in by_currency:
+        if query.date_from and (not points or points[0].date > query.date_from):
+            points.insert(0, CashClose(date=query.date_from, balance=opening, change=0, entries=0))
+        if points and points[-1].date < as_of:
+            points.append(CashClose(date=as_of, balance=closing.balance, change=0, entries=0))
+    return CashHistory(
+        currencies=currencies,
+        as_of=as_of,
+        opening_balance=opening,
+        cash_in=cash_in,
+        cash_out=cash_out,
+        net_change=closing.balance - opening,
+        closing=closing,
+        points=points,
     )
 
 

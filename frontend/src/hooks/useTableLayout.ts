@@ -1,17 +1,12 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
+
+import { useMediaQuery } from './useMediaQuery'
 
 export const LAYOUTS = ['Table', 'Cards'] as const
 type Layout = (typeof LAYOUTS)[number]
 
-const compact = globalThis.matchMedia?.('(width < 80rem)')
-
-function subscribe(update: () => void) {
-  compact?.addEventListener('change', update)
-  return () => compact?.removeEventListener('change', update)
-}
-
 export function useTableLayout() {
-  const smallScreen = useSyncExternalStore(subscribe, () => compact?.matches ?? false)
+  const smallScreen = useMediaQuery('(width < 80rem)')
   const [choice, setChoice] = useState<Layout | null>(null)
   return [choice ?? (smallScreen ? 'Cards' : 'Table'), setChoice] as const
 }

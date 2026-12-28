@@ -1,5 +1,36 @@
 import { expect, holdNextRequest, test } from './fixtures.ts'
 
+test.describe('public link previews', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the homepage and demo share a dashboard image and keep their own URLs', async ({
+    page,
+  }) => {
+    const meta = (name: string) => page.locator(`head meta[property="og:${name}"]`)
+    const image = new URL('https://portview.dev/portview-preview.png')
+
+    for (const path of ['/', '/demo']) {
+      const response = await page.goto(path)
+      expect(response?.status()).toBe(200)
+      await expect(meta('url')).toHaveAttribute('content', 'https://portview.dev' + path)
+      await expect(meta('title')).toHaveAttribute('content', path === '/' ? /PortView/ : /Demo/)
+      await expect(meta('description')).toHaveAttribute('content', /\S/)
+      await expect(meta('image')).toHaveAttribute('content', image.href)
+      await expect(meta('image:alt')).toHaveAttribute('content', /\S/)
+      await expect(meta('image:width')).toHaveAttribute('content', '1200')
+      await expect(meta('image:height')).toHaveAttribute('content', '627')
+    }
+
+    const preview = await page.request.get(image.pathname)
+    expect(preview.status()).toBe(200)
+    expect(preview.headers()['content-type']).toBe('image/png')
+    const png = await preview.body()
+    expect(png.length).toBeLessThan(5_000_000)
+    expect(png.readUInt32BE(16)).toBe(1200)
+    expect(png.readUInt32BE(20)).toBe(627)
+  })
+})
+
 test('ledger controls stay in place while summaries load', async ({ page, signIn }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/cash')

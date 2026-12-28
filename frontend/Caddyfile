@@ -39,6 +39,8 @@
 		}
 		handle {
 			header Cache-Control "no-cache"
+			@demo path /demo /demo/
+			rewrite @demo /demo.html
 			try_files {path} /index.html
 			file_server
 		}

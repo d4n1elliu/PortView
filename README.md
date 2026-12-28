@@ -302,7 +302,11 @@ Choose **Dismiss** on the dashboard at any time or **Finish guide** once all che
 
 ### Data quality
 
-Open **Dashboard → Portfolio health → Data quality**, choose **Review data quality** on a setup step that needs attention, or search for `data quality`. Filter by **Cash**, **Trades** or **Prices** and, if applicable, by currency.
+Open **Dashboard → Portfolio health → Data quality**, choose **Review data quality** in the setup guide, or search for `data quality`. The queue starts with the earliest cash shortfalls and oversold trades, followed by missing prices, stale prices and missing deposit records.
+
+Select **Critical** or **Warnings** to filter by priority. The totals at the top cover the whole portfolio. The **Cash**, **Trades** and **Prices** counts reflect the other filters across all pages. Search by ticker (with or without `.AX`), security name, trade number, currency or issue. **Clear filters** restores the full queue.
+
+Choose **Blocks returns** to investigate why returns including cash are unavailable. A stale close is a warning because PortView can still display a holding's value, but it blocks returns for that currency. A missing deposit record alone does not. Links from **Portfolio value over time** select the affected currency and show issues that block returns.
 
 | Finding | What to check |
 | --- | --- |
@@ -313,7 +317,9 @@ Open **Dashboard → Portfolio health → Data quality**, choose **Review data q
 
 Historical cash is read-only. Choose **Show current cash** to return to the selected currency. Use the actual dates and amounts on your statement. A shortfall alone cannot tell you which transaction is missing. After a cash import or rollback, PortView rechecks cash issues automatically. **Retry check** repeats only the check if it fails.
 
-Choose **Back to data quality** after reviewing a record, or **Recheck** on the page. Both read the latest saved data. The signed-in `GET /portfolio/data-quality` endpoint checks active records through the current market date and prices for open positions. It leaves the ledger and alert history unchanged and does not fetch new market prices. A clear report cannot rule out an omitted transaction or a gap in historical prices.
+Choose **Back to data quality** to recheck the record and restore your filters. PortView takes you back to the issue if it is still listed, even if it has moved to another page. If the issue has changed and your filters hide it, choose **Clear filters to see it**.
+
+**Recheck** compares the latest saved records with the previous check. The signed-in `GET /portfolio/data-quality` endpoint checks active records through the current market date and prices for open positions. It leaves the ledger and alert history unchanged and does not fetch new market prices. A clear report cannot rule out an omitted transaction or a gap in historical prices.
 
 ### Security catalogue
 

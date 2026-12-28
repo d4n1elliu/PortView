@@ -44,6 +44,7 @@ export default function CashScreen() {
     refresh,
   } = cash
   const { kind, asOf, dateFrom } = filters
+  const backToHistory = cash.view === 'Activity' && cash.backToHistory
   const through = report?.as_of ?? page?.as_of
   const editable = can(user, 'import_trades') && !asOf && !unknownCurrency
   const canExport = can(user, 'export_ledgers') && !unknownCurrency && view !== 'Import history'
@@ -62,12 +63,15 @@ export default function CashScreen() {
   }
 
   function showActivity(currency: string, date: string, from = '') {
-    filter({ currency, asOf: date, dateFrom: from, kind: '' }, 'Activity')
+    filter(
+      { currency, asOf: date, dateFrom: from, kind: '' },
+      { view: 'Activity', backToHistory: report ? { ...filters, currency } : undefined },
+    )
     focusHeading()
   }
 
   function showHistory(currency: string) {
-    filter({ currency }, 'Balance history')
+    filter({ currency }, { view: 'Balance history' })
     focusHeading()
   }
 
@@ -103,17 +107,31 @@ export default function CashScreen() {
       <CashControls cash={cash} />
       {asOf && (
         <Alert variant="info">
-          Historical view is read-only.{' '}
-          <button
-            className={TEXT_LINK}
-            type="button"
-            onClick={() => {
-              filter({ asOf: '', dateFrom: '' })
-              focusHeading()
-            }}
-          >
-            Show current cash
-          </button>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <span className="mr-auto">Historical view is read-only.</span>
+            {backToHistory && (
+              <button
+                type="button"
+                className={TEXT_LINK + ' max-sm:min-h-11'}
+                onClick={() => {
+                  filter(backToHistory, { view: 'Balance history', selectedDay: dateFrom })
+                  focusHeading()
+                }}
+              >
+                Back to balance history
+              </button>
+            )}
+            <button
+              className={TEXT_LINK + ' max-sm:min-h-11'}
+              type="button"
+              onClick={() => {
+                filter({ asOf: '', dateFrom: '' })
+                focusHeading()
+              }}
+            >
+              Show current cash
+            </button>
+          </div>
         </Alert>
       )}
       {cash.error && <LoadError message={cash.error} onRetry={cash.reload} />}

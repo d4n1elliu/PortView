@@ -27,11 +27,12 @@ export default function CashControls({ cash }: { cash: Cash }) {
   const history = view === 'Balance history'
   const code = history ? currency || report?.closing.currency || currencies[0] : currency
   const active = currency || dateFrom || asOf || (!history && kind)
+  const singleDay = dateFrom === asOf
   const selection = [
     code,
     !history && kind && types[kind],
-    dateFrom && 'From ' + formatDate(dateFrom),
-    asOf && 'To ' + formatDate(asOf),
+    dateFrom && (singleDay ? formatDate(dateFrom) : 'From ' + formatDate(dateFrom)),
+    asOf && !singleDay && 'To ' + formatDate(asOf),
   ]
     .filter(Boolean)
     .join(' · ')

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 import ChartFigures from '../../components/ui/ChartFigures'
 import type { Column } from '../../components/ui/DataTable'
 import TimeSeriesChart from '../../components/ui/TimeSeriesChart'
@@ -86,13 +88,22 @@ function DailyBalances({ cash, report, onReview, label }: Props & { label: strin
     closing: { currency },
   } = report
   const compact = useMediaQuery('(width < 48rem)')
+  const selected = cash.view === 'Balance history' && cash.selectedDay
+  const initialIndex = selected
+    ? points.findIndex((point) => point.date === selected && point.entries > 0)
+    : -1
+  const previousAction = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!cash.isRefreshing) previousAction.current?.focus()
+  }, [cash.isRefreshing])
 
   function activity(i: number) {
     const { date, entries } = points[i]
     return entries ? (
       <button
+        ref={i === initialIndex ? previousAction : undefined}
         type="button"
-        className={TEXT_LINK + ' min-h-11 md:min-h-8'}
+        className={TEXT_LINK + ' min-h-11 scroll-mt-6 md:min-h-8'}
         aria-label={'View activity on ' + formatDate(date)}
         onClick={() => onReview(currency, date, date)}
         disabled={cash.isRefreshing}
@@ -148,6 +159,7 @@ function DailyBalances({ cash, report, onReview, label }: Props & { label: strin
     <ChartFigures
       label={label + ' by date in ' + currency}
       count={points.length}
+      initialIndex={initialIndex}
       newestFirst
       columns={columns}
       renderItem={compact ? day : undefined}
@@ -161,6 +173,12 @@ export default function BalanceHistory({ cash, report, onReview }: Props) {
   const { isRefreshing, filters, filter } = cash
   const label = closing.first_shortfall_on || closing.oversold ? 'Net movement' : 'Closing balance'
   const series = label + ' by date in ' + currency
+  const start = points[0]?.date
+  const period = !start
+    ? 'Through ' + formatDate(as_of)
+    : start === as_of
+      ? formatDate(as_of)
+      : formatDate(start) + ' – ' + formatDate(as_of)
   const ranges = [
     { name: '30D', from: startDate(as_of, 30) },
     { name: '90D', from: startDate(as_of, 90) },
@@ -183,10 +201,7 @@ export default function BalanceHistory({ cash, report, onReview }: Props) {
           <div>
             <h2 className="text-lg font-semibold">Balance history</h2>
             <p className="text-sm text-slate-600" role="status">
-              {isRefreshing
-                ? 'Updating…'
-                : (points.length ? formatDate(points[0].date) + ' – ' : 'Through ') +
-                  formatDate(as_of)}
+              {isRefreshing ? 'Updating…' : period}
             </p>
           </div>
           <div

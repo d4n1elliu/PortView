@@ -610,6 +610,11 @@ it('includes every source in the closing line and drills into one read-only day'
   expect(screen.queryByText('Void')).toBeNull()
   expect(screen.queryByText('Record transfer')).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Cash' }))
+  expect(screen.getByText('AUD · 01 Feb 2026')).toBeTruthy()
+  fill('As of', '2026-02-02')
+  await screen.findByText('1–2 of 2')
+  expect(screen.queryByText('Back to balance history')).toBeNull()
+  expect(screen.getByText('AUD · From 01 Feb 2026 · To 02 Feb 2026')).toBeTruthy()
 })
 
 it('uses the report end date for presets and only offers activity on days with entries', async () => {
@@ -637,6 +642,38 @@ it('uses the report end date for presets and only offers activity on days with e
   await screen.findByText('Carried forward')
   expect(screen.queryByText('View activity')).toBeNull()
   expect(screen.queryByText('Export CSV')).toBeNull()
+})
+
+it('returns to the selected day on a later page of the original currency and date range', async () => {
+  const { fetch } = renderCash(false)
+  await screen.findByText('Cash activity')
+  fill('From date', '2026-01-01')
+  fill('As of', '2026-01-12')
+  await screen.findByText('1–2 of 2')
+  const report: CashHistory = {
+    ...history,
+    as_of: '2026-01-12',
+    closing: { ...totals, currency: 'USD' },
+    points: Array.from({ length: 12 }, (_, index) => ({
+      ...history.points[0],
+      date: '2026-01-' + String(index + 1).padStart(2, '0'),
+    })),
+  }
+  fetch.mockResolvedValueOnce(Response.json(report))
+  fireEvent.click(screen.getByRole('button', { name: 'Balance history' }))
+  fireEvent.click(await screen.findByText('View chart data'))
+  fireEvent.click(await screen.findByText('Next'))
+  const day = { name: 'View activity on 02 Jan 2026' }
+  fireEvent.click(screen.getByRole('button', day))
+  await screen.findByText('Cash activity')
+  expect(screen.getByLabelText('As of')).toHaveProperty('value', '2026-01-02')
+  fetch.mockResolvedValueOnce(Response.json(report))
+  fireEvent.click(screen.getByText('Back to balance history'))
+  await screen.findByText('11–12 of 12')
+  expect(document.activeElement).toBe(screen.getByRole('button', day))
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain(
+    '/cash/history?currency=USD&as_of=2026-01-12&date_from=2026-01-01',
+  )
 })
 
 it('keeps the displayed history currency when moving before its first entry', async () => {

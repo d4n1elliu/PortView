@@ -11,12 +11,25 @@ interface Props {
   count: number
   columns: Column<number>[]
   renderItem?: (index: number) => ReactNode
+  initialIndex?: number
   newestFirst?: boolean
 }
 
-export default function ChartFigures({ label, count, columns, renderItem, newestFirst }: Props) {
-  const [open, setOpen] = useState(false)
-  const [offset, setOffset] = useState(0)
+export default function ChartFigures({
+  label,
+  count,
+  columns,
+  renderItem,
+  initialIndex = -1,
+  newestFirst,
+}: Props) {
+  const restore = initialIndex >= 0 && initialIndex < count
+  const [open, setOpen] = useState(restore)
+  const [offset, setOffset] = useState(() => {
+    if (!restore) return 0
+    const position = newestFirst ? count - 1 - initialIndex : initialIndex
+    return Math.floor(position / PAGE_SIZE) * PAGE_SIZE
+  })
   if (!count) return null
 
   const start = offset < count ? offset : 0
@@ -26,6 +39,7 @@ export default function ChartFigures({ label, count, columns, renderItem, newest
 
   return (
     <details
+      open={open}
       className="mt-3 border-t border-slate-200 text-sm"
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >

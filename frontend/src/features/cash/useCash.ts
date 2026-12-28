@@ -19,6 +19,10 @@ import {
 
 export const CASH_VIEWS = ['Activity', 'Balance history', 'Import history'] as const
 type CashView = (typeof CASH_VIEWS)[number]
+type Destination =
+  | { view: 'Activity'; backToHistory?: CashFilters }
+  | { view: 'Balance history'; selectedDay?: string }
+  | { view: 'Import history' }
 type Change = 'record' | 'void' | 'batch'
 
 export const ALL_CASH: CashFilters = { currency: '', asOf: '', dateFrom: '', kind: '' }
@@ -27,7 +31,8 @@ const dateOrder: SortBy<CashSort> = { key: 'effective_date', direction: 'descend
 export function useCash() {
   const today = useToday()
   const { state: origin } = useLocation()
-  const [view, setView] = useState<CashView>('Activity')
+  const [destination, navigate] = useState<Destination>({ view: 'Activity' })
+  const { view } = destination
   const [currency, setCurrency] = useCurrencyParam('')
   const [range, setRange] = useState(() => ({
     dateFrom: '',
@@ -63,13 +68,17 @@ export function useCash() {
   const currencies = data?.currencies ?? [currency || DEFAULT_CURRENCY]
   const unknownCurrency = !!currency && !!data && !currencies.includes(currency)
 
-  function filter(changes: Partial<CashFilters>, nextView?: CashView) {
+  function setView(next: CashView) {
+    if (next !== view) navigate({ view: next })
+  }
+
+  function filter(changes: Partial<CashFilters>, next?: Destination) {
     const { currency: code = currency || report?.closing.currency, ...rest } = changes
     const changeCurrency = code !== undefined && code !== currency
     function apply() {
       if (changeCurrency) setCurrency(code)
-      if (nextView) setView(nextView)
-      if (nextView === 'Activity') setSort(dateOrder)
+      navigate(next ?? { view })
+      if (next?.view === 'Activity') setSort(dateOrder)
       setRange((previous) => ({ ...previous, ...rest }))
       setOffset(0)
       setNotice(undefined)
@@ -86,14 +95,14 @@ export function useCash() {
   function refresh(change: Change, message: string, code = '') {
     startTransition(() => {
       if (change === 'void') setOffset(0)
-      else filter({ ...ALL_CASH, currency: code }, 'Activity')
+      else filter({ ...ALL_CASH, currency: code }, { view: 'Activity' })
       setNotice({ change, message })
       reload()
     })
   }
 
   return {
-    view,
+    ...destination,
     setView,
     filters,
     filter,

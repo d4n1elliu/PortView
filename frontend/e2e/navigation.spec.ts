@@ -1,3 +1,4 @@
+import { expectNoHorizontalOverflow } from './accessibility.ts'
 import { expect, test } from './fixtures.ts'
 
 test('header controls follow the same visual and keyboard order on desktop and mobile', async ({
@@ -40,6 +41,43 @@ test('header controls follow the same visual and keyboard order on desktop and m
   await account.focus()
   await page.keyboard.press('Tab')
   await expect(signOut).toBeFocused()
+})
+
+test('the full navigation fits a long account name and identifies the active page in high contrast', async ({
+  page,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 850 })
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+  await page.goto('/cash')
+  await signIn()
+  await page.route('**/api/auth/me', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      json: {
+        ...(await response.json()),
+        ai_enabled: true,
+        name: 'Example Portfolio Operations Account',
+      },
+    })
+  })
+  await page.reload()
+  const header = page.getByRole('banner')
+  const home = header.getByRole('link', { name: 'PortView home' })
+  const nav = header.getByRole('navigation', { name: 'Main' })
+  await expect(header.getByRole('link', { name: /Account for Example Portfolio/ })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Research' })).toBeVisible()
+  await expectNoHorizontalOverflow(page.locator('html'))
+  const active = nav.getByRole('link', { name: 'Cash' })
+  await expect(active).toHaveCSS('text-decoration-line', 'underline')
+  await expect(page.getByRole('main')).toHaveCSS('animation-name', 'none')
+  const brandBox = await home.boundingBox()
+  const navBox = await nav.boundingBox()
+  expect(brandBox!.x + brandBox!.width).toBeLessThanOrEqual(navBox!.x)
+  await home.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 })
 
 test('keyboard users can skip navigation and return from cash dialogs', async ({

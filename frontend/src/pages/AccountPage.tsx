@@ -2,21 +2,20 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import AiUsageCard from '../components/AiUsageCard'
-import Card from '../components/ui/Card'
-import DetailsList from '../components/ui/DetailsList'
+import AccountProfile from '../features/account/AccountProfile'
 import AccountSecurity from '../features/account/AccountSecurity'
 import EmailPreferences from '../features/notifications/EmailPreferences'
+import PageHeader from '../layouts/PageHeader'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
-import { ROLE_LABELS, allowedActions } from '../lib/roles'
-import { TEXT_LINK } from '../lib/styles'
-import { ROUTES } from '../routes'
+import { HEADER_LINK, HEADER_SHORTCUT } from '../lib/styles'
+import { ACCOUNT_SECTIONS, ROUTES } from '../routes'
 
-function AccountPage() {
+export default function AccountPage() {
   const { state } = useAuth()
   const { hash, key } = useLocation()
   useEffect(() => {
-    if (hash !== '#security-activity' && hash !== '#price-alert-emails') return
+    if (!ACCOUNT_SECTIONS.includes(ROUTES.account + hash) || hash === '#health-alerts') return
     const section = document.getElementById(hash.slice(1))
     const main = section?.closest('main')
     if (!section || !main) return
@@ -41,34 +40,25 @@ function AccountPage() {
   const { user } = state
 
   return (
-    <PageLayout title="Account">
-      <Card
-        title="Your details"
-        aside={
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            <Link className={TEXT_LINK} to={ROUTES.gettingStarted}>
-              Getting started
-            </Link>
-            <Link className={TEXT_LINK} to={ROUTES.notificationPreferences}>
-              Notification preferences
-            </Link>
+    <PageLayout>
+      <PageHeader title="Account">
+        <Link className={HEADER_SHORTCUT} to={ROUTES.gettingStarted}>
+          Getting started
+        </Link>
+        <Link className={HEADER_LINK} to={ROUTES.notificationPreferences}>
+          Notification preferences
+        </Link>
+      </PageHeader>
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-7">
+        <AccountProfile user={user} />
+        <div className="min-w-0 space-y-5">
+          <div className="scroll-mt-5 space-y-5 rounded-xl" id="sign-in" tabIndex={-1}>
+            <AccountSecurity key={user.email} />
           </div>
-        }
-      >
-        <DetailsList
-          details={[
-            { label: 'Name', value: user.name },
-            { label: 'Email', value: user.email },
-            { label: 'Role', value: ROLE_LABELS[user.role] },
-            { label: 'Can', value: allowedActions(user) },
-          ]}
-        />
-      </Card>
-      <EmailPreferences key={user.email} email={user.email} />
-      {user.ai_enabled && <AiUsageCard />}
-      <AccountSecurity key={`security-${user.email}`} />
+          <EmailPreferences key={user.email} email={user.email} />
+          {user.ai_enabled && <AiUsageCard />}
+        </div>
+      </div>
     </PageLayout>
   )
 }
-
-export default AccountPage

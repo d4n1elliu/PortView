@@ -57,7 +57,7 @@ function LoginPage() {
 
   return (
     <AuthLayout title="Sign in">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5" aria-busy={signIn.submitting}>
         <SignInMessage
           // A new key makes screen readers announce the same error again.
           key={signIn.failures}
@@ -81,11 +81,15 @@ function LoginPage() {
           onChange={setPassword}
           inputRef={passwordBox}
         />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button type="submit" disabled={signIn.submitting || locked}>
+        <div className="space-y-2 text-center">
+          <Button type="submit" className="min-h-11 w-full" disabled={signIn.submitting || locked}>
             {submitLabel(signIn.submitting, signIn.lockSecondsLeft)}
           </Button>
-          <Link to={ROUTES.forgotPassword} state={{ email }} className={`text-sm ${TEXT_LINK}`}>
+          <Link
+            to={ROUTES.forgotPassword}
+            state={{ email }}
+            className={`inline-flex min-h-11 items-center rounded text-sm underline-offset-4 ${TEXT_LINK}`}
+          >
             Forgot password?
           </Link>
         </div>
@@ -115,7 +119,11 @@ function SignInMessage(props: SignInMessageProps) {
     return <Alert variant="warning">Your session has ended. Sign in again to continue.</Alert>
   }
   if (redirectedFrom) return <Alert variant="info">Sign in to view {redirectedFrom}.</Alert>
-  return null
+  return (
+    <p className="text-sm text-slate-600">
+      Enter your email and password to access your portfolio.
+    </p>
+  )
 }
 
 export default LoginPage

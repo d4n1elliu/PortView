@@ -1,4 +1,5 @@
 import type { ReportFrequency } from './api/reports'
+import type { StatementFilters } from './api/statement'
 import { chunkAnchor } from './lib/research'
 
 export const ROUTES = {
@@ -54,6 +55,31 @@ export const HOME = ROUTES.dashboard
 export const HEALTH_SETTINGS = ROUTES.account + '#health-alerts'
 export const PRICE_ALERT_SETTINGS = ROUTES.account + '#price-alert-emails'
 export const SECURITY_ACTIVITY = ROUTES.account + '#security-activity'
+
+export const REPORT_SETTINGS = ROUTES.account + '#report-emails'
+export const SIGN_IN_SETTINGS = ROUTES.account + '#sign-in'
+export const PASSWORD_SETTINGS = ROUTES.account + '#change-password'
+export const ACCOUNT_SECTIONS = [
+  HEALTH_SETTINGS,
+  PRICE_ALERT_SETTINGS,
+  SECURITY_ACTIVITY,
+  REPORT_SETTINGS,
+  SIGN_IN_SETTINGS,
+  PASSWORD_SETTINGS,
+]
+
+export function statementFilters(params: URLSearchParams): StatementFilters | undefined {
+  const date_from = params.get('date_from') ?? ''
+  const date_to = params.get('date_to') ?? ''
+  const currency = params.get('currency') ?? ''
+  const date = /^\d{4}-\d{2}-\d{2}$/
+  if (!date.test(date_from) || !date.test(date_to) || !/^[A-Z]{3}$/.test(currency)) return undefined
+  return { date_from, date_to, currency }
+}
+
+export function statementPath({ date_from, date_to, currency }: StatementFilters) {
+  return ROUTES.statement + '?' + new URLSearchParams({ date_from, date_to, currency })
+}
 
 export function reportPath(frequency: ReportFrequency, on?: string) {
   const params = new URLSearchParams({ frequency })
@@ -114,9 +140,7 @@ export function returnPage(state: unknown): Page | undefined {
     return { path, label: 'Portfolio reports' }
   }
   if (from === ROUTES.account) {
-    const path = [HEALTH_SETTINGS, PRICE_ALERT_SETTINGS, SECURITY_ACTIVITY].find(
-      (link) => typeof hash === 'string' && link === from + hash,
-    )
+    const path = ACCOUNT_SECTIONS.find((link) => typeof hash === 'string' && link === from + hash)
     return { path: path ?? ROUTES.account, label: 'Account' }
   }
   if (from === ROUTES.dataQuality) return { path: ROUTES.dataQuality, label: 'Data quality' }
@@ -126,7 +150,13 @@ export function returnPage(state: unknown): Page | undefined {
   if (from === ROUTES.notificationPreferences)
     return { path: ROUTES.notificationPreferences, label: 'Notification preferences' }
   if (from === ROUTES.catalogue) return { path: ROUTES.catalogue, label: 'Security catalogue' }
-  if (from === ROUTES.statement) return { path: ROUTES.statement, label: 'Portfolio statement' }
+  if (from === ROUTES.statement) {
+    const filters = statementFilters(new URLSearchParams(typeof search === 'string' ? search : ''))
+    return {
+      path: filters ? statementPath(filters) : ROUTES.statement,
+      label: 'Portfolio statement',
+    }
+  }
   if (from === ROUTES.healthAlerts)
     return { path: ROUTES.healthAlerts, label: 'Portfolio health alerts' }
   if (from === ROUTES.priceAlerts) {

@@ -58,9 +58,17 @@ export default function LedgerActions({
             Import CSV
           </Button>
           <Button
-            className={canExport ? 'max-sm:px-2' : 'max-sm:col-span-2'}
-            disabled={disabled}
-            onClick={() => onChange('record')}
+            className={
+              'aria-disabled:cursor-not-allowed aria-disabled:bg-slate-200 aria-disabled:text-slate-600 ' +
+              (canExport ? 'max-sm:px-2' : 'max-sm:col-span-2')
+            }
+            aria-haspopup="dialog"
+            aria-disabled={disabled}
+            onClick={(event) => {
+              if (disabled) return
+              event.currentTarget.focus({ preventScroll: true })
+              onChange('record')
+            }}
           >
             {recordLabel}
           </Button>

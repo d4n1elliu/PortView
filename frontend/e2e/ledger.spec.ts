@@ -74,6 +74,7 @@ test('cash history persists transfers and prevents a historical shortfall', asyn
   await form.getByLabel('Reference').fill('December deposit')
   await save.click()
   await expect(page.getByText('December deposit')).toBeVisible()
+  await expect(record).toBeFocused()
 
   await record.click()
   await form.getByLabel('Transfer type').selectOption('withdrawal')
@@ -85,6 +86,7 @@ test('cash history persists transfers and prevents a historical shortfall', asyn
   await form.getByLabel('Amount').fill('125.50')
   await save.click()
   await expect(page.getByText('December withdrawal')).toBeVisible()
+  await expect(record).toBeFocused()
 
   await page.reload()
   await page.getByLabel('As of').fill('2024-12-31')

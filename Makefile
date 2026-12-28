@@ -1,10 +1,11 @@
 PYTHON := $(if $(VIRTUAL_ENV),$(VIRTUAL_ENV),$(CURDIR)/backend/.venv)/bin/python
 
-.PHONY: help db dev test test-backend test-frontend test-fast test-e2e lint build sync-api check-api
+.PHONY: help db dev preview test test-backend test-frontend test-fast test-e2e lint build sync-api check-api
 
 help:
 	@printf '%s\n' \
 	  'make dev            Start PostgreSQL, FastAPI and Vite' \
+	  'make preview        Run the production build locally with disposable sample data' \
 	  'make db             Start the local PostgreSQL service' \
 	  'make test           Run pytest and Vitest, including configured database tests' \
 	  'make test-fast      Run backend and frontend tests without PostgreSQL' \
@@ -22,6 +23,9 @@ db:
 dev: db
 	"$(PYTHON)" scripts/dev.py
 
+preview:
+	python3 scripts/preview.py
+
 test: test-backend test-frontend
 
 test-backend:
@@ -37,8 +41,8 @@ test-fast: test-frontend
 	cd backend && TEST_DATABASE_URL='' "$(PYTHON)" -m pytest --ignore=tests/integration
 
 lint:
-	cd backend && "$(PYTHON)" -m ruff check --config ruff.toml . ../scripts/dev.py
-	cd backend && "$(PYTHON)" -m ruff format --config ruff.toml --check . ../scripts/dev.py
+	cd backend && "$(PYTHON)" -m ruff check --config ruff.toml . ../scripts
+	cd backend && "$(PYTHON)" -m ruff format --config ruff.toml --check . ../scripts
 	npm --prefix frontend run lint
 	npm --prefix frontend run format:check
 	npm --prefix frontend run typecheck

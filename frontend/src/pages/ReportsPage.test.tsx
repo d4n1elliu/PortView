@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import type { ReportDelivery, ReportPreview, ReportSection } from '../api/reports'
 import { AuthContext } from '../lib/auth'
-import { ROUTES } from '../routes'
+import { REPORT_SETTINGS, ROUTES } from '../routes'
 import ReportsPage from './ReportsPage'
 
 afterEach(() => {
@@ -84,6 +84,12 @@ it('prints the loaded report with separate currency sections and unavailable val
   show(fetch)
   expect(await screen.findByText('AUD portfolio')).toBeTruthy()
   expect(screen.getByText('USD portfolio')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'View USD statement' }).getAttribute('href')).toBe(
+    '/statement?date_from=2026-03-16&date_to=2026-03-22&currency=USD',
+  )
+  expect(screen.getByText('Holdings 67.3%')).toBeTruthy()
+  expect(screen.getByText('Cash 32.7%')).toBeTruthy()
+  expect(screen.queryByText(/NaN|Infinity/)).toBeNull()
   expect(screen.getByText('$312.00')).toBeTruthy()
   expect(screen.getByText('+$12.00')).toBeTruthy()
   for (const line of aud.performance) expect(screen.getByText(line)).toBeTruthy()
@@ -201,6 +207,6 @@ it('retries failed history requests and pages through earlier outcomes', async (
   fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
   expect(await screen.findByText(/No deliveries recorded/)).toBeTruthy()
   expect(screen.getByRole('link', { name: 'report schedules' }).getAttribute('href')).toBe(
-    ROUTES.account,
+    REPORT_SETTINGS,
   )
 })

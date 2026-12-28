@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
-import type { PositionMark, Statement } from '../api/statement'
+import { memo, useState, type ReactNode } from 'react'
+import type { PositionMark, Statement, StatementPosition } from '../api/statement'
 import { APP_NAME } from '../config'
+import BalanceOverview from '../features/reports/BalanceOverview'
+import SearchInput from './ui/SearchInput'
 import { formatCurrency, formatDate, formatProfit, formatQuantity, NO_VALUE } from '../lib/format'
 import { sumMoney } from '../lib/holdings'
 import { profitColour } from '../lib/profit'
@@ -59,10 +61,13 @@ function Warnings({ report }: { report: Statement }) {
 function CashSummary({ report }: { report: Statement }) {
   const { currency, opening, closing } = report
   return (
-    <div className="grid gap-6 sm:grid-cols-2 print:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2 lg:gap-12 print:grid-cols-2 print:break-inside-avoid">
       <div>
         <h3 className="mb-3 font-semibold">Portfolio value</h3>
-        <table className="w-full text-right tabular-nums">
+        <table
+          aria-label="Opening and closing balances"
+          className="w-full table-fixed text-right tabular-nums max-sm:text-xs"
+        >
           <thead className="text-xs text-slate-500">
             <tr>
               <th className="text-left font-medium">Balance</th>
@@ -137,15 +142,83 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function Positions({ report }: { report: Statement }) {
-  const { positions, currency } = report
+const PositionCells = memo(function PositionCells({
+  row,
+  currency,
+}: {
+  row: StatementPosition
+  currency: string
+}) {
   return (
-    <div>
-      <h3 className="mb-3 font-semibold">Positions</h3>
+    <>
+      <th
+        scope="row"
+        className="col-span-2 text-left align-top font-semibold md:max-w-48 md:py-3 print:max-w-36 print:py-2"
+      >
+        {row.ticker}
+        {row.oversold && <span className="ml-2 text-xs text-amber-800">Oversold</span>}
+        <span className="block text-xs font-normal text-slate-500">{row.name}</span>
+      </th>
+      <Cell label="Opening value">
+        <Mark mark={row.opening} currency={currency} />
+      </Cell>
+      <Cell label="Closing value">
+        <Mark mark={row.closing} currency={currency} />
+      </Cell>
+      <Cell label="Net trade cash">{money(row.trade_cash, currency)}</Cell>
+      <Cell label="Income">{money(row.income, currency)}</Cell>
+      <Cell label="Period P&L">
+        <Profit value={row.pnl} currency={currency} />
+      </Cell>
+    </>
+  )
+})
+
+interface StatementProps {
+  report: Statement
+  canExport: boolean
+}
+
+function Positions({ report, canExport }: StatementProps) {
+  const { positions, currency } = report
+  const [query, setQuery] = useState('')
+  const term = query.trim().toUpperCase()
+  const matches = (position: StatementPosition) =>
+    !term || (position.ticker + ' ' + position.name).toUpperCase().includes(term)
+  const found = term ? positions.filter(matches).length : positions.length
+  return (
+    <div className="border-t border-slate-200 pt-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-semibold">Positions</h3>
+        {positions.length > 0 && (
+          <div className="flex min-w-0 flex-wrap items-center gap-3 max-sm:w-full print:hidden">
+            {term && (
+              <p role="status" className="text-sm text-slate-600">
+                {found} of {positions.length} ·{' '}
+                {canExport
+                  ? 'Print and CSV include all positions.'
+                  : 'Print includes all positions.'}
+              </p>
+            )}
+            <SearchInput
+              label="Find a position"
+              placeholder="Ticker or company"
+              value={query}
+              onChange={setQuery}
+            />
+          </div>
+        )}
+      </div>
+      {term && !found && (
+        <p className="py-3 text-slate-600 print:hidden">No positions match your search.</p>
+      )}
       {!positions.length ? (
         <p>No positions or investment activity for this period.</p>
       ) : (
-        <table className="block w-full tabular-nums md:table md:text-right print:table print:text-right">
+        <table
+          aria-label="Statement positions"
+          className="block w-full tabular-nums md:table md:table-fixed md:text-right print:table print:table-fixed print:text-right"
+        >
           <thead className="hidden text-xs text-slate-500 md:table-header-group print:table-header-group">
             <tr>
               {[
@@ -169,27 +242,13 @@ function Positions({ report }: { report: Statement }) {
             {positions.map((row) => (
               <tr
                 key={row.ticker}
-                className="grid grid-cols-2 gap-3 py-4 md:table-row print:table-row"
+                className={
+                  matches(row)
+                    ? 'grid grid-cols-2 gap-3 py-4 md:table-row print:table-row'
+                    : 'hidden print:table-row'
+                }
               >
-                <th
-                  scope="row"
-                  className="col-span-2 text-left align-top font-semibold md:max-w-48 md:py-3 print:max-w-36 print:py-2"
-                >
-                  {row.ticker}
-                  {row.oversold && <span className="ml-2 text-xs text-amber-800">Oversold</span>}
-                  <span className="block text-xs font-normal text-slate-500">{row.name}</span>
-                </th>
-                <Cell label="Opening value">
-                  <Mark mark={row.opening} currency={currency} />
-                </Cell>
-                <Cell label="Closing value">
-                  <Mark mark={row.closing} currency={currency} />
-                </Cell>
-                <Cell label="Net trade cash">{money(row.trade_cash, currency)}</Cell>
-                <Cell label="Income">{money(row.income, currency)}</Cell>
-                <Cell label="Period P&L">
-                  <Profit value={row.pnl} currency={currency} />
-                </Cell>
+                <PositionCells row={row} currency={currency} />
               </tr>
             ))}
           </tbody>
@@ -199,14 +258,14 @@ function Positions({ report }: { report: Statement }) {
   )
 }
 
-export default function StatementReport({ report }: { report: Statement }) {
+export default function StatementReport({ report, canExport }: StatementProps) {
   const { currency, opening, closing } = report
   return (
     <article
       aria-label="Portfolio statement"
-      className="statement-report space-y-6 rounded-lg border border-slate-200 bg-white p-5 text-sm wrap-anywhere sm:p-7"
+      className="statement-report space-y-6 rounded-xl border border-slate-200 bg-white p-4 text-sm wrap-anywhere shadow-sm sm:p-6 print:shadow-none"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-teal-700">
             {APP_NAME} · {currency}
@@ -215,27 +274,26 @@ export default function StatementReport({ report }: { report: Statement }) {
             {formatDate(report.date_from)} – {formatDate(report.date_to)}
           </h2>
         </div>
-        <span className="hidden text-sm text-slate-600 print:block">Portfolio statement</span>
+        <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 print:hidden">
+          As of {formatDate(closing.as_of)}
+        </span>
       </div>
       <Warnings report={report} />
-      <dl className="grid grid-cols-2 gap-4 rounded-md bg-slate-50 p-4 tabular-nums lg:grid-cols-4 print:grid-cols-4">
-        {[
-          ['Opening value', money(opening.total, currency)],
-          [
-            'Net deposits',
-            formatProfit(sumMoney([report.deposits, '-' + report.withdrawals]), currency),
-          ],
-          ['Period P&L', <Profit key="pnl" value={report.pnl} currency={currency} />],
-          ['Closing value', money(closing.total, currency)],
-        ].map(([label, value]) => (
-          <div key={String(label)}>
-            <dt className="text-xs font-medium text-slate-600">{label}</dt>
-            <dd className="mt-1 text-lg font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <BalanceOverview
+        currency={currency}
+        opening={opening.total}
+        closing={closing.total}
+        holdings={closing.holdings}
+        cash={closing.cash}
+        pnl={report.pnl}
+        detail={{
+          label: 'Net deposits',
+          value: formatProfit(sumMoney([report.deposits, '-' + report.withdrawals]), currency),
+        }}
+        unavailable={NO_VALUE}
+      />
       <CashSummary report={report} />
-      <Positions report={report} />
+      <Positions report={report} canExport={canExport} />
       <div className="space-y-1 border-t border-slate-200 pt-4 text-xs leading-relaxed text-slate-600">
         <p>
           Values in {currency} use the close before the first day and include activity through the

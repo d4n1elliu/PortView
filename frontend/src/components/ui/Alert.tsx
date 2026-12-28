@@ -16,7 +16,7 @@ function Alert({ variant, children }: AlertProps) {
   return (
     <div
       role={variant === 'error' ? 'alert' : 'status'}
-      className={`rounded-md border px-4 py-3 text-sm wrap-anywhere ${VARIANTS[variant]}`}
+      className={`rounded-lg border px-4 py-3 text-sm leading-relaxed wrap-anywhere ${VARIANTS[variant]}`}
     >
       {children}
     </div>

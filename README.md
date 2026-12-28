@@ -182,6 +182,10 @@ The authenticated, read-only `GET /portfolio/value-history` endpoint accepts `cu
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
 
+### Account and preferences
+
+Open your name in the header or under **Menu** on a smaller screen. The Account shortcuts take you to **Sign-in & sessions**, **Password**, **Email alerts** and **Report schedules**. Expand **Your permissions** to check which changes your role allows. Choose **Notification preferences** to adjust the bell independently of email.
+
 ### Two-factor authentication
 
 Passkeys are optional. Open **Account → Two-factor authentication → Set up a passkey** on a personal account. Name the device, confirm your password and follow the browser prompt. Save all eight recovery codes somewhere you can access if you lose your device. PortView shows them once and stores only their hashes. The shared demo accounts and accounts in `PASSWORD_LOCKED_EMAILS` cannot manage passkeys.
@@ -266,7 +270,7 @@ Charts appear when the underlying data is available. A drawdown link temporarily
 
 ### Getting started
 
-Choose **Open setup guide** on the dashboard. The guide opens the first unfinished step. It reads the shared portfolio and never adds, edits or imports records for you.
+Choose **Open setup guide** on the dashboard. The progress ring counts completed checks. The guide opens the first unfinished step and lets you revisit any check. It reads the shared portfolio and never adds, edits or imports records for you.
 
 1. **Opening cash** checks for deposits in each traded currency and flags earlier cash shortfalls. In **Cash**, compare transfers with your broker statement. Operations can use **Record transfer → Deposit** for a missing deposit or **Import CSV** for several transfers.
 2. **Trade history** includes closed positions and flags sales that exceed the units held. Operations can use **Record trade** for a single execution or **Import CSV → Preview trades** to check a file for duplicates before confirming the import.
@@ -327,7 +331,9 @@ The sender skips stale, missing or corrected closes, changed or removed targets,
 
 Open **Dashboard → Reports** or **Account → Portfolio reports → Preview and history**. Choose **Weekly** or **Monthly** to see the latest completed period. Step through earlier periods or pick any date within one and select **Go**. **Print / Save PDF** uses the displayed figures across all currencies. Previews work without email settings or a subscription and never send mail.
 
-**Delivery history** shows only your scheduled emails, including the outcome, number of attempts and next retry when applicable. **Sent** means the mail server accepted the message. History starts when this version is deployed and remains available if you disable a schedule. **View period** and links in emails rebuild the report from current records, so later corrections can change the figures.
+Each currency has its own statement link. For example, **View AUD statement** opens the same period in Australian dollars. Use **Statement** in the report navigation for the default period, or **Email preferences** to open your report schedules.
+
+**Delivery history** (**History** on phones) shows only your scheduled emails, including the outcome, number of attempts and next retry when applicable. **Sent** means the mail server accepted the message. History starts when this version is deployed and remains available if you disable a schedule. **View period** and links in emails rebuild the report from current records, so later corrections can change the figures.
 
 ### Scheduled portfolio reports
 
@@ -409,10 +415,11 @@ Scenarios use one currency and require current prices, a positive portfolio valu
 
 ### Portfolio statements
 
-Open **Dashboard → Statement**. The default covers the current month to date in AUD. Choose a preset or enter an inclusive date range, select a currency and choose **Apply filters**. All signed-in users can use **Print / Save PDF**. Operations and Portfolio Managers can also select **Export positions CSV** when the statement has positions.
+Open **Dashboard → Statement**. The default covers the current month to date in AUD. On small screens, expand **Period & currency**. Choose a preset or enter an inclusive date range, select a currency and choose **Apply filters**. All signed-in users can use **Print / Save PDF**. Operations and Portfolio Managers can also select **Export positions CSV** when the statement has positions.
 
 - **Reconciliation.** Opening value uses holdings and cash at the close before the first day. Add deposits, subtract withdrawals and add period P&L to reach closing value. Period P&L includes trade fees and net income paid during the period, even after a sale. Positions include full exits and trades opened and closed within the period.
 - **Data quality.** Stale prices remain visible with their dates. A missing price, an oversold position or incomplete funding leaves affected figures blank in the CSV and marked with a dash on screen. Check the warnings before using the totals.
+- **Position search.** Filter the table by ticker or company. The totals, PDF and CSV include every position in the selected statement. You can bookmark a period and currency or return to a previous selection with the browser’s Back button.
 - **Exports.** The PDF uses the displayed statement. The CSV contains position details, prices, dates and data quality flags. It omits user details and transfer references. If the report changes before export, refresh the statement and review it again.
 
 The authenticated API accepts `date_from`, `date_to` and `currency` on `GET /portfolio/statement`. Supply the same filters and the returned `version` on `GET /portfolio/statement/positions.csv`. Both endpoints are read-only.
@@ -553,6 +560,7 @@ portview/
 │       │   ├── income/   Payment form, history and analytics
 │       │   ├── notifications/  Header bell, inbox and notification preferences
 │       │   ├── onboarding/  Welcome prompt and portfolio setup checks
+│       │   ├── reports/  Report navigation and the statement balance summary
 │       │   ├── savedViews/  Personal filters, sorting and bookmarks
 │       │   ├── search/   Global search, quick links and ticker actions
 │       │   ├── trades/   Ledger filters, activity by currency, table and cards
@@ -639,6 +647,7 @@ After the first-time setup, run `make` from the repository root to list the comm
 | --- | --- |
 | `make dev` | Wait for local PostgreSQL, then run FastAPI and Vite together. Ctrl+C stops both servers and leaves the database running. |
 | `make db` | Start just the local PostgreSQL service. |
+| `make preview` | Run a [local production preview](#local-production-preview) with sample records. |
 | `make test-fast` | Run unit, API and frontend tests without PostgreSQL. |
 | `make test` | Run pytest and Vitest, including integration tests when a [disposable test database](#tests-and-linting) is configured. |
 | `make test-backend` or `make test-frontend` | Run one side of the test suite. |
@@ -648,6 +657,15 @@ After the first-time setup, run `make` from the repository root to list the comm
 | `make sync-api` or `make check-api` | Regenerate the API contract and types or check them for drift. |
 
 Keep migrations and seeding explicit. Run them from `backend/` as described in [local setup](#local-setup). Before using `make dev`, stop any existing API or Vite server on the same ports.
+
+### Local production preview
+
+Run `make preview` from the repository root in a terminal with Python 3 and Docker Compose available. Open [localhost:4174](http://localhost:4174/login) and use the temporary password printed in that terminal. The preview serves the production web build through Caddy and uses the browser tests’ API entry point, temporary PostgreSQL database and local email capture.
+
+- Use `operations@example.com` for the January 2025 monthly report and its AUD statement. Use the week beginning 3 February 2025 to review a stale price warning.
+- Use `preferences@example.org` for personal notification settings or `inbox@example.org` for an example in delivery history.
+
+Press **Enter** in the same terminal to stop the preview and discard its data. It runs separately from development and the deployed site.
 
 ## API contract
 
@@ -703,6 +721,8 @@ Playwright starts the production web and API images with a separate PostgreSQL d
 The suite covers sign-in and recovery, permissions, trade, cash and income imports, duplicate detection, rollback, charts, failed page downloads and mobile navigation. Run `npm --prefix frontend run test:e2e -- cash-import.spec.ts income-import.spec.ts` to check both statement imports and simultaneous confirmations. When a failed test has a trace, open it from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
 
 Run `npm --prefix frontend run test:e2e -- ledger-exports.spec.ts` to check export permissions, the historical cash cutoff and both downloads against their templates and import previews.
+
+Run `npm --prefix frontend run test:e2e -- auth-layout.spec.ts account-sections.spec.ts reporting.spec.ts production.spec.ts` to check login and account focus, report navigation, CSV and print output, broker comparison and cache headers.
 
 Run `npm --prefix frontend run test:e2e -- passkeys.spec.ts` to test enrolment, sign-in, device changes and single-use recovery with Chromium's virtual authenticator on `localhost`. These tests disable traces and screenshots to keep recovery codes out of recordings.
 

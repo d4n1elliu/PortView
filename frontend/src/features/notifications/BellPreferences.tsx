@@ -54,7 +54,7 @@ function CategoryRow({ category, mute, change, onChange }: CategoryRowProps) {
   const id = 'bell-' + category
 
   return (
-    <div className="grid gap-3 px-4 py-4 sm:grid-cols-[1fr_14rem] sm:items-center sm:gap-6 sm:px-6">
+    <div className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center sm:gap-5 sm:px-6">
       <div className="flex items-start gap-3">
         <CategoryIcon category={category} />
         <div className="min-w-0 space-y-1">
@@ -141,7 +141,25 @@ export default function BellPreferences() {
   }
 
   return (
-    <Card title="In-app bell" padded={false}>
+    <Card
+      title="In-app bell"
+      padded={false}
+      aside={
+        preferences?.can_manage && (
+          <Badge tone={dirty ? 'warning' : 'neutral'}>
+            {dirty
+              ? 'Unsaved changes'
+              : preferences.muted.length
+                ? categories.length -
+                  preferences.muted.length +
+                  ' of ' +
+                  categories.length +
+                  ' categories on'
+                : 'All categories on'}
+          </Badge>
+        )
+      }
+    >
       {state.status === 'loading' && (
         <p className={MUTED_TEXT + ' px-4 pb-5 sm:px-6'} role="status">
           Loading bell preferences…
@@ -159,8 +177,7 @@ export default function BellPreferences() {
       {preferences?.can_manage && (
         <form onSubmit={save} className="text-sm">
           <p className={MUTED_TEXT + ' px-4 pb-4 sm:px-6'}>
-            Choose what appears in the bell and its unread count across your devices. Paused or
-            muted items stay in your inbox. Your emails stay the same.
+            These settings apply across your devices. Security alerts always appear in the bell.
           </p>
           <fieldset
             className="min-w-0 divide-y divide-slate-200 border-y border-slate-200"
@@ -191,12 +208,12 @@ export default function BellPreferences() {
                   </p>
                 </div>
               </div>
-              <div className="max-sm:ml-12 sm:w-56">
+              <div className="max-sm:ml-12 sm:w-48">
                 <Badge tone="positive">Always on</Badge>
               </div>
             </div>
           </fieldset>
-          <div className="space-y-3 px-4 py-4 sm:px-6">
+          <div className="space-y-3 rounded-b-xl bg-slate-50/70 px-4 py-4 sm:px-6">
             {dirty && !saving && !error && (
               <p role="status" className={MUTED_TEXT}>
                 Save to apply these changes to your bell.
@@ -208,8 +225,8 @@ export default function BellPreferences() {
                 Bell preferences saved.
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" className="transition-none!" disabled={!dirty || saving}>
+            <div className="flex flex-wrap items-center gap-3 max-sm:[&>button]:grow">
+              <Button type="submit" disabled={!dirty || saving}>
                 {saving ? 'Saving…' : 'Save preferences'}
               </Button>
               {dirty && (

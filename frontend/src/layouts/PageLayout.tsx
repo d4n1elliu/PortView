@@ -36,7 +36,7 @@ function PageLayout({ title, children }: PageLayoutProps) {
   }, [pathname, navigation, hash, signedIn])
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900">
       {signedIn && (
         <a
           href="#main-content"
@@ -54,15 +54,27 @@ function PageLayout({ title, children }: PageLayoutProps) {
           className={`${PAGE_WIDTH} flex items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-8 lg:py-4`}
         >
           <div className="@container min-w-0 flex-1">
-            <p className="flex items-center gap-2 text-lg font-semibold sm:text-base">
-              <img src="/favicon.svg" alt="" className="size-7 sm:hidden @max-[7.5rem]:hidden" />
-              {APP_NAME}
-            </p>
-            <p
-              className={`text-balance text-xs text-slate-500 ${signedIn ? 'hidden sm:@3xs:block' : ''}`}
-            >
-              {APP_TAGLINE}
-            </p>
+            {signedIn ? (
+              <Link
+                className="inline-flex min-h-11 items-center gap-2 rounded-md text-lg font-semibold tracking-tight"
+                to={ROUTES.dashboard}
+                aria-label={APP_NAME + ' home'}
+              >
+                <img
+                  src="/favicon.svg"
+                  alt=""
+                  width="30"
+                  height="30"
+                  className="shrink-0 @max-[7.5rem]:hidden"
+                />
+                {APP_NAME}
+              </Link>
+            ) : (
+              <>
+                <p className="text-lg font-semibold tracking-tight">{APP_NAME}</p>
+                <p className="text-xs text-slate-600">{APP_TAGLINE}</p>
+              </>
+            )}
           </div>
           {signedIn && (
             <NavBar key={key} user={state.user}>
@@ -90,7 +102,7 @@ function PageLayout({ title, children }: PageLayoutProps) {
         ref={main}
         id="main-content"
         tabIndex={-1}
-        className={`${PAGE_WIDTH} w-full min-w-0 flex-1 space-y-6 px-4 py-6 focus-visible:-outline-offset-2 motion-safe:animate-page-in sm:px-8 sm:py-8`}
+        className={`${PAGE_WIDTH} w-full min-w-0 flex-1 space-y-5 px-4 py-5 focus-visible:-outline-offset-2 motion-safe:animate-page-in sm:space-y-6 sm:px-8 sm:py-7`}
       >
         {signedIn && origin?.fromSetup === true && (
           <Link
@@ -112,7 +124,7 @@ function PageLayout({ title, children }: PageLayoutProps) {
         {title && <h1 className="text-2xl font-semibold wrap-anywhere">{title}</h1>}
         {children}
       </main>
-      <footer className="px-4 pb-4 text-center text-xs text-slate-500">{APP_DISCLAIMER}</footer>
+      <footer className="px-4 pb-5 text-center text-xs text-slate-600">{APP_DISCLAIMER}</footer>
     </div>
   )
 }

@@ -1707,6 +1707,7 @@ export interface components {
             archived_at: string | null;
             asset_class: string;
             benchmark: boolean;
+            close: string | null;
             currency: string;
             id: number;
             name: string;

@@ -1059,6 +1059,17 @@
             "title": "Benchmark",
             "type": "boolean"
           },
+          "close": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close"
+          },
           "currency": {
             "title": "Currency",
             "type": "string"
@@ -1114,6 +1125,7 @@
           "currency",
           "revision",
           "archived_at",
+          "close",
           "price_date",
           "price_status",
           "benchmark"

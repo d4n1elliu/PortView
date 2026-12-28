@@ -40,7 +40,11 @@ export default function CashWarnings({ totals, onReview }: Props) {
           <p>
             <strong>Review {currency} sales that exceeded the units held.</strong> Cash includes
             only proceeds for units held.{' '}
-            <Link className={TEXT_LINK} to={ROUTES.dataQuality}>
+            <Link
+              className={TEXT_LINK}
+              to={ROUTES.dataQuality}
+              state={{ currency, category: 'Trades' }}
+            >
               View data quality
             </Link>
           </p>

@@ -242,10 +242,28 @@ it('keeps missing values out of the line and labels stale prices in the table', 
   expect(screen.getByRole('link', { name: 'Review holdings' }).getAttribute('href')).toBe(
     '/holdings',
   )
+  expect(
+    screen.getByRole('link', { name: 'Review current price issues' }).getAttribute('href'),
+  ).toBe('/portfolio/data-quality')
   fireEvent.click(screen.getByText('Valuations by date'))
   const table = within(screen.getByRole('table'))
   expect(table.getAllByRole('rowheader')[0].textContent).toContain('Stale')
   expect(table.getAllByText('—')).toHaveLength(2)
+})
+
+it('only links to price checks for issues affecting the latest valuation', async () => {
+  const gap = { ...deposit, holdings: null, total: null }
+  setup(
+    { ...history, points: [gap, { ...deposit, date: '2026-03-15', stale: true }, closing] },
+    { ...history, period: 'ytd', points: [deposit, { ...closing, holdings: null, total: null }] },
+  )
+  await screen.findByRole('link', { name: 'Review holdings' })
+  const prices = { name: 'Review current price issues' }
+  expect(screen.queryByRole('link', prices)).toBeNull()
+  fireEvent.change(screen.getByLabelText('Value history period'), { target: { value: 'ytd' } })
+  expect((await screen.findByRole('link', prices)).getAttribute('href')).toBe(
+    '/portfolio/data-quality',
+  )
 })
 
 it('keeps valid holdings visible if cash history is incomplete for the entire period', async () => {
@@ -261,6 +279,9 @@ it('keeps valid holdings visible if cash history is incomplete for the entire pe
   expect(stat('Investment change')).toBe('—')
   expect(screen.getByRole('link', { name: 'Review cash activity' }).getAttribute('href')).toBe(
     '/cash',
+  )
+  expect(screen.getByRole('link', { name: 'check data quality' }).getAttribute('href')).toBe(
+    '/portfolio/data-quality',
   )
   expect(screen.getByText(/unavailable from 01 Mar 2026/)).toBeTruthy()
 })

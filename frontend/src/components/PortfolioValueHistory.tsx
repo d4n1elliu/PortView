@@ -91,6 +91,15 @@ function ValueBreakdown({ history }: { history: History }) {
   const { currency, points, opening_value, investment_change, cash_incomplete_from } = history
   const first = points[0]
   const last = points[points.length - 1]
+  const priceReview = !cash_incomplete_from && (
+    <Link
+      to={ROUTES.dataQuality}
+      state={{ currency, category: 'Prices', returnsOnly: true }}
+      className={TEXT_LINK}
+    >
+      Review current price issues
+    </Link>
+  )
   const [view, setView] = useState<(typeof views)[number]>(
     points.some((p) => p.total !== null) ? views[0] : views[1],
   )
@@ -133,7 +142,11 @@ function ValueBreakdown({ history }: { history: History }) {
             Review cash activity
           </Link>
           {' or '}
-          <Link to={ROUTES.dataQuality} state={{ currency }} className={TEXT_LINK}>
+          <Link
+            to={ROUTES.dataQuality}
+            state={{ currency, returnsOnly: true }}
+            className={TEXT_LINK}
+          >
             check data quality
           </Link>
           .
@@ -146,11 +159,13 @@ function ValueBreakdown({ history }: { history: History }) {
           <Link to={ROUTES.holdings} className={TEXT_LINK}>
             Review holdings
           </Link>
+          {last.holdings === null && priceReview && <> or {priceReview}</>}
         </Alert>
       )}
       {points.some((p) => p.stale) && (
         <p className={MUTED_TEXT}>
           Some valuations use stale closes. See the marked dates in the table.
+          {last.stale && last.holdings !== null && <> {priceReview}</>}
         </p>
       )}
       {history.returns && <ReturnComparison returns={history.returns} currency={currency} />}

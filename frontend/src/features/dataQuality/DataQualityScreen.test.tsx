@@ -117,6 +117,54 @@ it('shows historical evidence, keeps currencies separate and makes no writes', a
   expect(init?.method ?? 'GET').toBe('GET')
 })
 
+it('orders dated problems first and distinguishes stale prices from missing funding records', async () => {
+  const request = show({ ...report, issues: [...report.issues].reverse() })
+  await screen.findByText('5 issues to review')
+  const headings = () =>
+    screen.getAllByRole('heading', { level: 3 }).map((item) => item.textContent)
+  expect(headings()).toEqual([
+    'Cash shortfall',
+    'Oversold',
+    'Missing price',
+    'Stale price',
+    'No deposit recorded',
+  ])
+  select('Critical 3')
+  expect(headings()).toEqual(['Cash shortfall', 'Oversold', 'Missing price'])
+  select('Warnings 2')
+  expect(headings()).toEqual(['Stale price', 'No deposit recorded'])
+  fireEvent.click(screen.getByLabelText('Blocks returns'))
+  expect(headings()).toEqual(['Stale price'])
+  expect(screen.getByRole('button', { name: 'Cash 0' })).toBeTruthy()
+  select('Warnings 2')
+  expect(headings()).toEqual(['Cash shortfall', 'Oversold', 'Missing price', 'Stale price'])
+  expect(request).toHaveBeenCalledTimes(1)
+})
+
+it('combines local searches with currency and category without changing the portfolio totals', async () => {
+  const request = show()
+  const search = await screen.findByRole('searchbox', { name: 'Search issues' })
+  const type = (value: string) => fireEvent.change(search, { target: { value } })
+  type('  VaS.aX ')
+  expect(screen.getByText('1 matching issue')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'View VAS prices' })).toBeTruthy()
+  type('australian shares')
+  expect(screen.getByText('Missing price')).toBeTruthy()
+  type('#127')
+  expect(screen.getByRole('link', { name: 'Review trade #127' })).toBeTruthy()
+  type('price')
+  select('Prices 2')
+  fireEvent.change(screen.getByLabelText('Filter by currency'), { target: { value: 'USD' } })
+  expect(screen.getByText('Stale price')).toBeTruthy()
+  expect(screen.queryByText('Missing price')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Critical 3' })).toBeTruthy()
+  select('Clear filters')
+  expect(document.activeElement).toBe(search)
+  expect(screen.getByDisplayValue('All currencies')).toBeTruthy()
+  expect(screen.getByText('5 matching issues')).toBeTruthy()
+  expect(request).toHaveBeenCalledTimes(1)
+})
+
 it('links Operations to the stored price and catalogue entry', async () => {
   show(report, operations, { category: 'Prices', currency: 'AUD' })
   await screen.findByText('Missing price')
@@ -146,10 +194,53 @@ it('keeps a missing price under review if the next close is stale and clears it 
   select('Recheck')
   expect(await screen.findByText(/no longer flagged/)).toBeTruthy()
   expect(screen.getByText('No issues found in these checks')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Critical|Warnings/ })).toBeNull()
+  expect(screen.queryByRole('searchbox')).toBeNull()
   request.mockResolvedValueOnce(new Response(null, { status: 503 }))
   select('Recheck')
   expect((await screen.findByRole('alert')).textContent).toContain('Could not check')
   expect(screen.queryByText(/no longer flagged|No issues found/)).toBeNull()
+})
+
+it('finds the reviewed action on a new page when a price changes priority', async () => {
+  const earlier = Array.from({ length: 10 }, (_, i) => ({ ...missing, ticker: 'ABC' + i }))
+  const stale = { ...missing, kind: 'stale_price' as const, price_date: '2026-11-30' }
+  show({ ...report, issues: [stale, ...earlier] }, operations, {
+    category: 'Prices',
+    priority: 'Critical',
+    reviewed: 'Prices:VAS',
+    secondary: true,
+    offset: 0,
+  })
+  const notice = await screen.findByText(/still flagged/)
+  expect(document.activeElement).toBe(notice.parentElement)
+  expect(screen.queryByText('Stale price')).toBeNull()
+  select('Clear filters to see it')
+  expect(screen.getByText('Showing 11–11 of 11 matching issues')).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Check VAS in catalogue' }))
+  select('Previous')
+  expect(screen.queryByText(/still flagged/)).toBeNull()
+  expect(screen.getByText('Showing 1–10 of 11 matching issues')).toBeTruthy()
+})
+
+it('keeps filters after a failed check and reports changes across the full portfolio on retry', async () => {
+  const request = show(report, viewer, { currency: 'AUD', query: 'price', returnsOnly: true })
+  await screen.findByText('Missing price')
+  request.mockResolvedValueOnce(new Response(null, { status: 503 }))
+  select('Recheck')
+  await screen.findByRole('alert')
+  expect(screen.queryByText('Missing price')).toBeNull()
+  const stale = { ...missing, kind: 'stale_price' as const, price_date: '2026-11-30' }
+  const replacement = { ...missing, ticker: 'VGS', currency: 'USD' }
+  request.mockResolvedValueOnce(Response.json({ ...report, issues: [replacement, stale] }))
+  select('Try again')
+  await screen.findByText('4 issues cleared · 1 new')
+  expect(screen.getByDisplayValue('price')).toBeTruthy()
+  expect(screen.getByDisplayValue('AUD')).toBeTruthy()
+  expect(screen.getByText('Stale price')).toBeTruthy()
+  expect(screen.queryByText('Missing price')).toBeNull()
+  expect((screen.getByLabelText('Blocks returns') as HTMLInputElement).checked).toBe(true)
+  expect(request).toHaveBeenCalledTimes(3)
 })
 
 it('shows a valid page when a recheck reduces the list', async () => {
@@ -164,6 +255,29 @@ it('shows a valid page when a recheck reduces the list', async () => {
   await screen.findByText('1 issue to review')
   expect(screen.getByRole('link', { name: 'View VAS prices' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
+})
+
+it('keeps the current report usable during a recheck and applies the latest filters to the result', async () => {
+  const request = show()
+  await screen.findByText('5 issues to review')
+  let finish!: (response: Response) => void
+  request.mockReturnValueOnce(
+    new Promise<Response>((resolve) => {
+      finish = resolve
+    }),
+  )
+  select('Recheck')
+  expect((screen.getByRole('button', { name: 'Checking…' }) as HTMLButtonElement).disabled).toBe(
+    true,
+  )
+  select('Prices 2')
+  expect(screen.getByText('2 matching issues')).toBeTruthy()
+  finish(Response.json({ ...report, issues: [missing, report.issues[0]] }))
+  await screen.findByText('3 issues cleared · 0 new')
+  expect(screen.getByText('1 matching issue')).toBeTruthy()
+  expect(screen.queryByText('Cash shortfall')).toBeNull()
+  expect(screen.getByText('Missing price')).toBeTruthy()
+  expect(request).toHaveBeenCalledTimes(2)
 })
 
 it('returns to the same page of filtered issues and resets the page when filters change', async () => {

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from sqlalchemy import DateTime, String, cast, delete, func, literal, or_, select, union_all, update
@@ -65,6 +65,13 @@ class Source:
     def identifier(self):
         return literal(self.category + ":") + cast(self.key, String)
 
+    def starting_at(self, since: datetime):
+        recent = self.timestamp >= since
+        if self.category == "watchlist":
+            # Legacy crossings have only a market date. Keep the caller's calendar day.
+            recent = or_(recent, self.timestamp.is_(None) & (PriceAlert.price_date >= since.date()))
+        return replace(self, visible=self.visible & recent)
+
     def items(self, unread_only: bool):
         # Project only public fields. In particular, never load browser recognition data.
         pairs = [part for pair in self.fields.items() for part in pair]
@@ -92,7 +99,11 @@ class Source:
 
 
 def sources(
-    user_id: int, personal: bool, since: datetime, category: Category | None
+    user_id: int,
+    personal: bool,
+    security_cutoff: datetime,
+    category: Category | None,
+    since: datetime | None = None,
 ) -> list[Source]:
     result = []
     if category in (None, "watchlist"):
@@ -158,7 +169,7 @@ def sources(
                 SecurityEvent.id,
                 SecurityEvent.created_at,
                 (SecurityEvent.user_id == user_id)
-                & (SecurityEvent.created_at > since)
+                & (SecurityEvent.created_at > security_cutoff)
                 & noteworthy,
                 {
                     "kind": SecurityEvent.kind,
@@ -169,7 +180,7 @@ def sources(
                 },
             )
         )
-    return result
+    return [source.starting_at(since) for source in result] if since is not None else result
 
 
 def counts(db: Session, feeds: list[Source]) -> tuple[int, int]:

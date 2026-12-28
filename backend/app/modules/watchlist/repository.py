@@ -68,9 +68,12 @@ def cancel_pending_emails(db: Session, user_id: int) -> None:
 
 
 def alert_page(
-    db: Session, user_id: int, unread_only: bool, limit: int, offset: int
+    db: Session, user_id: int, unread_only: bool, limit: int, offset: int, ticker: str
 ) -> tuple[Iterable[Row[PriceAlert, str]], int, int]:
     owned = PriceAlert.user_id == user_id
+    if ticker:
+        matching = select(Security.id).where(Security.ticker.icontains(ticker, autoescape=True))
+        owned &= PriceAlert.security_id.in_(matching)
     unread = PriceAlert.is_read.is_(False)
     total, remaining = db.execute(
         select(func.count(), func.count().filter(unread)).select_from(PriceAlert).where(owned)

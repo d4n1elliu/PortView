@@ -6,16 +6,8 @@ import Button from '../../components/ui/Button'
 import { MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
 import { saveHealthPreferences } from './api'
 import type { AlertKind, HealthPreferences } from './api'
+import { issueLabels as labels } from './issues'
 
-const labels: Record<AlertKind, string> = {
-  drawdown: 'Drawdown',
-  concentration: 'Concentrated holdings',
-  drift: 'Allocation drift',
-  missing_price: 'Missing prices',
-  stale_price: 'Stale prices',
-  cash_shortfall: 'Cash shortfalls',
-  oversold: 'Oversold positions',
-}
 const kinds = Object.keys(labels) as AlertKind[]
 
 type Props = { initial: HealthPreferences } & (

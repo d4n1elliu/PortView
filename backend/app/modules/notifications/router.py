@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -30,12 +31,13 @@ def list_notifications(
     category: Category | None = None,
     unread_only: bool = False,
     bell_only: bool = False,
+    since: AwareDatetime | None = None,
     page: PageParams = Depends(page_params),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     return service.inbox(
-        db, user, category, unread_only, page.limit, page.offset, bell_only=bell_only
+        db, user, category, unread_only, page.limit, page.offset, bell_only=bell_only, since=since
     )
 
 
@@ -81,4 +83,4 @@ def mark_all_read(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    service.mark_all_read(db, user, change.category, change.through)
+    service.mark_all_read(db, user, change.category, change.through, change.since)

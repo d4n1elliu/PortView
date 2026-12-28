@@ -3706,6 +3706,18 @@
             ],
             "title": "Category"
           },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
           "through": {
             "format": "date-time",
             "title": "Through",
@@ -12069,6 +12081,23 @@
             }
           },
           {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
             "description": "Items per page.",
             "in": "query",
             "name": "limit",
@@ -12608,6 +12637,31 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "missing_price",
+                    "stale_price",
+                    "cash_shortfall",
+                    "oversold",
+                    "drift",
+                    "concentration",
+                    "drawdown"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
             }
           },
           {
@@ -15758,6 +15812,17 @@
               "default": false,
               "title": "Unread Only",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ticker",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 12,
+              "title": "Ticker",
+              "type": "string"
             }
           },
           {

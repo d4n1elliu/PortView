@@ -26,8 +26,14 @@ export function saveHealthPreferences(change: Schemas['HealthPreferenceChange'])
   })
 }
 
-export function getHealthAlerts(status: AlertFilter, offset: number, signal: AbortSignal) {
+export function getHealthAlerts(
+  status: AlertFilter,
+  offset: number,
+  signal: AbortSignal,
+  kind: AlertKind | '',
+) {
   const query = new URLSearchParams({ limit: '10', offset: String(offset) })
   if (status !== 'all') query.set('status', status)
+  if (kind) query.set('kind', kind)
   return request<Schemas['HealthAlertPage']>(path + '/alerts?' + query, { signal })
 }

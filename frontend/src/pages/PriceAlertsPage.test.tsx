@@ -36,8 +36,10 @@ function show(rows: PriceAlert[], unread = false) {
       return write(JSON.parse(String(options.body)).ids)
     }
     const params = new URL(url, 'http://localhost').searchParams
-    const unseen = rows.filter((row) => !row.is_read)
-    const visible = params.get('unread_only') === 'true' ? unseen : rows
+    const ticker = params.get('ticker')?.toUpperCase() ?? ''
+    const matching = rows.filter((row) => row.ticker.includes(ticker))
+    const unseen = matching.filter((row) => !row.is_read)
+    const visible = params.get('unread_only') === 'true' ? unseen : matching
     const offset = Number(params.get('offset'))
     const limit = Number(params.get('limit'))
     return Response.json({
@@ -87,6 +89,38 @@ it('shows original prices and directions and switches between all and unread ale
   fireEvent.click(screen.getByRole('button', { name: 'All alerts' }))
   expect(await screen.findByText('At or below')).toBeTruthy()
   expect(screen.getAllByText('Read')).toHaveLength(2)
+})
+
+it('searches all pages, groups crossings by close date and reads only the matching rows', async () => {
+  const rows = Array.from({ length: 10 }, (_, i) => item(i + 1))
+  const { write, fetch } = show(
+    [...rows, item(11, { ticker: 'CBA' }), item(12, { ticker: 'CBA', price_date: '2026-12-15' })],
+    true,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
+  await screen.findByText('11–12 of 12')
+  expect(
+    screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+  ).toEqual(['17 Dec 2026', '15 Dec 2026'])
+  const input = screen.getByRole('searchbox', { name: 'Ticker' })
+  fireEvent.change(input, { target: { value: ' cb ' } })
+  await screen.findByText('2 alerts')
+  const params = new URL(fetch.mock.calls[2][0], 'http://localhost').searchParams
+  expect(Object.fromEntries(params)).toEqual({
+    ticker: 'cb',
+    unread_only: 'true',
+    offset: '0',
+    limit: '10',
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Mark page as read' }))
+  await screen.findByText('No price alerts match these filters.')
+  expect(write).toHaveBeenCalledWith([11, 12])
+  expect(document.activeElement).toBe(screen.getByRole('status'))
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  await screen.findByText('1–10 of 12')
+  expect(screen.getByRole('button', { name: 'Unread (10)' })).toBeTruthy()
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
+  expect(input).toHaveProperty('value', '')
 })
 
 it('limits bulk acknowledgment to visible unread alerts, even when a new alert arrives', async () => {

@@ -347,7 +347,9 @@ PortView checks the latest stored daily close when you open or refresh the watch
 
 ### Price alert history
 
-Open **Watchlist → Alert history** for all alerts or select the unread count on Watchlist or Dashboard to see only unread alerts. Each alert keeps the date, close, currency and target from the price refresh that detected it. Editing or removing a target leaves past alerts in your account. Opening the page leaves alerts unread. Mark one alert or the visible page as read.
+Open **Watchlist → Alert history** or select the unread count on Watchlist or Dashboard. Alerts are grouped by closing date. Search for part of a ticker across all pages and choose **All alerts** or **Unread**. Each alert keeps its original close, currency and target, even if you later edit or remove the target. Opening the page leaves alerts unread. **Mark page as read** affects only unread alerts visible on that page.
+
+`GET /watchlist/alerts` accepts `ticker`, `unread_only`, `limit` and `offset`. The ticker search ignores case and matches literal fragments. The unread count is scoped to that search.
 
 The weekday price job checks new closes in date order, including while you’re signed out. Saving a target that is already met doesn’t create an alert. Once a target is reached, a close must move outside the condition before it can trigger again. A retry skips previously checked dates, and corrections to those dates don’t rewrite alerts. Only closes that are still current at refresh time are eligible.
 
@@ -396,25 +398,29 @@ Choose **View alerts** or **View checks** to change your drawdown limit (default
 
 ### Personal health alert history and emails
 
-Open **Health alert history** from the dashboard or Account. Each price refresh records new issues, updates ongoing ones and marks cleared issues as resolved. This runs even when you are signed out. **Awaiting data** means a previously active issue could not be checked. It stays active until a later check can confirm the outcome. A resolved issue that returns opens a new alert.
+Open **Health alert history** from the dashboard or Account. Alerts are grouped by opening date. Combine **Active** or **Resolved** with an issue type to narrow the history. Each price refresh records new issues, updates ongoing ones and marks cleared issues as resolved, even when you are signed out. **Awaiting data** means a previously active issue could not be checked. It stays active until a later check can confirm the outcome. A resolved issue that returns opens a new alert.
 
 In **Account → Portfolio health alerts**, select the issues you want emailed to your account address and choose **Save alert settings**. All seven categories start off. You receive one summary for new matching issues per refresh. Subscribing does not resend open alerts. Clear the selections and save to stop delivery and cancel pending emails. Your history remains available.
 
-The authenticated `GET` and `PATCH /portfolio/health/preferences` endpoints read and update your settings. `GET /portfolio/health/alerts` supports `status=active`, `status=resolved`, `limit` and `offset`. Omit the status to see all alerts. Shared demo and password-locked accounts have live checks only.
+The authenticated `GET` and `PATCH /portfolio/health/preferences` endpoints read and update your settings. `GET /portfolio/health/alerts` supports `status=active`, `status=resolved`, `kind`, `limit` and `offset`. Omit the status to see all alerts of the selected kind. Shared demo and password-locked accounts have live checks only.
 
 ### Notification centre
 
-Open the bell in the signed-in header to preview the five latest notifications from the categories you’ve enabled. Choose **View all notifications** to visit `/notifications`. Filter by category, select **Unread only**, or follow an item to its security, report, health check or account activity. Opening the preview or following a link leaves the read status unchanged.
+Open the bell in the signed-in header to preview the five latest notifications from the categories you’ve enabled. Choose **View all notifications** to visit `/notifications`. The inbox groups events by local calendar day. Older price alerts without a timestamp keep their recorded closing date. Opening the preview or following a link leaves the read status unchanged.
+
+Combine a category and **Unread only** with **All dates**, **7 days** or **30 days**. Both shorter periods include today. On small screens, open **Filters** to change the selection. **Clear filters** restores the full history on the first page. The links between the inbox, price alerts and health alerts let you review the underlying records.
 
 Open **Bell → Preferences** or **Account → Notification preferences** to customise the bell across your devices. Personal accounts can pause **Portfolio health**, **Watchlist** and **Reports** individually for 1, 8 or 24 hours. To silence a category indefinitely, select **Mute until resumed**. Choose **Save preferences** to apply your changes. Account security stays on. Shared demo accounts and accounts with locked passwords use the default settings.
 
 The badge counts unread items in enabled categories. Paused and muted items stay in the full inbox and keep their read status. When a pause expires, any items still unread count towards the badge again on the next refresh. To resume early, choose **Show in bell** for one category or **Show all in bell** for all categories, then save. Expand **Email preferences** to manage the same alert settings and report schedules available in **Account**. Changing the bell leaves email delivery unchanged.
 
-Use **Mark as read** or **Mark as unread** on individual items. **Mark all as read** covers every page of the selected category, up to the time the inbox was loaded. Choose **All categories** to apply it across the inbox. The bell and open inbox refresh once a minute while the tab is visible and when you return to it. **Refresh** checks immediately.
+Use **Mark as read** or **Mark as unread** on individual items. **Mark all as read** covers all pages matching the selected category and date range, up to the time the inbox was loaded. Newer notifications stay unread. The bell and open inbox refresh once a minute while the tab is visible and when you return to it. **Refresh** checks immediately.
 
 Watchlist and the inbox share the same price alert read status. Reading a health alert leaves its active or resolved status intact. Scheduled reports appear once delivery has finished or been skipped. For pending retries, open the report delivery history. Personal accounts also see failed sign-ins, new browsers, recovery code use and account changes from the last 90 days. Routine sign-ins and sign-outs stay in **Account → Security activity**. The inbox works independently of email preferences.
 
-The signed-in API provides `GET /notifications/unread` for the full `unread` count, `bell_unread` and `muted_categories`. The full list at `GET /notifications` accepts `category` (`health`, `watchlist`, `reports` or `security`), `unread_only`, `limit` and `offset`. Add `bell_only=true` to exclude muted categories before pagination. Use `PATCH /notifications/{notification_id}` with a boolean `is_read` for one item. For `POST /notifications/read-all`, send the page's `as_of` timestamp as `through` and include `category` to restrict the update.
+The signed-in API provides `GET /notifications/unread` for the full `unread` count, `bell_unread` and `muted_categories`. The full list at `GET /notifications` accepts `category` (`health`, `watchlist`, `reports` or `security`), `since`, `unread_only`, `limit` and `offset`. Send `since` as an inclusive timestamp with its time zone offset. For date-only crossings, the calendar date of `since` is inclusive. Add `bell_only=true` to exclude muted categories before pagination.
+
+Use `PATCH /notifications/{notification_id}` with a boolean `is_read` for one item. For `POST /notifications/read-all`, send the page's `as_of` timestamp as `through` and include the same `category` and `since` filters used to load the inbox.
 
 `GET /notifications/preferences` returns `can_manage` and active mutes. A null `muted_until` means the category stays muted until resumed. Send only changed categories to `PATCH /notifications/preferences`, for example `{"changes":{"health":"pause_8h","reports":"mute"}}`. Supported actions are `resume`, `pause_1h`, `pause_8h`, `pause_24h` and `mute`. The server calculates expiry from the time of the update.
 
@@ -774,9 +780,9 @@ Run `npm --prefix frontend run test:e2e -- passkeys.spec.ts` to test enrolment, 
 
 Run `npm --prefix frontend run test:e2e -- security-activity.spec.ts` to check browser recognition, failed sign-ins, history filters, pagination and session revocation on a narrow screen.
 
-Run `npm --prefix frontend run test:e2e -- health-alerts.spec.ts` to check saved preferences across sessions, active and resolved issues, email opt-out and mobile accessibility.
+Run `npm --prefix frontend run test:e2e -- health-alerts.spec.ts` to check saved preferences across sessions, issue and status filters, email opt-out and mobile accessibility.
 
-Run `npm --prefix frontend run test:e2e -- notifications.spec.ts notification-preferences.spec.ts` to check keyboard access, mobile layout, category filters, bell preferences across sessions, email settings, Watchlist synchronisation and health alert status after bulk updates.
+Run `npm --prefix frontend run test:e2e -- notifications.spec.ts notification-preferences.spec.ts` to check keyboard access, mobile layout, category and date filters, ticker search, bell preferences across sessions, email settings, Watchlist synchronisation and health alert status after bulk updates.
 
 Run `npm --prefix frontend run test:e2e -- global-search.spec.ts` to check keyboard and touch navigation, role permissions, prefilled forms, slow catalogue responses and recovery from failed downloads.
 

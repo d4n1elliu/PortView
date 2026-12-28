@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -35,12 +35,13 @@ def read_watchlist(
 def read_alerts(
     response: Response,
     unread_only: bool = False,
+    ticker: str = Query(default="", max_length=12),
     page: PageParams = Depends(page_params),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     response.headers["Cache-Control"] = "no-store"
-    return list_alerts(db, user.id, unread_only, page.limit, page.offset)
+    return list_alerts(db, user.id, unread_only, page.limit, page.offset, ticker.strip())
 
 
 @router.post("/alerts/read", status_code=status.HTTP_204_NO_CONTENT)

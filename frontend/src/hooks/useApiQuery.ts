@@ -8,8 +8,8 @@ export type QueryState<T> =
 type Outcome<T> = Exclude<QueryState<T>, { status: 'loading' }>
 
 interface QueryOptions {
-  /** Keep showing the last data while newer data loads, instead of 'loading'. */
-  keepPreviousData?: boolean
+  /** 'reload' keeps data only while refreshing the same query. */
+  keepPreviousData?: boolean | 'reload'
 }
 
 /**
@@ -50,7 +50,9 @@ export function useApiQuery<T>(
 
   // An outcome from an earlier request means the current one is still loading.
   const isCurrent = result !== null && result.load === load && result.reloadCount === reloadCount
-  const canKeep = keepPreviousData && result?.outcome.status === 'loaded'
+  const canKeep =
+    result?.outcome.status === 'loaded' &&
+    (keepPreviousData === true || (keepPreviousData === 'reload' && result.load === load))
   const state: QueryState<T> = isCurrent || canKeep ? result.outcome : { status: 'loading' }
 
   /** True while newer data loads behind the data on screen. */

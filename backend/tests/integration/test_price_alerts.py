@@ -94,6 +94,29 @@ def test_only_new_crossings_alert_and_history_survives_edits_and_removal(account
     assert result["unread"] == 1 and result["items"][1]["is_read"]
 
 
+def test_ticker_search_matches_literal_fragments_before_paging_and_counting(account, db, save):
+    client, _, _ = account
+    save(make_security("CBA"))
+    target(client)
+    assert (
+        client.put(
+            "/watchlist/CBA", json={"target": {"direction": "at_or_above", "price": "10"}}
+        ).status_code
+        == 204
+    )
+    refresh(db, 0, {0: "11"})
+    refresh(db, 2, {1: "9", 2: "12"})
+    page = alerts(client, ticker=" hp ", limit=1, offset=1)
+    assert page["total"] == page["unread"] == 2
+    (first,) = page["items"]
+    assert first["ticker"] == "BHP" and first["price_date"] == str(START)
+    assert client.post(ALERTS + "/read", json={"ids": [first["id"]]}).status_code == 204
+    assert alerts(client, ticker="bh", unread_only=True)["total"] == 1
+    assert alerts(client, ticker="CBA")["unread"] == 2
+    assert alerts(client, ticker="%")["total"] == 0
+    assert client.get(ALERTS, params={"ticker": "a" * 13}).status_code == 422
+
+
 def test_account_cannot_read_or_acknowledge_someone_elses_alerts(account, db, save):
     client, _, _ = account
     target(client, "20", "at_or_below")

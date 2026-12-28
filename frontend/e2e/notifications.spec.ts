@@ -4,6 +4,7 @@ import { expect, test } from './fixtures.ts'
 test.use({ trace: 'off', screenshot: 'off' })
 
 test('the inbox shares read status with Watchlist and other sessions without resolving alerts', async ({
+  browserName,
   page,
   request,
   stack,
@@ -13,6 +14,7 @@ test('the inbox shares read status with Watchlist and other sessions without res
   const history = page.getByRole('list', { name: 'Notification history' })
   const category = page.getByLabel('Filter notifications by category')
   const unreadOnly = page.getByLabel('Unread only')
+  const filters = page.getByRole('button', { name: 'Filters', exact: true })
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/notifications')
   await expect(bell).toHaveCount(0)
@@ -22,6 +24,8 @@ test('the inbox shares read status with Watchlist and other sessions without res
   await expect(page).toHaveURL('/notifications')
   await expect(bell).toHaveAccessibleName('Notifications, 6 unread')
   await expect(history.getByRole('listitem')).toHaveCount(6)
+  await expect(filters).toHaveAttribute('aria-expanded', 'false')
+  await expect(history.getByRole('heading').first()).toBeInViewport()
   await expect(history.getByRole('link', { name: 'View report' })).toHaveAttribute(
     'href',
     '/reports?frequency=weekly&on=2025-02-09',
@@ -34,15 +38,23 @@ test('the inbox shares read status with Watchlist and other sessions without res
   await expect(preview.getByRole('listitem')).toHaveCount(5)
   await expectNoHorizontalOverflow(page.locator('html'))
   await checkAccessibility(page)
-  await page.keyboard.press('Tab')
+  // Option-Tab includes links in WebKit's default macOS keyboard navigation.
+  const includeLinks = browserName === 'webkit' && process.platform === 'darwin'
+  await page.keyboard.press(includeLinks ? 'Alt+Tab' : 'Tab')
   await expect(preview.getByRole('link').first()).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(bell).toBeFocused()
   await expect(preview).toHaveCount(0)
   await expect(bell).toHaveAccessibleName('Notifications, 6 unread')
 
+  await filters.press('Enter')
+  await page.getByRole('button', { name: '7 days', exact: true }).click()
   await category.selectOption('watchlist')
   await expect(history.getByRole('listitem')).toHaveCount(1)
+  await filters.click()
+  await expect(page.getByRole('status')).toContainText('Last 7 days')
+  await expect(page.getByRole('button', { name: /Mark all .*Watchlist.*7 days/ })).toBeVisible()
+  await expectNoHorizontalOverflow(page.locator('html'))
   await checkAccessibility(page)
   await history.getByRole('button', { name: /^Mark as read for BHP reached/ }).press('Enter')
   await expect(bell).toHaveAccessibleName('Notifications, 5 unread')
@@ -68,6 +80,21 @@ test('the inbox shares read status with Watchlist and other sessions without res
   await expect(category).toHaveValue('')
   await expect(history.getByRole('listitem')).toHaveCount(7)
 
+  await page.getByRole('link', { name: 'Price alerts', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '03 Feb 2025' })).toBeVisible()
+  await filters.click()
+  const ticker = page.getByRole('searchbox', { name: 'Ticker' })
+  await ticker.fill('XYZ')
+  await expect(page.getByText('No price alerts match these filters.')).toBeVisible()
+  await ticker.fill('hp')
+  await expect(page.getByRole('link', { name: 'BHP' })).toHaveAttribute('href', '/securities/BHP')
+  await expectNoHorizontalOverflow(page.locator('html'))
+  await checkAccessibility(page)
+  await page.getByRole('button', { name: 'Clear filters' }).press('Enter')
+  await expect(ticker).toHaveValue('')
+  await expect(page.getByRole('button', { name: 'All alerts' })).toBeFocused()
+  await page.getByRole('link', { name: 'Notification centre' }).click()
+  await expect(history.getByRole('listitem')).toHaveCount(7)
   await page.setViewportSize({ width: 1280, height: 800 })
   await category.selectOption('health')
   await unreadOnly.check()

@@ -117,6 +117,27 @@ it('filters on the server and returns to page one when changing status', async (
   expect(fetch.mock.calls[4][0]).toMatch(/offset=0&status=resolved$/)
 })
 
+it('combines issue type with status and clears both without changing the alert', async () => {
+  const fetch = show(page([drawdown, missing]))
+  const select = await screen.findByRole('combobox', { name: 'Issue type' })
+  await screen.findByText('Email sent')
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
+  fetch.mockResolvedValueOnce(page([missing], { active: 0 }))
+  fireEvent.change(select, { target: { value: 'missing_price' } })
+  await screen.findByText('1 alert')
+  expect(fetch.mock.calls[1][0]).toMatch(/offset=0&kind=missing_price$/)
+  fetch.mockResolvedValueOnce(page([], { active: 0 }))
+  click('Active (0)')
+  await screen.findByText('No health alerts match these filters.')
+  expect(fetch.mock.calls[2][0]).toMatch(/offset=0&status=active&kind=missing_price$/)
+  fetch.mockResolvedValueOnce(page([drawdown, missing]))
+  click('Clear filters')
+  await screen.findByText('Email sent')
+  expect(fetch.mock.calls[3][0]).toBe(fetch.mock.calls[0][0])
+  expect(select).toHaveProperty('value', '')
+  expect(screen.getByText('Resolved 03 Mar 2026')).toBeTruthy()
+})
+
 it('distinguishes the first scheduled check from an outage or an empty result', async () => {
   const fetch = show(page([], { checked_on: null, active: 0 }))
   await screen.findByText(/first check will run/)

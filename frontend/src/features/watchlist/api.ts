@@ -22,12 +22,14 @@ export function listPriceAlerts(
   limit: number,
   offset: number,
   signal: AbortSignal,
+  ticker = '',
 ) {
   const params = new URLSearchParams({
     unread_only: String(unreadOnly),
     limit: String(limit),
     offset: String(offset),
   })
+  if (ticker) params.set('ticker', ticker)
   return request<AlertPage>('/watchlist/alerts?' + params, { signal })
 }
 

@@ -1,6 +1,16 @@
 import { formatDate, formatQuantity } from '../../lib/format'
 import { ROUTES, securityPath } from '../../routes'
-import type { HistoryAlert, HealthReport } from './api'
+import type { AlertKind, HistoryAlert, HealthReport } from './api'
+
+export const issueLabels: Record<AlertKind, string> = {
+  drawdown: 'Drawdown',
+  concentration: 'Concentrated holdings',
+  drift: 'Allocation drift',
+  missing_price: 'Missing prices',
+  stale_price: 'Stale prices',
+  cash_shortfall: 'Cash shortfalls',
+  oversold: 'Oversold positions',
+}
 
 export const healthTones = { Critical: 'negative', Warning: 'warning', Review: 'neutral' } as const
 export const severities = ['Critical', 'Warning', 'Review'] as const

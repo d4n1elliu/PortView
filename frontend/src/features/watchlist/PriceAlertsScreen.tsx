@@ -1,64 +1,68 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { messageFrom } from '../../api/client'
 import TickerLink from '../../components/TickerLink'
-import Alert from '../../components/ui/Alert'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
-import Card from '../../components/ui/Card'
-import LoadError from '../../components/ui/LoadError'
-import Pagination from '../../components/ui/Pagination'
+import ViewSwitch from '../../components/ui/ViewSwitch'
 import { useApiQuery } from '../../hooks/useApiQuery'
-import { formatCount, formatCurrency, formatDate, formatRange } from '../../lib/format'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import PageHeader from '../../layouts/PageHeader'
+import { formatCurrency, formatDate } from '../../lib/format'
+import {
+  FOCUS_OUTLINE,
+  HEADER_LINK,
+  HEADER_SHORTCUT,
+  MUTED_TEXT,
+  TEXT_INPUT,
+  TEXT_LINK,
+} from '../../lib/styles'
 import { PRICE_ALERT_SETTINGS, ROUTES } from '../../routes'
+import HistoryCard from '../alerts/HistoryCard'
+import HistoryLayout from '../alerts/HistoryLayout'
+import HistoryRow, { UnreadIndicator } from '../alerts/HistoryRow'
 import { useNotifications } from '../notifications/useNotifications'
 import { listPriceAlerts, markAlertsRead } from './api'
 import type { PriceAlert } from './api'
 
 const PAGE_SIZE = 10
 
-function AlertRow({ item, onRead }: { item: PriceAlert; onRead: () => void }) {
+function AlertRow({ item, busy, onRead }: { item: PriceAlert; busy: boolean; onRead: () => void }) {
   const { ticker, price_date, currency, target } = item
-  const day = formatDate(price_date)
   return (
-    <li className="grid items-center gap-3 px-5 py-4 text-sm sm:px-6 md:grid-cols-[1fr_1fr_1fr_9rem]">
-      <div>
-        <div className="flex flex-wrap items-center gap-2 text-base">
-          <TickerLink ticker={ticker} />
-          {!item.is_read && <Badge tone="positive">Unread</Badge>}
-        </div>
-        <time dateTime={price_date} className={MUTED_TEXT}>
-          {day}
-        </time>
-      </div>
-      <div className="grid grid-cols-2 gap-3 tabular-nums md:col-span-2">
-        <div className="wrap-anywhere">
-          <p className={MUTED_TEXT}>Close ({currency})</p>
-          <p className="font-medium">{formatCurrency(item.close, currency, 6)}</p>
-        </div>
-        <div className="wrap-anywhere">
-          <p className={MUTED_TEXT}>
-            {target.direction === 'at_or_above' ? 'At or above' : 'At or below'}
-          </p>
-          <p className="font-medium">{formatCurrency(target.price, currency, 6)}</p>
-        </div>
-      </div>
-      <div className="md:text-right">
-        {item.is_read ? (
-          <Badge tone="neutral">Read</Badge>
-        ) : (
+    <HistoryRow
+      category="watchlist"
+      unread={!item.is_read}
+      action={
+        !item.is_read && (
           <Button
             variant="secondary"
-            aria-label={'Mark as read for ' + ticker + ' on ' + day}
-            onClick={onRead}
+            aria-label={'Mark as read for ' + ticker + ' on ' + formatDate(price_date)}
+            aria-disabled={busy}
+            onClick={busy ? undefined : onRead}
           >
             Mark as read
           </Button>
-        )}
+        )
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2 text-base">
+        <TickerLink ticker={ticker} />
+        {item.is_read ? <Badge tone="neutral">Read</Badge> : <UnreadIndicator />}
       </div>
-    </li>
+      <dl className="grid max-w-sm grid-cols-2 gap-3 tabular-nums">
+        <div>
+          <dt className="text-xs text-slate-600">Close ({currency})</dt>
+          <dd className="font-semibold">{formatCurrency(item.close, currency, 6)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-slate-600">
+            {target.direction === 'at_or_above' ? 'At or above' : 'At or below'}
+          </dt>
+          <dd className="font-medium">{formatCurrency(target.price, currency, 6)}</dd>
+        </div>
+      </dl>
+    </HistoryRow>
   )
 }
 
@@ -66,30 +70,45 @@ export default function PriceAlertsScreen() {
   const notifications = useNotifications()
   const [params, setParams] = useSearchParams()
   const unreadOnly = params.get('unread') === '1'
+  const [search, setSearch] = useState('')
+  const ticker = search.trim()
   const [offset, setOffset] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const summary = useRef<HTMLParagraphElement>(null)
   const load = useCallback(
-    (signal: AbortSignal) => listPriceAlerts(unreadOnly, PAGE_SIZE, offset, signal),
-    [unreadOnly, offset],
+    (signal: AbortSignal) => listPriceAlerts(unreadOnly, PAGE_SIZE, offset, signal, ticker),
+    [unreadOnly, offset, ticker],
   )
-  const { state, reload } = useApiQuery(load)
+  const { state, reload, isRefreshing } = useApiQuery(load, { keepPreviousData: 'reload' })
   const page = state.status === 'loaded' ? state.data : null
   const unreadIds = page?.items.filter((item) => !item.is_read).map((item) => item.id) ?? []
+  const busy = saving || isRefreshing
 
-  function filter(unread: boolean) {
-    setOffset(0)
+  function changePage(next: number) {
+    setOffset(next)
     setError('')
-    setParams(unread ? { unread: '1' } : {}, { replace: true })
+    setNotice('')
+  }
+
+  function filter(unread: boolean, value: string) {
+    if (saving) return
+    changePage(0)
+    setSearch(value)
+    if (unread !== unreadOnly) setParams(unread ? { unread: '1' } : {}, { replace: true })
   }
 
   async function markRead(ids: number[]) {
-    if (saving || !page) return
+    if (busy || !page) return
     setError('')
+    setNotice('')
     setSaving(true)
     try {
       await markAlertsRead(ids)
       notifications?.refresh()
+      setNotice(ids.length === 1 ? 'Marked as read.' : 'Marked this page as read.')
+      summary.current?.focus()
       if (unreadOnly && offset > 0 && page.total - ids.length <= offset) {
         setOffset(offset - PAGE_SIZE)
       } else {
@@ -104,124 +123,103 @@ export default function PriceAlertsScreen() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Price alerts</h1>
-        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <Link className={TEXT_LINK} to={PRICE_ALERT_SETTINGS}>
-            Email preferences
-          </Link>
-          <Link className={TEXT_LINK} to={ROUTES.watchlist}>
-            Back to watchlist
-          </Link>
-        </div>
-      </div>
-      <Card
-        title="Target history"
-        padded={false}
-        aside={
-          <Button
-            variant="secondary"
-            disabled={saving || state.status === 'loading'}
-            onClick={() => {
-              setError('')
-              setOffset(0)
-              reload()
-            }}
-          >
-            Refresh
-          </Button>
+      <PageHeader
+        title="Price alerts"
+        description="Compare each daily close with the watchlist target in place at the time."
+      >
+        <Link className={HEADER_SHORTCUT} to={PRICE_ALERT_SETTINGS}>
+          Email preferences
+        </Link>
+        <Link className={HEADER_LINK} to={ROUTES.watchlist}>
+          Back to watchlist
+        </Link>
+      </PageHeader>
+      <HistoryLayout
+        view="price"
+        count={page?.unread}
+        label="unread in this view"
+        onClear={(search || unreadOnly) && !saving ? () => filter(false, '') : undefined}
+        filters={
+          <fieldset disabled={saving} className="contents">
+            <div className="min-w-0 space-y-1.5">
+              <p className="font-medium">Read status</p>
+              <ViewSwitch
+                label="Filter alerts"
+                options={['all', 'unread'] as const}
+                labels={{ all: 'All alerts', unread: page ? `Unread (${page.unread})` : 'Unread' }}
+                value={unreadOnly ? 'unread' : 'all'}
+                onChange={(value) => filter(value === 'unread', search)}
+              />
+            </div>
+            <label className="min-w-0 space-y-1.5 font-medium max-sm:w-full">
+              <span className="block">Ticker</span>
+              <input
+                type="search"
+                value={search}
+                placeholder="Search by ticker"
+                maxLength={12}
+                autoComplete="off"
+                className={`${TEXT_INPUT} ${FOCUS_OUTLINE} font-normal`}
+                onChange={(event) => filter(unreadOnly, event.target.value.replaceAll('\0', ''))}
+              />
+            </label>
+          </fieldset>
         }
       >
-        <p className={MUTED_TEXT + ' px-6 pb-4'}>
-          Each alert shows the daily close and target at the time. A new alert appears only after
-          the price moves outside the target and reaches it again.
-        </p>
-        {state.status === 'loading' && (
-          <p className={MUTED_TEXT + ' px-6 pb-6'}>Loading price alerts…</p>
-        )}
-        {state.status === 'error' && (
-          <LoadError className="px-6 pb-6" message={state.message} onRetry={reload} />
-        )}
-        {page && (
-          <fieldset className="min-w-0" disabled={saving} aria-busy={saving}>
-            <div className="flex flex-wrap items-center justify-between gap-3 px-6 pb-4">
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter alerts">
-                <Button
-                  variant={unreadOnly ? 'secondary' : 'primary'}
-                  aria-pressed={!unreadOnly}
-                  onClick={() => filter(false)}
-                >
-                  All alerts
-                </Button>
-                <Button
-                  variant={unreadOnly ? 'primary' : 'secondary'}
-                  aria-pressed={unreadOnly}
-                  onClick={() => filter(true)}
-                >
-                  Unread ({page.unread})
-                </Button>
-              </div>
-              {unreadIds.length > 1 && (
-                <Button variant="secondary" onClick={() => markRead(unreadIds)}>
-                  Mark page as read
-                </Button>
-              )}
-            </div>
-            {error && (
-              <div className="px-6 pb-4">
-                <Alert variant="error">{error}</Alert>
-              </div>
-            )}
-            {page.items.length === 0 ? (
-              <div className="space-y-2 border-t border-slate-200 px-6 py-6 text-sm">
-                {offset > 0 ? (
-                  <Button variant="secondary" onClick={() => setOffset(0)}>
-                    Return to first page
-                  </Button>
-                ) : unreadOnly ? (
-                  <p>No unread price alerts.</p>
-                ) : (
-                  <>
-                    <p className="font-medium">No price alerts yet.</p>
-                    <p className={MUTED_TEXT}>
-                      Set a target on your{' '}
-                      <Link className={TEXT_LINK} to={ROUTES.watchlist}>
-                        watchlist
-                      </Link>
-                      . New crossings appear here after the daily price refresh.
-                    </p>
-                  </>
-                )}
-              </div>
+        <HistoryCard
+          title="Target history"
+          listLabel="Price alert history"
+          context={[
+            ticker && 'Ticker contains ' + ticker.toUpperCase(),
+            unreadOnly && 'Unread only',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          state={state}
+          dayOf={(item) => item.price_date}
+          busy={busy}
+          summaryRef={summary}
+          notice={notice}
+          error={error}
+          onRefresh={() => {
+            changePage(0)
+            reload()
+          }}
+          onPage={changePage}
+          action={
+            unreadIds.length > 1 && (
+              <Button disabled={busy} onClick={() => markRead(unreadIds)}>
+                Mark page as read
+              </Button>
+            )
+          }
+          empty={
+            ticker ? (
+              <p>No price alerts match these filters.</p>
+            ) : unreadOnly ? (
+              <p>No unread price alerts.</p>
             ) : (
               <>
-                <p className={MUTED_TEXT + ' px-6 pb-3'}>
-                  {page.total > PAGE_SIZE
-                    ? formatRange(offset, page.items.length, page.total)
-                    : formatCount(page.total, 'alert', 'alerts')}
+                <p className="font-medium">No price alerts yet.</p>
+                <p className={MUTED_TEXT}>
+                  Set a target on your{' '}
+                  <Link className={TEXT_LINK} to={ROUTES.watchlist}>
+                    watchlist
+                  </Link>
+                  . New crossings appear here after the daily price refresh.
                 </p>
-                <ul
-                  className="divide-y divide-slate-200 border-t border-slate-200"
-                  aria-label="Price alert history"
-                >
-                  {page.items.map((item) => (
-                    <AlertRow key={item.id} item={item} onRead={() => markRead([item.id])} />
-                  ))}
-                </ul>
-                <Pagination
-                  pageSize={PAGE_SIZE}
-                  offset={offset}
-                  total={page.total}
-                  onChange={(next) => {
-                    setError('')
-                    setOffset(next)
-                  }}
-                />
               </>
-            )}
-          </fieldset>
+            )
+          }
+        >
+          {(item) => <AlertRow item={item} busy={busy} onRead={() => markRead([item.id])} />}
+        </HistoryCard>
+        {page && page.items.length > 0 && (
+          <p className={MUTED_TEXT + ' mt-3'}>
+            A new alert appears only after the price moves outside the target and reaches it again.
+          </p>
         )}
-      </Card>
+      </HistoryLayout>
     </>
   )
 }

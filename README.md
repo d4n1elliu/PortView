@@ -6,6 +6,10 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 > **Personal project.** Built around a fictional fund. It contains no real client data and is not affiliated with any investment firm.
 
+The footer links to the public Privacy Policy (`/privacy`), Terms of Use (`/terms`) and Financial Disclaimer (`/disclaimer`). These pages work without an API session. Use sample data only. CSV import previews send files to the server, while broker reconciliation runs in the browser.
+
+Before sharing a deployment, review the contact instructions, provider locations, cookie lifetimes and retention details in `frontend/src/features/legal/documents.ts`. Update the date of each document you change.
+
 ## Features
 
 - **Guided onboarding.** Open the setup guide from Dashboard, Account or search to check opening deposits, trades and market prices.

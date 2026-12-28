@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import type { Statement } from '../api/statement'
 import BrokerResults from '../features/reports/BrokerResults'
@@ -22,6 +22,7 @@ interface Props {
 }
 
 export default function BrokerComparison({ report, canExport }: Props) {
+  const notice = useId()
   const fileInput = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File>()
   const [cash, setCash] = useState('')
@@ -67,9 +68,9 @@ export default function BrokerComparison({ report, canExport }: Props) {
             {report.currency} · {formatDate(report.date_to)}
           </span>
         </div>
-        <p className="mt-1 text-slate-600">
-          Load all closing positions, enter closing cash or check both. PortView compares them in
-          this tab without uploading your file or changing the ledger.
+        <p id={notice} className="mt-1 text-slate-600">
+          Use sample data only. Load all closing positions, enter closing cash or check both.
+          PortView compares them in this tab without uploading your file or changing the ledger.
         </p>
       </div>
       <form
@@ -85,6 +86,7 @@ export default function BrokerComparison({ report, canExport }: Props) {
             Broker positions CSV
             <input
               ref={fileInput}
+              aria-describedby={notice}
               type="file"
               accept=".csv,text/csv"
               disabled={busy}
@@ -100,6 +102,7 @@ export default function BrokerComparison({ report, canExport }: Props) {
             <input
               className={TEXT_INPUT + ' mt-1 font-normal'}
               inputMode="decimal"
+              aria-describedby={notice}
               placeholder="Optional"
               value={cash}
               disabled={busy}

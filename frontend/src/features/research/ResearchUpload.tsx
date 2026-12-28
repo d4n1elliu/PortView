@@ -58,8 +58,9 @@ export default function ResearchUpload({ initialTicker, onClose, onUploaded }: P
         onUploaded(await uploadResearchDocument(upload))
       }}
     >
-      <p className={MUTED_TEXT}>
-        Anyone on your team can read this document and find it in research results.
+      <p id="research-sharing" className={MUTED_TEXT}>
+        Upload sample documents only. Anyone on your team can read this document and find it in
+        research results. Leave out real client details and confidential information.
       </p>
       <div className="space-y-2 rounded-xl border border-dashed border-slate-400 bg-slate-50 p-4">
         <label htmlFor="research-file" className="font-medium">
@@ -71,7 +72,7 @@ export default function ResearchUpload({ initialTicker, onClose, onUploaded }: P
           className={
             FILE_INPUT + ' w-full file:bg-white file:ring-1 file:ring-inset file:ring-slate-300'
           }
-          aria-describedby="file-help"
+          aria-describedby="research-sharing file-help"
           accept={RESEARCH_FILE_TYPES.join(',')}
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
         />

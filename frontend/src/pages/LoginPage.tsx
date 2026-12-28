@@ -28,7 +28,7 @@ function LoginPage() {
 
   if (signIn.replacement) {
     return (
-      <AuthLayout title="Save your new recovery code">
+      <AuthLayout title="Save your new recovery code" preserveForm>
         <RecoveryCodes codes={[signIn.replacement]} onDone={signIn.continueAfterRecovery} />
       </AuthLayout>
     )
@@ -36,7 +36,7 @@ function LoginPage() {
 
   if (signIn.challenge) {
     return (
-      <AuthLayout title="Verify your sign-in">
+      <AuthLayout title="Verify your sign-in" preserveForm>
         <FactorPrompt
           busy={signIn.submitting}
           error={signIn.error}

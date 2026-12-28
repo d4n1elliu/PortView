@@ -1,5 +1,5 @@
-import { lazy } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router'
 
 import AuthProvider from './components/AuthProvider'
 import HomeRedirect from './components/HomeRedirect'
@@ -12,7 +12,7 @@ import { APP_NAME } from './config'
 import { HEADER_LINK } from './lib/styles'
 import LoginPage from './pages/LoginPage'
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecovery'
-import { HOME, ROUTES } from './routes'
+import { HOME, LEGAL_PAGES, ROUTES } from './routes'
 
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const AllocationPage = lazy(() => import('./pages/AllocationPage'))
@@ -25,6 +25,7 @@ const GettingStartedPage = lazy(() => import('./pages/GettingStartedPage'))
 const HealthAlertsPage = lazy(() => import('./pages/HealthAlertsPage'))
 const HoldingsPage = lazy(() => import('./pages/HoldingsPage'))
 const IncomePage = lazy(() => import('./pages/IncomePage'))
+const LegalPage = lazy(() => import('./pages/LegalPage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
 const NotificationPreferencesPage = lazy(() => import('./pages/NotificationPreferencesPage'))
 const PriceAlertsPage = lazy(() => import('./pages/PriceAlertsPage'))
@@ -36,47 +37,72 @@ const StatementPage = lazy(() => import('./pages/StatementPage'))
 const TradesPage = lazy(() => import('./pages/TradesPage'))
 const WatchlistPage = lazy(() => import('./pages/WatchlistPage'))
 
+function SessionRoutes() {
+  return (
+    <AuthProvider>
+      <SessionGate>
+        <Outlet />
+      </SessionGate>
+    </AuthProvider>
+  )
+}
+
 function AppRouter() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <SessionGate>
-          <Routes>
-            <Route path={ROUTES.login} element={<LoginPage />} />
-            <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
-            <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
-            <Route element={<RequireAuth />}>
-              <Route path={ROUTES.dashboard} element={<DashboardPage />} />
-              <Route path={ROUTES.gettingStarted} element={<GettingStartedPage />} />
-              <Route path={ROUTES.dataQuality} element={<DataQualityPage />} />
-              <Route path={ROUTES.statement} element={<StatementPage />} />
-              <Route path={ROUTES.reports} element={<ReportsPage />} />
-              <Route path={ROUTES.holdings} element={<HoldingsPage />} />
-              <Route path={ROUTES.watchlist} element={<WatchlistPage />} />
-              <Route path={ROUTES.healthAlerts} element={<HealthAlertsPage />} />
-              <Route path={ROUTES.notifications} element={<NotificationsPage />} />
-              <Route
-                path={ROUTES.notificationPreferences}
-                element={<NotificationPreferencesPage />}
-              />
-              <Route path={ROUTES.priceAlerts} element={<PriceAlertsPage />} />
-              <Route path={ROUTES.allocation} element={<AllocationPage />} />
-              <Route path={ROUTES.cash} element={<CashPage />} />
-              <Route path={ROUTES.income} element={<IncomePage />} />
-              <Route path={ROUTES.trades} element={<TradesPage />} />
-              <Route path={ROUTES.catalogue} element={<CataloguePage />} />
-              <Route path={ROUTES.security} element={<SecurityPage />} />
-              <Route path={ROUTES.account} element={<AccountPage />} />
-              <Route element={<RequireAi />}>
-                <Route path={ROUTES.assistant} element={<AssistantPage />} />
-                <Route path={ROUTES.research} element={<ResearchPage />} />
-                <Route path={ROUTES.researchDocument} element={<ResearchDocumentPage />} />
-              </Route>
+      <Routes>
+        {LEGAL_PAGES.map(({ path }) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <Suspense
+                fallback={
+                  <main className="p-6">
+                    <p role="status">Loading page…</p>
+                  </main>
+                }
+              >
+                <LegalPage path={path} />
+              </Suspense>
+            }
+          />
+        ))}
+        <Route element={<SessionRoutes />}>
+          <Route path={ROUTES.login} element={<LoginPage />} />
+          <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
+          <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
+          <Route element={<RequireAuth />}>
+            <Route path={ROUTES.dashboard} element={<DashboardPage />} />
+            <Route path={ROUTES.gettingStarted} element={<GettingStartedPage />} />
+            <Route path={ROUTES.dataQuality} element={<DataQualityPage />} />
+            <Route path={ROUTES.statement} element={<StatementPage />} />
+            <Route path={ROUTES.reports} element={<ReportsPage />} />
+            <Route path={ROUTES.holdings} element={<HoldingsPage />} />
+            <Route path={ROUTES.watchlist} element={<WatchlistPage />} />
+            <Route path={ROUTES.healthAlerts} element={<HealthAlertsPage />} />
+            <Route path={ROUTES.notifications} element={<NotificationsPage />} />
+            <Route
+              path={ROUTES.notificationPreferences}
+              element={<NotificationPreferencesPage />}
+            />
+            <Route path={ROUTES.priceAlerts} element={<PriceAlertsPage />} />
+            <Route path={ROUTES.allocation} element={<AllocationPage />} />
+            <Route path={ROUTES.cash} element={<CashPage />} />
+            <Route path={ROUTES.income} element={<IncomePage />} />
+            <Route path={ROUTES.trades} element={<TradesPage />} />
+            <Route path={ROUTES.catalogue} element={<CataloguePage />} />
+            <Route path={ROUTES.security} element={<SecurityPage />} />
+            <Route path={ROUTES.account} element={<AccountPage />} />
+            <Route element={<RequireAi />}>
+              <Route path={ROUTES.assistant} element={<AssistantPage />} />
+              <Route path={ROUTES.research} element={<ResearchPage />} />
+              <Route path={ROUTES.researchDocument} element={<ResearchDocumentPage />} />
             </Route>
-            <Route path="*" element={<HomeRedirect />} />
-          </Routes>
-        </SessionGate>
-      </AuthProvider>
+          </Route>
+          <Route path="*" element={<HomeRedirect />} />
+        </Route>
+      </Routes>
     </BrowserRouter>
   )
 }

@@ -86,9 +86,12 @@ describe('Header navigation', () => {
     expect(screen.getByRole('link', { name: 'Trades' })).toBeTruthy()
   })
 
-  it.each(['loading', 'signedOut'] as const)('hides all navigation while %s', (status) => {
+  it.each(['loading', 'signedOut'] as const)('shows only legal navigation while %s', (status) => {
     renderPage({ status })
-    expect(screen.queryByRole('navigation')).toBeNull()
+    const footer = within(screen.getByRole('contentinfo'))
+    expect(screen.getAllByRole('navigation')).toEqual([
+      footer.getByRole('navigation', { name: 'Legal' }),
+    ])
     expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Search PortView/ })).toBeNull()
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true })

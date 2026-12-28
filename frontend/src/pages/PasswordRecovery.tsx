@@ -17,7 +17,7 @@ import { ROUTES } from '../routes'
 
 function RecoveryCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <AuthLayout title={title}>
+    <AuthLayout title={title} preserveForm>
       <div className="space-y-4 text-sm text-slate-700">
         {children}
         <Link to={ROUTES.login} className={HEADER_LINK + ' w-full'}>

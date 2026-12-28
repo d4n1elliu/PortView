@@ -11,6 +11,7 @@ export const ROUTES = {
   cash: '/cash',
   dashboard: '/dashboard',
   dataQuality: '/portfolio/data-quality',
+  disclaimer: '/disclaimer',
   forgotPassword: '/forgot-password',
   gettingStarted: '/getting-started',
   healthAlerts: '/portfolio/alerts',
@@ -19,6 +20,7 @@ export const ROUTES = {
   login: '/login',
   notifications: '/notifications',
   notificationPreferences: '/notifications/preferences',
+  privacy: '/privacy',
   reports: '/reports',
   research: '/research',
   researchDocument: '/research/:id',
@@ -26,10 +28,17 @@ export const ROUTES = {
   catalogue: '/securities',
   security: '/securities/:ticker',
   statement: '/statement',
+  terms: '/terms',
   trades: '/trades',
   watchlist: '/watchlist',
   priceAlerts: '/watchlist/alerts',
 } as const
+
+export const LEGAL_PAGES = [
+  { path: ROUTES.privacy, label: 'Privacy Policy' },
+  { path: ROUTES.terms, label: 'Terms of Use' },
+  { path: ROUTES.disclaimer, label: 'Disclaimer' },
+] as const
 
 interface Page {
   path: string

@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 
 import PageHeader from '../../layouts/PageHeader'
-import { FOCUS_OUTLINE } from '../../lib/styles'
+import { FOCUS_OUTLINE, HEADER_LINK, HEADER_SHORTCUT } from '../../lib/styles'
 import { reportPath, REPORT_SETTINGS, ROUTES } from '../../routes'
 
 const views = [
@@ -16,7 +16,7 @@ export default function ReportNavigation({ view }: { view: (typeof views)[number
     <div className="space-y-4 print:hidden">
       <PageHeader title={view === 'statement' ? 'Portfolio statement' : 'Portfolio reports'}>
         <Link
-          className="inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-50"
+          className={HEADER_LINK + ' max-[23rem]:px-2 max-[23rem]:text-xs'}
           to={REPORT_SETTINGS}
         >
           <svg
@@ -34,7 +34,7 @@ export default function ReportNavigation({ view }: { view: (typeof views)[number
           Email preferences
         </Link>
         <Link
-          className="inline-flex min-h-10 items-center rounded-md px-2 text-sm font-medium text-slate-600 hover:underline"
+          className={HEADER_SHORTCUT + ' max-[23rem]:px-1 max-[23rem]:text-xs'}
           to={ROUTES.dashboard}
         >
           Back to dashboard
@@ -42,7 +42,7 @@ export default function ReportNavigation({ view }: { view: (typeof views)[number
       </PageHeader>
       <nav
         aria-label="Portfolio reports"
-        className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 sm:inline-flex"
+        className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 sm:inline-flex"
       >
         {views.map(([id, label, to]) => (
           <Link
@@ -50,14 +50,23 @@ export default function ReportNavigation({ view }: { view: (typeof views)[number
             to={to}
             aria-current={id === view ? 'page' : undefined}
             className={
-              'flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-sm font-medium sm:min-h-9 sm:px-5 ' +
+              'flex min-h-11 grow items-center justify-center rounded-lg px-1 text-center text-xs font-medium min-[24rem]:text-sm sm:min-h-10 sm:px-5 ' +
               FOCUS_OUTLINE +
               (id === view
                 ? ' bg-white text-slate-950 shadow-sm'
                 : ' text-slate-600 hover:bg-white/70 hover:text-slate-900')
             }
           >
-            {label}
+            {id === 'history' ? (
+              <>
+                <span className="max-sm:sr-only">{label}</span>
+                <span className="sm:hidden" aria-hidden="true">
+                  History
+                </span>
+              </>
+            ) : (
+              label
+            )}
           </Link>
         ))}
       </nav>

@@ -1,5 +1,6 @@
 import { formatCurrency, formatPercent, formatProfit } from '../../lib/format'
 import { profitColour } from '../../lib/profit'
+import { SUMMARY_BACKGROUND } from '../../lib/styles'
 
 interface Props {
   currency: string
@@ -37,7 +38,12 @@ export default function BalanceOverview({
 
   return (
     <dl className="grid min-w-0 rounded-xl border border-slate-200 bg-white text-sm tabular-nums wrap-anywhere sm:grid-cols-3 lg:grid-cols-[2fr_repeat(3,minmax(0,1fr))] print:grid-cols-4 print:break-inside-avoid">
-      <div className="flex min-w-0 flex-col justify-center rounded-t-xl bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-slate-200 sm:p-6 sm:col-span-3 lg:col-span-1 lg:rounded-l-xl print:col-span-1 lg:rounded-tr-none print:rounded-none print:bg-none print:p-3 print:text-slate-700">
+      <div
+        className={
+          SUMMARY_BACKGROUND +
+          ' flex min-w-0 flex-col justify-center rounded-t-xl p-5 text-slate-200 sm:p-6 sm:col-span-3 lg:col-span-1 lg:rounded-l-xl print:col-span-1 lg:rounded-tr-none print:rounded-none print:bg-none print:p-3 print:text-slate-700'
+        }
+      >
         <dt className="font-medium">Closing value</dt>
         <dd className="mt-1 text-3xl font-semibold tracking-tight text-white sm:text-4xl print:text-base print:text-slate-950">
           {money(closing)}

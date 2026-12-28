@@ -63,6 +63,7 @@ function PeriodControls({ report }: { report: ReportPreview }) {
         />
         <Button
           type="submit"
+          className="shrink-0"
           variant="secondary"
           disabled={
             !day || day > report.latest_end || (day >= report.date_from && day <= report.date_to)

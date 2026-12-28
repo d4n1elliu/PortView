@@ -8,6 +8,7 @@ import EmailPreferences from '../features/notifications/EmailPreferences'
 import PageHeader from '../layouts/PageHeader'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
+import { HEADER_LINK, HEADER_SHORTCUT } from '../lib/styles'
 import { ACCOUNT_SECTIONS, ROUTES } from '../routes'
 
 export default function AccountPage() {
@@ -41,16 +42,10 @@ export default function AccountPage() {
   return (
     <PageLayout>
       <PageHeader title="Account">
-        <Link
-          className="inline-flex min-h-10 items-center rounded-md px-2 text-sm font-medium hover:underline"
-          to={ROUTES.gettingStarted}
-        >
+        <Link className={HEADER_SHORTCUT} to={ROUTES.gettingStarted}>
           Getting started
         </Link>
-        <Link
-          className="inline-flex min-h-10 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-50"
-          to={ROUTES.notificationPreferences}
-        >
+        <Link className={HEADER_LINK} to={ROUTES.notificationPreferences}>
           Notification preferences
         </Link>
       </PageHeader>

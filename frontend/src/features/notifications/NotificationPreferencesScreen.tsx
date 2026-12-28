@@ -3,7 +3,14 @@ import { Link } from 'react-router'
 
 import LazyContent from '../../components/ui/LazyContent'
 import PageHeader from '../../layouts/PageHeader'
-import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import {
+  FOCUS_OUTLINE,
+  MUTED_TEXT,
+  TEXT_LINK,
+  HEADER_LINK,
+  HEADER_SHORTCUT,
+  SUMMARY_BACKGROUND,
+} from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import BellPreferences from './BellPreferences'
 
@@ -14,23 +21,17 @@ export default function NotificationPreferencesScreen({ email }: { email: string
   return (
     <>
       <PageHeader title="Notification preferences">
-        <Link
-          className="inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium hover:underline"
-          to={ROUTES.account}
-        >
+        <Link className={HEADER_SHORTCUT} to={ROUTES.account}>
           Account
         </Link>
-        <Link
-          className="inline-flex min-h-10 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-50"
-          to={ROUTES.notifications}
-        >
+        <Link className={HEADER_LINK} to={ROUTES.notifications}>
           Back to notifications
         </Link>
       </PageHeader>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_23rem]">
         <BellPreferences />
         <aside aria-label="Notification channels" className="space-y-5 min-w-0">
-          <div className="rounded-xl bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-sm text-slate-200 sm:p-6">
+          <div className={SUMMARY_BACKGROUND + ' rounded-xl p-5 text-sm text-slate-200 sm:p-6'}>
             <h2 className="text-lg font-semibold text-white">Where alerts appear</h2>
             <dl className="mt-4 divide-y divide-white/20">
               <div className="pb-3">

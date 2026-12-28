@@ -9,7 +9,7 @@ import LoadError from '../../components/ui/LoadError'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { allPositionsClosed } from '../../lib/holdings'
 import { can } from '../../lib/roles'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { MUTED_TEXT, TEXT_LINK, SUMMARY_BACKGROUND } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import { getCashBalances } from '../cash/api'
 import DismissWelcome from './DismissWelcome'
@@ -149,7 +149,7 @@ function Checklist({
       aria-labelledby="setup-title"
       className="grid items-start gap-5 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-6"
     >
-      <div className="min-w-0 space-y-5 rounded-xl bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white sm:p-6">
+      <div className={SUMMARY_BACKGROUND + ' min-w-0 space-y-5 rounded-xl p-5 text-white sm:p-6'}>
         <div className="flex flex-wrap items-center gap-4 lg:flex-col lg:items-start">
           <div
             role="progressbar"

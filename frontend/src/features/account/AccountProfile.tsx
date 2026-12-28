@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import type { User } from '../../api/types'
 import { ROLE_LABELS, allowedActions } from '../../lib/roles'
+import { SUMMARY_BACKGROUND } from '../../lib/styles'
 import {
   PASSWORD_SETTINGS,
   PRICE_ALERT_SETTINGS,
@@ -33,7 +34,7 @@ export default function AccountProfile({ user }: { user: User }) {
       aria-label="Your details"
       className="min-w-0 space-y-4 lg:sticky lg:top-5 lg:self-start lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto lg:rounded-xl"
     >
-      <div className="rounded-xl bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-sm text-slate-200 sm:p-6">
+      <div className={SUMMARY_BACKGROUND + ' rounded-xl p-5 text-sm text-slate-200 sm:p-6'}>
         <div className="flex items-center gap-3 lg:flex-col lg:items-start">
           <div
             aria-hidden="true"

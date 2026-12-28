@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
 import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
+import { SUMMARY_BACKGROUND } from '../lib/styles'
 import portfolioLines from './portfolio-lines.svg'
 
 interface AuthLayoutProps {
@@ -17,7 +18,12 @@ export default function AuthLayout({ title, children }: AuthLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-slate-50 px-4 py-6 text-slate-950 sm:px-8 sm:py-10">
       <div className="grid w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-200 lg:min-h-[34rem] lg:max-w-5xl lg:grid-cols-[5fr_6fr]">
-        <header className="relative flex min-w-0 flex-col overflow-hidden bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white sm:p-7 lg:p-10 xl:p-12">
+        <header
+          className={
+            SUMMARY_BACKGROUND +
+            ' relative flex min-w-0 flex-col overflow-hidden p-5 text-white sm:p-7 lg:p-10 xl:p-12'
+          }
+        >
           <div className="flex items-center gap-2.5 text-xl font-semibold tracking-tight sm:text-2xl">
             <img src="/favicon.svg" width="34" height="34" alt="" className="size-8 lg:size-9" />
             {APP_NAME}

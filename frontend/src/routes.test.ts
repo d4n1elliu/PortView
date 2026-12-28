@@ -3,6 +3,29 @@ import { describe, expect, it } from 'vitest'
 import { ROUTES, pagesFor, researchDocumentPath, returnPage, securityPath } from './routes'
 
 describe('returnPage', () => {
+  it('restores only valid document and passage destinations after sign-in', () => {
+    const from = '/research/12'
+    expect(returnPage({ from, search: '?next=//other', hash: '#chunk-5' })?.path).toBe(
+      '/research/12#chunk-5',
+    )
+    expect(returnPage({ from, hash: '#chunk-3/other' })?.path).toBe(from)
+    expect(returnPage({ from: '/research/../other' })).toBeUndefined()
+    expect(returnPage({ from: '/research/0' })).toBeUndefined()
+    expect(returnPage({ from: '/research/2//else' })).toBeUndefined()
+  })
+
+  it('preserves a filtered library and ignores unrelated parameters after sign-in', () => {
+    const from = ROUTES.research
+    const search = '?q=copper+ore&ticker=BHP&format=pdf&sort=title&order=asc&page=2&layout=cards'
+    expect(returnPage({ from, search: search + '&next=/other' })?.path).toBe(from + search)
+    expect(
+      returnPage({
+        from,
+        search: '?ticker=//bad&format=misc&page=-3&date_to=2025-02-29&sort=constructor',
+      })?.path,
+    ).toBe(from)
+  })
+
   it.each([ROUTES.holdings, ROUTES.trades])('keeps only valid private view IDs on %s', (from) => {
     const id = '8e63caae-2d52-4bf3-b77f-d6e340cdc635'
     expect(returnPage({ from, search: '?view=' + id + '&record=BHP&closed=1' })?.path).toBe(

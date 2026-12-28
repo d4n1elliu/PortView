@@ -6,7 +6,9 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 
 > **Personal project.** Built around a fictional fund. It contains no real client data and is not affiliated with any investment firm.
 
-The footer links to the public Privacy Policy (`/privacy`), Terms of Use (`/terms`) and Financial Disclaimer (`/disclaimer`). These pages work without an API session. Use sample data only. CSV import previews send files to the server, while broker reconciliation runs in the browser.
+Choose **Explore demo** (`/demo`) to try a read-only portfolio with fictional holdings, charts and filters. It runs in the browser without sending requests to the API. **Create account** (`/create-account`) sends a verification link. Open the link, set a display name and password, then sign in to an empty personal portfolio. Use sample financial data only.
+
+The footer links to the public Privacy Policy (`/privacy`), Terms of Use (`/terms`) and Financial Disclaimer (`/disclaimer`). These pages work without an API session. CSV import previews send files to the server, while broker reconciliation runs in the browser.
 
 Before sharing a deployment, review the contact instructions, provider locations, cookie lifetimes and retention details in `frontend/src/features/legal/documents.ts`. Update the date of each document you change.
 
@@ -37,7 +39,7 @@ Before sharing a deployment, review the contact instructions, provider locations
 - **Broker reconciliation.** Compare closing quantities and cash, search by ticker or company, filter by mismatch type and export the differences.
 - **Return contributions.** See how each holding and sector affected the portfolio return, including sales, fees and recorded income.
 - **Risk and drawdown.** Compare volatility and declines with the benchmark. Check when the largest decline started, where it bottomed out and whether the portfolio recovered.
-- **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
+- **Login and roles.** Each role has its own permissions. Email delivery enables both account creation and password recovery.
 - **Two-factor authentication.** Add a passkey in Account and save single-use recovery codes for when your device is unavailable.
 - **Active sessions.** Check which browsers are signed in and end other sessions from Account.
 - **Security activity.** Review the last 90 days of sign-ins and account changes. With SMTP configured, PortView emails you when you sign in from an unfamiliar browser.
@@ -195,6 +197,9 @@ The authenticated, read-only `GET /portfolio/value-history` endpoint accepts `cu
 | Operations        | Yes            | Yes                                                          | Yes                         | Yes             | Yes                     |
 | Portfolio Manager | Yes            | Yes                                                          | No                          | No              | Yes                     |
 | Analyst           | Yes            | No                                                           | No                          | Yes             | No                      |
+| Personal          | Own            | Yes                                                          | Own trades only             | No              | Own                     |
+
+Self-service registration always creates a Personal account. Personal accounts manage their own cash, trades, income, corporate actions, imports, targets and audit history. The other three roles continue to share the original portfolio. Only team accounts can open research or the assistant. All portfolios use the same security catalogue and closing prices.
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
 
@@ -294,7 +299,7 @@ Charts appear when the underlying data is available. A drawdown link temporarily
 
 ### Getting started
 
-Choose **Open setup guide** on the dashboard. The progress ring counts completed checks. The guide opens the first unfinished step and lets you revisit any check. It reads the shared portfolio and never adds, edits or imports records for you.
+Choose **Open setup guide** on the dashboard. The progress ring counts completed checks. The guide opens the first unfinished step and lets you revisit any check. It reads your portfolio and never adds, edits or imports records for you.
 
 1. **Opening cash** checks for deposits in each traded currency and flags earlier cash shortfalls. In **Cash**, compare transfers with your broker statement. Operations can use **Record transfer → Deposit** for a missing deposit or **Import CSV** for several transfers.
 2. **Trade history** includes closed positions and flags sales that exceed the units held. Operations can use **Record trade** for a single execution or **Import CSV → Preview trades** to check a file for duplicates before confirming the import.
@@ -341,7 +346,7 @@ Use a table heading or **Sort by** in Cards to order all results before paging t
 
 ### Personal watchlists
 
-All roles can use **Watchlist → Add security** to follow a ticker from the catalogue. Choose **At or above** or **At or below** to set a price in the security’s currency. Choose **Watch without a target** to clear it. Only the signed-in user can see or change their list. Watchlist changes leave trades, holdings and shared allocation targets untouched.
+All roles can use **Watchlist → Add security** to follow a ticker from the catalogue. Choose **At or above** or **At or below** to set a price in the security’s currency. Choose **Watch without a target** to clear it. Only the signed-in user can see or change their list. Watchlist changes leave trades, holdings and allocation targets untouched.
 
 Select a summary count to filter the list, then search by ticker or name. **Needs attention** includes stale or missing prices and targets that need a split review. A security without a target can also need a price check. Switch between **Table** and **Cards** to keep the same search, filter and order.
 
@@ -439,7 +444,7 @@ Choose **Preview targets** or **Edit targets**. The first preview starts from cu
 - **Weights** include cash and open holdings in the selected currency. PortView makes no currency conversions. A position at 35% with a 30% target has +5 percentage points of drift. By default, alerts flag absolute drift of at least 5 percentage points and individual securities above 25%. Both limits are editable and control highlighting and dashboard alerts.
 - **Simulation** values sales first, then uses available cash above the cash target to fund the largest shortfalls first. Trades round down to whole units except for full exits. Rounding can leave cash above or below target. Estimates use split-adjusted closing prices and exclude fees, tax and price changes. PortView never places orders, creates trades or moves cash from this page.
 - **Data checks** pause simulations for missing or stale prices on holdings or target securities, oversold positions, incomplete funding or a zero portfolio value. Review the affected prices, trades or cash history. Record the actual opening deposit on **Cash** if funding is missing.
-- **Saving** shares targets and alert limits for that currency. Every signed-in user can preview. Operations and Portfolio Managers can save, and **Trades → Audit history** shows each revision. If someone saves a change first, reload the latest plan before editing again. The assistant can read current weights, saved targets, warnings and drift. Its allocation tool omits names, drafts and simulated trades.
+- **Saving** updates targets and alert limits for that currency in your portfolio. Every signed-in user can preview. Personal accounts save their own targets. Operations and Portfolio Managers can save team targets. **Trades → Audit history** shows each revision. If someone saves a change first, reload the latest plan before editing again. The assistant can read current weights, saved targets, warnings and drift. Its allocation tool omits names, drafts and simulated trades.
 
 The authenticated API provides `GET /allocation?currency=AUD`, `POST /allocation/preview` and `POST /allocation`. Submit the current plan revision with each preview or save. Percentages and percentage points use a 0–100 scale.
 
@@ -537,7 +542,7 @@ The AI features are off unless `AI_ENABLED` is `true`. While off, the AI pages a
 
 ### Research library
 
-Open **Research** to browse the shared library. Operations and Analysts can upload PDF files with selectable text, Markdown (`.md`) and plain text (`.txt`) up to 10 MB. Portfolio Managers have read-only access. The upload form suggests a title from the filename. Choose the security and document date before saving.
+On a team account, open **Research** to browse the shared library. Operations and Analysts can upload PDF files with selectable text, Markdown (`.md`) and plain text (`.txt`) up to 10 MB. Portfolio Managers have read-only access. The upload form suggests a title from the filename. Choose the security and document date before saving.
 
 Search checks titles, filenames, tickers and uploader names for the text you enter. It also uses the PostgreSQL full-text index to find related word forms within a single passage. **View passage** opens the strongest match in each document. Library searches do not call the chat model.
 
@@ -640,7 +645,7 @@ Register routers in `app/main.py` and keep SQLAlchemy models registered in `app/
 
 ### Frontend
 
-Route entries in `pages/` choose a layout from `layouts/`. For example, `pages/IncomePage.tsx` renders `features/income/IncomeScreen.tsx` inside `PageLayout`. Sign-in and password recovery share `AuthLayout`.
+Route entries in `pages/` choose a layout from `layouts/`. For example, `pages/IncomePage.tsx` renders `features/income/IncomeScreen.tsx` inside `PageLayout`. Sign-in, account creation and password recovery share `AuthLayout`.
 
 Group each new screen with its feature-specific components and requests in `features/<name>/`. The `api.ts` files in Account, Cash, Health, Income and Watchlist use the shared HTTP client in `api/client.ts` and derive types from `api/generated/schema.ts`.
 
@@ -675,11 +680,11 @@ uvicorn app.main:app --reload --no-access-log
 ```bash
 python -m scripts.seed            # 10 ASX securities
 python -m jobs.seed_prices        # a year of closing prices
-python -m scripts.seed_users      # one demo account per role
+python -m scripts.seed_users      # one demo account per team role
 python -m scripts.seed_research   # five sample research notes, for the AI features
 ```
 
-The demo accounts are `operations@example.com`, `pm@example.com` and `analyst@example.com`. Sample trades to import are in `backend/sample_data/trades_sample.csv`.
+The seeded team accounts are `operations@example.com`, `pm@example.com` and `analyst@example.com`. Sample trades to import are in `backend/sample_data/trades_sample.csv`. The public demo works without these credentials or seed data.
 
 **4. Start the frontend** in a second terminal. It runs at http://localhost:5173.
 
@@ -772,7 +777,9 @@ npm ci --prefix frontend
 make test-e2e
 ```
 
-Playwright starts the production web and API images with a separate PostgreSQL database using `docker-compose.e2e.yml`. Keep `127.0.0.1:4173` free. The test API runs migrations, seeds a small portfolio and captures reset emails inside its container. It uses temporary credentials and needs no local environment files, running development servers or SMTP account. The stack is removed after the run.
+Playwright starts the production web and API images with a separate PostgreSQL database using `docker-compose.e2e.yml`. Keep `127.0.0.1:4173` free. The test API runs migrations, seeds a small portfolio and captures registration and password reset emails inside its container. It uses temporary credentials and needs no local environment files, running development servers or SMTP account. The stack is removed after the run.
+
+Run `npm --prefix frontend run test:e2e -- visitors.spec.ts` to test email verification, a first sign-in to an empty portfolio and the public demo without API access.
 
 The suite covers sign-in and recovery, permissions, trade, cash and income imports, duplicate detection, rollback, charts, failed page downloads and mobile navigation. Run `npm --prefix frontend run test:e2e -- cash-import.spec.ts income-import.spec.ts` to check both statement imports and simultaneous confirmations. When a failed test has a trace, open it from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
 
@@ -827,6 +834,8 @@ The site runs on a VPS as two Docker containers: Caddy, which serves the React a
 Production Compose uses published images. The VPS needs only `docker-compose.prod.yml` and `.env.prod` in `~/portfolio-analytics/`. For manual deployments, export `IMAGE_TAG` with the full release commit SHA to select both images. To build locally from the repository root, run `docker build -t portview-backend ./backend` and `docker build -t portview-web ./frontend`.
 
 Deployment runs `alembic upgrade head` before starting the new containers. Migration `62ae7cc9135b` adds `stock_splits` and a nullable `prices.adjusted_through`. Existing quotes and trades are preserved. Active splits block downgrading this revision. A schema downgrade past the ledger revision stops if it would reactivate rolled-back trades.
+
+Revision `c97e134df8a7` requires PostgreSQL 15 or newer. It adds pending registrations, portfolio ownership, scoped uniqueness and row security on seven ledger tables. Existing portfolio records retain a null owner and remain shared by team roles. Deploy the API and all price, alert and reporting jobs from the same release. Use a database role without superuser or `BYPASSRLS` privileges. Once personal accounts exist, keep all services on a version that understands portfolio ownership. The migration blocks downgrades while personal accounts, personal records or live registration links remain.
 
 Revision `8bd514a7c612` creates a separate `benchmark_prices` table. The next successful price refresh with adjusted quotes populates it. Each refresh replaces the adjusted series together because distributions can revise earlier values. The standard price history CSV supplies ordinary closes only. Until adjusted history is available, portfolio total return works without a benchmark line.
 
@@ -905,25 +914,26 @@ The price job queues emails in PostgreSQL alongside new alerts. The API on the V
 
 The backend checks the queue every five minutes on weekdays from 08:00 to 10:00 UTC around the scheduled refresh, and hourly otherwise. If delivery fails, the sender retries after five minutes and once more twenty minutes later. Pending emails expire after 24 hours. In `price_alert_emails`, `sent` means SMTP accepted the message. Check the mail provider for subsequent bounces. Retries use the same [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) per alert.
 
-### Enable password recovery
+### Enable account creation and password recovery
 
-1. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` in `~/portfolio-analytics/.env.prod` on the server. Use a sender verified by your mail provider. Port 587 uses STARTTLS and port 465 uses implicit TLS. Keep credentials out of Git and disable link tracking for reset emails.
-2. Check `SITE_DOMAIN` before deploying. Docker Compose supplies the HTTPS site address as the first `CORS_ORIGINS` entry, which PortView uses for the reset link. For local development, use `backend/.env`, a test SMTP inbox and the local frontend address, normally `http://localhost:5173`.
-3. The deploy workflow applies the migration and starts the backend with the new settings. If you change mail settings later, the next deployment will pick them up. To apply them immediately, export `IMAGE_TAG` with the full commit SHA of the deployed release and run `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build --pull never --force-recreate backend` in the server deployment directory. Without mail settings, sign-in still works and requests for reset links report that recovery is unavailable.
-4. Test **Forgot password?** with an active account whose inbox you control. Accounts listed in `PASSWORD_LOCKED_EMAILS` and inactive accounts cannot reset their passwords. The example demo addresses have no inbox.
+1. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` in `~/portfolio-analytics/.env.prod` on the server. Use a sender verified by your mail provider. Port 587 uses STARTTLS and port 465 uses implicit TLS. Keep credentials out of Git and disable link tracking for verification and reset emails.
+2. Check `SITE_DOMAIN` before deploying. Docker Compose supplies the HTTPS site address as the first `CORS_ORIGINS` entry, which PortView uses for verification and reset links. For local development, use `backend/.env`, a test SMTP inbox and the local frontend address, normally `http://localhost:5173`.
+3. The deploy workflow applies the migration and starts the backend with the new settings. If you change mail settings later, the next deployment will pick them up. To apply them immediately, export `IMAGE_TAG` with the full commit SHA of the deployed release and run `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build --pull never --force-recreate backend` in the server deployment directory. Without mail settings, sign-in and the public demo remain available. Registration and password recovery report that email is unavailable.
+4. Test **Create account** with an unused address you control. Verify the email, choose a name and password, and sign in. Check that you see an empty portfolio. Existing, seeded and password-locked addresses cannot be registered again.
+5. Test **Forgot password?** with an active account whose inbox you control. Accounts listed in `PASSWORD_LOCKED_EMAILS` and inactive accounts cannot reset their passwords. The example demo addresses have no inbox.
 
-The latest link works once for 30 minutes. Wait at least two minutes before requesting another. Changing the password also cancels outstanding links. A successful reset ends all sessions for that user and triggers a confirmation email.
+The latest verification or reset link works once for 30 minutes. Wait at least two minutes before requesting another. Changing the password also cancels outstanding links. A successful reset ends all sessions for that user and triggers a confirmation email.
 
 PortView limits requests per address and IP in each backend process. It sends email in the background, so an accepted request does not guarantee delivery. If a message fails, check the backend logs for `email_delivery_failed` and your provider's delivery records.
 
 ## Known limitations
 
 - Prices are daily closing prices for ASX tickers only. Cash income must be recorded manually or imported from CSV. PortView does not estimate entitlements, calculate tax credits or automatically reinvest dividends.
-- Operations enters splits manually. PortView supports exact fractional units up to six decimal places. Issuer-specific rounding and cash in lieu of fractions are unsupported.
+- Operations records team splits manually. Personal accounts record their own splits. PortView supports exact fractional units up to six decimal places. Issuer-specific rounding and cash in lieu of fractions are unsupported.
 - Cash tracking uses trade dates. It does not move funds, synchronise a bank account, model settlement delays or calculate interest.
 - Currencies are not converted. The Dashboard shows a warning if positions use more than one.
 - Short selling is unsupported. If a historical sale exceeded the units held at the time, PortView flags the ticker and counts only the units held and their share of the fees when calculating returns.
-- There is no public sign-up. The seed script creates the demo accounts.
+- Registration requires access to an email inbox. The public demo is read-only and starts fresh on each visit.
 
 ## License
 

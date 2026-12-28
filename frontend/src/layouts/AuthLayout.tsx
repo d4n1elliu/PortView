@@ -21,19 +21,25 @@ export default function AuthLayout({ title, children, preserveForm }: AuthLayout
 
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-950">
-      <div className="flex flex-1 items-center justify-center px-4 py-6 sm:px-8 sm:py-10">
-        <div className="grid w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-200 lg:min-h-[34rem] lg:max-w-5xl lg:grid-cols-[5fr_6fr]">
+      <div className="@container/auth flex flex-1 items-center justify-center px-[min(1rem,5vw)] py-6 sm:px-8 sm:py-10">
+        <div className="grid w-full max-w-md overflow-hidden wrap-anywhere rounded-2xl bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-200 @min-[60rem]/auth:min-h-[34rem] @min-[60rem]/auth:max-w-5xl @min-[60rem]/auth:grid-cols-[5fr_6fr]">
           <header
             className={
               SUMMARY_BACKGROUND +
-              ' relative flex min-w-0 flex-col overflow-hidden p-5 text-white sm:p-7 lg:p-10 xl:p-12'
+              ' relative flex min-w-0 flex-col overflow-hidden p-[min(1.25rem,6vw)] text-white sm:p-7 @min-[60rem]/auth:p-10 @min-[76rem]/auth:p-12'
             }
           >
-            <div className="flex items-center gap-2.5 text-xl font-semibold tracking-tight sm:text-2xl">
-              <img src="/favicon.svg" width="34" height="34" alt="" className="size-8 lg:size-9" />
+            <div className="flex flex-wrap items-center gap-2.5 text-xl font-semibold tracking-tight sm:text-2xl">
+              <img
+                src="/favicon.svg"
+                width="34"
+                height="34"
+                alt=""
+                className="size-8 @min-[60rem]/auth:size-9"
+              />
               {APP_NAME}
             </div>
-            <p className="relative z-10 mt-3 max-w-sm text-sm leading-relaxed text-slate-200 max-sm:[@media(max-height:32rem)]:sr-only lg:mt-14 lg:text-[1.65rem] lg:leading-snug lg:font-medium lg:tracking-tight lg:text-white">
+            <p className="relative z-10 mt-3 max-w-sm text-sm leading-relaxed text-slate-200 max-sm:[@media(max-height:32rem)]:sr-only @min-[60rem]/auth:mt-14 @min-[60rem]/auth:text-[1.65rem] @min-[60rem]/auth:leading-snug @min-[60rem]/auth:font-medium @min-[60rem]/auth:tracking-tight @min-[60rem]/auth:text-white">
               {APP_TAGLINE}
             </p>
             <img
@@ -41,10 +47,13 @@ export default function AuthLayout({ title, children, preserveForm }: AuthLayout
               src={portfolioLines}
               width="480"
               height="248"
-              className="absolute inset-x-0 bottom-0 hidden w-full lg:block"
+              className="absolute inset-x-0 bottom-0 hidden w-full @min-[60rem]/auth:block"
             />
           </header>
-          <main id="main-content" className="flex min-w-0 items-center px-5 py-7 sm:p-8 lg:p-12">
+          <main
+            id="main-content"
+            className="flex min-w-0 items-center px-[min(1.25rem,6vw)] py-7 sm:p-8 @min-[60rem]/auth:p-12"
+          >
             <div className="mx-auto w-full min-w-0 max-w-sm space-y-6">
               <h1
                 ref={heading}

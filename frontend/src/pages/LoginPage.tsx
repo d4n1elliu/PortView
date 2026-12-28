@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 
+import ActionIcon from '../components/ui/ActionIcon'
 import Alert from '../components/ui/Alert'
 import Button from '../components/ui/Button'
 import PasswordField from '../components/ui/PasswordField'
@@ -12,7 +13,7 @@ import { useSignInAttempt } from '../hooks/useSignInAttempt'
 import AuthLayout from '../layouts/AuthLayout'
 import { useAuth } from '../lib/auth'
 import { formatTimer } from '../lib/format'
-import { HEADER_LINK } from '../lib/styles'
+import { BUTTON_BASE, FOCUS_OUTLINE, HEADER_LINK } from '../lib/styles'
 import { HOME, ROUTES, returnPage } from '../routes'
 
 function LoginPage() {
@@ -21,7 +22,8 @@ function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const passwordBox = useRef<HTMLInputElement>(null)
-  const cameFrom = returnPage(useLocation().state)
+  const { state: destination } = useLocation()
+  const cameFrom = returnPage(destination)
   const locked = signIn.lockSecondsLeft > 0
 
   if (state.status === 'signedIn') return <Navigate to={cameFrom?.path ?? HOME} replace />
@@ -80,16 +82,37 @@ function LoginPage() {
           autoComplete="current-password"
           onChange={setPassword}
           inputRef={passwordBox}
+          labelAction={
+            <Link
+              to={ROUTES.forgotPassword}
+              state={{ email }}
+              className={`${BUTTON_BASE} ${FOCUS_OUTLINE} -my-1 min-h-9 px-1 text-blue-800 hover:bg-blue-50 max-sm:min-h-11`}
+            >
+              Forgot password?
+            </Link>
+          }
         />
-        <div className="space-y-2 text-center">
-          <Button type="submit" className="min-h-11 w-full" disabled={signIn.submitting || locked}>
-            {submitLabel(signIn.submitting, signIn.lockSecondsLeft)}
-          </Button>
-          <Link to={ROUTES.forgotPassword} state={{ email }} className={HEADER_LINK + ' w-full'}>
-            Forgot password?
+        <Button type="submit" className="min-h-11 w-full" disabled={signIn.submitting || locked}>
+          {submitLabel(signIn.submitting, signIn.lockSecondsLeft)}
+        </Button>
+      </form>
+      <div className="space-y-4">
+        <p className="flex items-center gap-3 text-sm text-slate-600 before:h-px before:flex-1 before:bg-slate-200 after:h-px after:flex-1 after:bg-slate-200">
+          New to PortView?
+        </p>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
+          <Link
+            to={ROUTES.createAccount}
+            state={{ email, destination }}
+            className={HEADER_LINK + ' min-h-11'}
+          >
+            <ActionIcon name="account" /> Create account
+          </Link>
+          <Link to={ROUTES.demo} state={destination} className={HEADER_LINK + ' min-h-11'}>
+            <ActionIcon name="explore" /> Explore demo
           </Link>
         </div>
-      </form>
+      </div>
     </AuthLayout>
   )
 }

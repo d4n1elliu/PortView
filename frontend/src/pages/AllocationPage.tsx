@@ -159,7 +159,7 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
           <strong>Unsaved preview</strong>
           {' · '}
           {canSave
-            ? 'Save targets to share them with the team and record the change in audit history.'
+            ? 'Save targets for this portfolio and record the change in audit history.'
             : 'Only Operations and Portfolio Managers can save shared targets.'}{' '}
           Trades and cash stay unchanged.
         </Alert>
@@ -192,7 +192,7 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
               Saved by {saved.saved_by} · {formatDateTime(saved.saved_at)}
             </AuditNote>
           ) : (
-            <p className={MUTED_TEXT}>No shared targets yet. Preview targets to estimate trades.</p>
+            <p className={MUTED_TEXT}>No saved targets yet. Preview targets to estimate trades.</p>
           ))}
       </div>
       <AllocationBreakdown

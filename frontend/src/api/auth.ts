@@ -28,6 +28,16 @@ export async function logout(): Promise<void> {
   await postJson('/auth/logout')
 }
 
+export async function requestRegistration(email: string): Promise<void> {
+  await postJson('/auth/register', { email } satisfies components['schemas']['RegistrationRequest'])
+}
+
+export async function completeRegistration(
+  details: components['schemas']['CompleteRegistration'],
+): Promise<void> {
+  await postJson('/auth/register/complete', details)
+}
+
 export async function requestPasswordReset(email: string): Promise<void> {
   await postJson('/auth/forgot-password', { email })
 }

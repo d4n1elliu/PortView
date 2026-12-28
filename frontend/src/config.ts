@@ -2,7 +2,7 @@
 export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
 export const APP_NAME = 'PortView'
-export const APP_TAGLINE = 'Track holdings, analyse performance and explore research with AI.'
+export const APP_TAGLINE = 'Track holdings, analyse performance and follow your income.'
 export const APP_DISCLAIMER =
   'A fictional fund. No real client data. For demonstration purposes only.'
 

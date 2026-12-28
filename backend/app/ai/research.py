@@ -48,7 +48,7 @@ def add_document(
         security=security,
         uploaded_by=user,
         title=upload.title.strip(),
-        file_name=upload.file_name[:FILE_NAME_LENGTH],
+        file_name=upload.file_name[-FILE_NAME_LENGTH:],
         file_hash=file_hash,
         document_date=upload.document_date,
         chunks=[
@@ -63,7 +63,7 @@ def add_document(
 
 def list_documents(db: Session, security: Security | None = None) -> list[ResearchDocument]:
     statement = (
-        _with_details(select(ResearchDocument))
+        _with_details(select(ResearchDocument), ResearchChunk.id)
         .order_by(ResearchDocument.document_date.desc(), ResearchDocument.id.desc())
         .limit(MAX_DOCUMENTS_LISTED)
     )
@@ -73,13 +73,15 @@ def list_documents(db: Session, security: Security | None = None) -> list[Resear
 
 
 def find_document(db: Session, document_id: int) -> ResearchDocument | None:
-    statement = _with_details(select(ResearchDocument)).where(ResearchDocument.id == document_id)
+    statement = _with_details(
+        select(ResearchDocument), ResearchChunk.id, ResearchChunk.position, ResearchChunk.text
+    ).where(ResearchDocument.id == document_id)
     return db.scalar(statement)
 
 
-def _with_details(statement):
+def _with_details(statement, *fields):
     return statement.options(
         joinedload(ResearchDocument.security),
         joinedload(ResearchDocument.uploaded_by),
-        selectinload(ResearchDocument.chunks),
+        selectinload(ResearchDocument.chunks).load_only(*fields),
     )

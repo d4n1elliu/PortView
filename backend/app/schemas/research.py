@@ -1,8 +1,22 @@
 import datetime
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.models import ResearchDocument
+from app.schemas.common import Page
+
+
+class LibraryQuery(BaseModel):
+    q: str = Field(default="", max_length=200, pattern=r"^[^\x00]*$")
+    ticker: str | None = Field(default=None, max_length=12, pattern="^[a-zA-Z0-9]+$")
+    date_from: datetime.date | None = None
+    date_to: datetime.date | None = None
+    format: Literal["pdf", "md", "txt"] | None = None
+    sort: Literal[
+        "document_date", "title", "ticker", "created_at", "uploaded_by", "chunk_count"
+    ] = "document_date"
+    order: Literal["asc", "desc"] = "desc"
 
 
 class ResearchChunkRead(BaseModel):
@@ -24,6 +38,23 @@ class ResearchDocumentRead(BaseModel):
     @classmethod
     def from_document(cls, document: ResearchDocument) -> "ResearchDocumentRead":
         return cls(**_summary(document))
+
+
+class LibraryDocument(ResearchDocumentRead):
+    match_position: int | None
+    excerpt: str | None
+
+
+class FormatCounts(BaseModel):
+    all: int
+    pdf: int
+    md: int
+    txt: int
+
+
+class LibraryPage(Page[LibraryDocument]):
+    formats: FormatCounts
+    tickers: list[str]
 
 
 class ResearchDocumentDetailRead(ResearchDocumentRead):

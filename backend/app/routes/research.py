@@ -8,21 +8,28 @@ from typing import TYPE_CHECKING
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.ai import research
+from app.ai import library, research
 from app.ai.providers import get_embeddings
 from app.database import get_db
 from app.domain.permissions import Permission
 from app.models import Security, User
 from app.models.research import TITLE_LENGTH
 from app.routes.dependencies import (
+    PageParams,
     UploadedFile,
     get_current_user,
+    page_params,
     read_research_upload,
     require_ai_enabled,
     require_permission,
 )
 from app.routes.errors import IMPORT_ERROR_RESPONSES
-from app.schemas.research import ResearchDocumentDetailRead, ResearchDocumentRead
+from app.schemas.research import (
+    LibraryPage,
+    LibraryQuery,
+    ResearchDocumentDetailRead,
+    ResearchDocumentRead,
+)
 from app.services import securities
 from app.services.market_time import market_today
 
@@ -32,6 +39,20 @@ if TYPE_CHECKING:
 router = APIRouter(
     prefix="/research", tags=["research"], dependencies=[Depends(require_ai_enabled)]
 )
+
+
+@router.get("/library", response_model=LibraryPage)
+def search_library(
+    query: LibraryQuery = Depends(),
+    page: PageParams = Depends(page_params),
+    db: Session = Depends(get_db),
+):
+    """Search metadata and passages. Format counts reflect the other filters before pagination."""
+    if query.date_from and query.date_to and query.date_from > query.date_to:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "The start date must not be after the end date."
+        )
+    return library.search(db, query, page.limit, page.offset)
 
 
 @router.get("/documents", response_model=list[ResearchDocumentRead])

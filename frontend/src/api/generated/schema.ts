@@ -1120,6 +1120,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/research/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_library_research_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/saved-views": {
         parameters: {
             query?: never;
@@ -1862,6 +1878,12 @@ export interface components {
         ForgotPassword: {
             email: string;
         };
+        FormatCounts: {
+            all: number;
+            md: number;
+            pdf: number;
+            txt: number;
+        };
         GrowthPointRead: {
             benchmark: string | null;
             date: string;
@@ -2044,6 +2066,26 @@ export interface components {
             amount: string;
             date: string;
             kind: "opening" | "deposit" | "withdrawal" | "closing";
+        };
+        LibraryDocument: {
+            chunk_count: number;
+            created_at: string;
+            document_date: string;
+            excerpt: string | null;
+            file_name: string;
+            id: number;
+            match_position: number | null;
+            ticker: string;
+            title: string;
+            uploaded_by: string;
+        };
+        LibraryPage: {
+            formats: components["schemas"]["FormatCounts"];
+            items: components["schemas"]["LibraryDocument"][];
+            limit: number;
+            offset: number;
+            tickers: string[];
+            total: number;
         };
         LoginRequest: {
             email: string;
@@ -5407,6 +5449,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResearchDocumentDetailRead"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_library_research_library_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                ticker?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                format?: ("pdf" | "md" | "txt") | null;
+                sort?: "document_date" | "title" | "ticker" | "created_at" | "uploaded_by" | "chunk_count";
+                order?: "asc" | "desc";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryPage"];
                 };
             };
             422: {

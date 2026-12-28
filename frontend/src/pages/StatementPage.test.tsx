@@ -93,6 +93,22 @@ function renderPage(data = report, analyst = false) {
 const csv = 'Export positions CSV'
 const printLabel = 'Print / Save PDF'
 
+it('searches by company or ticker and keeps the original statement for print and export', async () => {
+  const fetch = renderPage()
+  const search = await screen.findByRole('searchbox', { name: 'Find a position' })
+  const position = screen.getByText('BHP Group').closest('tr')!
+  fireEvent.change(search, { target: { value: 'missing' } })
+  expect(screen.getByText('No positions match your search.')).toBeTruthy()
+  expect(position.classList.contains('hidden')).toBe(true)
+  expect(position.classList.contains('print:table-row')).toBe(true)
+  expect(screen.getByText(csv)).toBeTruthy()
+  for (const value of ['group', ' bhp ']) {
+    fireEvent.change(search, { target: { value } })
+    expect(position.classList.contains('hidden')).toBe(false)
+  }
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
 it('lets analysts print the breakdown without CSV permission', async () => {
   const print = vi.spyOn(window, 'print').mockImplementation(() => {})
   renderPage(report, true)

@@ -7,7 +7,7 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCount, formatDate, formatRange } from '../lib/format'
 import { reportOutcomes } from '../lib/reportOutcomes'
 import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
-import { reportPath, ROUTES } from '../routes'
+import { reportPath, REPORT_SETTINGS } from '../routes'
 import Badge from './ui/Badge'
 import Button from './ui/Button'
 import Card from './ui/Card'
@@ -44,7 +44,7 @@ export default function ReportHistory() {
       }
     >
       {state.status === 'loading' && (
-        <p role="status" className={MUTED_TEXT + ' px-6 pb-6'}>
+        <p role="status" className={MUTED_TEXT + ' px-4 sm:px-6 pb-6'}>
           Loading delivery history…
         </p>
       )}
@@ -53,7 +53,7 @@ export default function ReportHistory() {
       )}
       {page && (
         <>
-          <p className={MUTED_TEXT + ' px-6 pb-4'}>
+          <p className={MUTED_TEXT + ' px-4 sm:px-6 pb-4'}>
             Sent means the mail server accepted the email. Times use {page.timezone}. Open a period
             to see the latest figures.
           </p>
@@ -66,7 +66,7 @@ export default function ReportHistory() {
               ) : (
                 <p>
                   No deliveries recorded yet. Check your{' '}
-                  <Link to={ROUTES.account} className={TEXT_LINK}>
+                  <Link to={REPORT_SETTINGS} className={TEXT_LINK}>
                     report schedules
                   </Link>{' '}
                   in Account.
@@ -76,7 +76,7 @@ export default function ReportHistory() {
           ) : (
             <>
               {page.total > page.limit && (
-                <p className={MUTED_TEXT + ' px-6 pb-3'}>
+                <p className={MUTED_TEXT + ' px-4 sm:px-6 pb-3'}>
                   {formatRange(page.offset, page.items.length, page.total)} reports
                 </p>
               )}
@@ -88,13 +88,13 @@ export default function ReportHistory() {
                   return (
                     <li
                       key={item.frequency + item.date_to}
-                      className="grid items-center gap-3 px-6 py-4 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1.15fr_1fr_auto]"
+                      className="grid min-w-0 items-center gap-3 px-4 py-5 text-sm wrap-anywhere hover:bg-slate-50 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1.15fr_1fr_auto]"
                     >
                       <div className="space-y-1">
-                        <p className="font-medium">{label} report</p>
+                        <p className="font-semibold">{label} report</p>
                         <p className={MUTED_TEXT}>{period}</p>
                       </div>
-                      <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-start">
                         <Badge tone={outcome.tone}>{outcome.label}</Badge>
                         <p className={MUTED_TEXT}>
                           {formatCount(item.attempts, 'send attempt', 'send attempts')}
@@ -109,7 +109,7 @@ export default function ReportHistory() {
                         </time>
                       </div>
                       <Link
-                        className={TEXT_LINK}
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 font-medium hover:bg-slate-100 sm:justify-self-start"
                         aria-label={`View period for ${label.toLowerCase()} report, ${period}`}
                         to={reportPath(item.frequency, item.date_to)}
                       >

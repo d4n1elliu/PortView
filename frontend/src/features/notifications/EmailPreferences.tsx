@@ -9,7 +9,9 @@ export default function EmailPreferences({ email }: { email: string }) {
         <PriceAlertEmailCard email={email} />
       </div>
       <HealthAlertSettings email={email} />
-      <PortfolioReportCard email={email} />
+      <div id="report-emails" tabIndex={-1} className="scroll-mt-4 rounded-lg">
+        <PortfolioReportCard email={email} />
+      </div>
     </>
   )
 }

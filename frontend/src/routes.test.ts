@@ -68,6 +68,17 @@ describe('returnPage', () => {
     expect(returnPage(null)).toBeUndefined()
   })
 
+  it('preserves only statement filters and the report schedule destination through sign-in', () => {
+    const from = ROUTES.statement
+    const search = '?date_from=2026-03-01&date_to=2026-03-31&currency=USD'
+    expect(returnPage({ from, search: search + '&next=//example.org' })?.path).toBe(from + search)
+    expect(returnPage({ from, search: '?currency=USD' })?.path).toBe(from)
+    expect(returnPage({ from, search: search + '%2F..' })?.path).toBe(from)
+    expect(returnPage({ from: ROUTES.account, hash: '#report-emails' })?.path).toBe(
+      '/account#report-emails',
+    )
+  })
+
   it('keeps the selected period on sign-in and only returns to a PortView report', () => {
     const from = ROUTES.reports
     expect(returnPage({ from, search: '?frequency=monthly&on=2026-03-31&extra=test' })?.path).toBe(

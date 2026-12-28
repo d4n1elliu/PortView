@@ -16,7 +16,12 @@ function AccountPage() {
   const { state } = useAuth()
   const { hash, key } = useLocation()
   useEffect(() => {
-    if (hash !== '#security-activity' && hash !== '#price-alert-emails') return
+    if (
+      hash !== '#security-activity' &&
+      hash !== '#price-alert-emails' &&
+      hash !== '#report-emails'
+    )
+      return
     const section = document.getElementById(hash.slice(1))
     const main = section?.closest('main')
     if (!section || !main) return

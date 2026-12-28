@@ -206,6 +206,33 @@ def test_bulk_actions_use_the_selected_category_and_snapshot_across_pages(
     assert count(client) == 0
 
 
+def test_since_limits_counts_pages_and_bulk_reads_to_the_same_snapshot(client, events, owner, save):
+    since = (NOW - timedelta(minutes=1)).isoformat()
+    page = inbox(client, since=since, limit=1, offset=1)
+    assert page["total"] == page["unread"] == 2
+    assert [row["event"]["category"] for row in page["items"]] == ["reports"]
+    assert inbox(client, since=since, category="health")["total"] == 0
+    save(security(owner, ActivityKind.PASSKEY_ADDED, created_at=datetime.now(UTC)))
+    data = {"since": since, "through": page["as_of"]}
+    assert client.post(URL + "/read-all", json=data).status_code == 204
+    assert inbox(client, since=since, unread_only=True)["total"] == 1
+    assert count(client) == 3
+
+
+def test_legacy_prices_use_the_local_filter_day_for_lists_and_bulk_reads(db, save, owner, client):
+    old = save(price(owner, save(make_security("BHP"))))
+    db.execute(update(PriceAlert).where(PriceAlert.id == old.id).values(created_at=None))
+    same_day = f"{DAY}T00:00:00+11:00"
+    next_day = f"{DAY + timedelta(days=1)}T00:00:00+11:00"
+    page = inbox(client, since=same_day)
+    assert page["unread"] == 1
+    assert inbox(client, since=next_day)["total"] == 0
+    for since, expected in [(next_day, 1), (same_day, 0)]:
+        data = {"through": page["as_of"], "since": since, "category": "watchlist"}
+        assert client.post(URL + "/read-all", json=data).status_code == 204
+        assert count(client) == expected
+
+
 def test_notifications_and_mutations_are_private(db, owner, client_with_session, events, save):
     other = make_user(user_id=2)
     other.email = "second@example.org"
@@ -306,13 +333,14 @@ def test_legacy_watchlist_dates_and_final_report_outcomes(db, save, owner, clien
 def test_bad_input_cannot_modify_existing_items(client, events):
     page = inbox(client)
     identifier = page["items"][0]["id"]
-    for params in ({"category": "other"}, {"offset": -1}, {"limit": 0}):
+    for params in ({"category": "other"}, {"offset": -1}, {"limit": 0}, {"since": str(DAY)}):
         assert client.get(URL, params=params).status_code == 422
     for data in ({"is_read": 1}, {"is_read": "false"}, {"is_read": True, "user_id": 2}, {}):
         assert client.patch(URL + "/" + identifier, json=data).status_code == 422
     assert client.patch(URL + "/unknown:1", json={"is_read": True}).status_code == 404
     for data in (
         {"through": NOW.replace(tzinfo=None).isoformat()},
+        {"through": page["as_of"], "since": NOW.replace(tzinfo=None).isoformat()},
         {"through": page["as_of"], "category": "all"},
         {"through": page["as_of"], "user_id": 2},
         {},

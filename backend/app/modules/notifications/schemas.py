@@ -93,3 +93,4 @@ class MarkAllRead(BaseModel):
     model_config = ConfigDict(extra="forbid")
     category: Category | None = None
     through: AwareDatetime
+    since: AwareDatetime | None = None

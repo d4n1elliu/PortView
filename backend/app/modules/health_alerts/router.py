@@ -5,6 +5,7 @@ from app.database import get_db
 from app.models import User
 from app.modules.health_alerts import service
 from app.modules.health_alerts.schemas import (
+    AlertKind,
     AlertStatus,
     HealthAlertPage,
     HealthOverview,
@@ -51,8 +52,9 @@ def change_health_preferences(
 @router.get("/alerts", response_model=HealthAlertPage)
 def read_health_alerts(
     status: AlertStatus | None = None,
+    kind: AlertKind | None = None,
     page: PageParams = Depends(page_params),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return service.alert_history(db, user, status, page.limit, page.offset)
+    return service.alert_history(db, user, status, page.limit, page.offset, kind)

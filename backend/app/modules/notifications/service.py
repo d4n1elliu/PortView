@@ -41,8 +41,10 @@ def change_preferences(
     return preferences(db, user)
 
 
-def _feeds(user: User, now: datetime, category: Category | None = None):
-    return repository.sources(user.id, is_personal_account(user), now - RETENTION, category)
+def _feeds(
+    user: User, now: datetime, category: Category | None = None, since: datetime | None = None
+):
+    return repository.sources(user.id, is_personal_account(user), now - RETENTION, category, since)
 
 
 def inbox(
@@ -54,9 +56,10 @@ def inbox(
     offset: int,
     *,
     bell_only: bool = False,
+    since: datetime | None = None,
 ) -> NotificationPage:
     now = datetime.now(UTC)
-    feeds = _feeds(user, now, category)
+    feeds = _feeds(user, now, category, since)
     if bell_only and is_personal_account(user):
         muted = {row["category"] for row in repository.active_mutes(db, user.id, now)}
         feeds = [source for source in feeds if source.category not in muted]
@@ -92,7 +95,9 @@ def set_read(db: Session, user: User, identifier: str, is_read: bool) -> bool:
     return False
 
 
-def mark_all_read(db: Session, user: User, category: Category | None, through: datetime) -> None:
+def mark_all_read(
+    db: Session, user: User, category: Category | None, through: datetime, since: datetime | None
+) -> None:
     now = datetime.now(UTC)
-    repository.mark_all_read(db, _feeds(user, now, category), min(now, through))
+    repository.mark_all_read(db, _feeds(user, now, category, since), min(now, through))
     db.commit()

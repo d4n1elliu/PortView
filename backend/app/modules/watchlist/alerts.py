@@ -79,8 +79,10 @@ def set_email_preference(db: Session, user_id: int, enabled: bool) -> AlertEmail
     return email_settings(user)
 
 
-def list_alerts(db: Session, user_id: int, unread_only: bool, limit: int, offset: int) -> AlertPage:
-    rows, total, remaining = repository.alert_page(db, user_id, unread_only, limit, offset)
+def list_alerts(
+    db: Session, user_id: int, unread_only: bool, limit: int, offset: int, ticker: str
+) -> AlertPage:
+    rows, total, remaining = repository.alert_page(db, user_id, unread_only, limit, offset, ticker)
     return AlertPage(
         items=[
             PriceAlertRead(

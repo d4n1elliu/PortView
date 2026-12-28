@@ -250,6 +250,23 @@ def test_cash_shortfalls_oversales_and_missing_prices_are_tracked_per_currency(c
     )
 
 
+def test_issue_kind_filters_counts_and_pages_before_status(client, save, db):
+    a, b = make_security("BHP"), make_security("XYZ")
+    b.currency = "USD"
+    save(a, b, buy(a, "3", "10", on=START), buy(b, "3", "15", on=START))
+    refresh(db, DROP, None)
+    save(deposit(currency="USD"))
+    refresh(db, DROP, None)
+    page = history(client, kind="cash_shortfall", offset=1, limit=1)
+    assert (page["total"], page["active"]) == (2, 1)
+    assert [item["details"]["kind"] for item in page["items"]] == ["cash_shortfall"]
+    resolved = history(client, kind="cash_shortfall", status="resolved")
+    assert (resolved["total"], resolved["active"]) == (1, 1)
+    assert resolved["items"][0]["details"]["currency"] == "USD"
+    assert history(client, kind="drawdown")["active"] == 0
+    assert client.get(HISTORY, params={"kind": "invalid"}).status_code == 422
+
+
 def test_database_rejects_duplicate_active_breaches(client, save, owner, db):
     holding(save)
     refresh(db, DROP, "9")

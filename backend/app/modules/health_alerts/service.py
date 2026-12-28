@@ -9,6 +9,7 @@ from app import config
 from app.models import HealthAlertPreference, PortfolioAlert, User
 from app.modules.health_alerts import repository
 from app.modules.health_alerts.schemas import (
+    AlertKind,
     AlertStatus,
     DrawdownAlert,
     HealthAlertPage,
@@ -66,12 +67,17 @@ def change_preferences(
 
 
 def alert_history(
-    db: Session, user: User, status: AlertStatus | None, limit: int, offset: int
+    db: Session,
+    user: User,
+    status: AlertStatus | None,
+    limit: int,
+    offset: int,
+    kind: AlertKind | None,
 ) -> HealthAlertPage:
     allowed = users.is_personal_account(user)
     saved = db.get(HealthAlertPreference, user.id) if allowed else None
     rows, total, active = (
-        repository.history(db, user.id, status, limit, offset) if saved else ([], 0, 0)
+        repository.history(db, user.id, status, limit, offset, kind) if saved else ([], 0, 0)
     )
     return HealthAlertPage(
         available=allowed,

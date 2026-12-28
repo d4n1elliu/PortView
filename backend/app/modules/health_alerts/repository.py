@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, load_only
 
 from app.models import HealthAlertPreference, PortfolioAlert, User
-from app.modules.health_alerts.schemas import AlertStatus
+from app.modules.health_alerts.schemas import AlertKind, AlertStatus
 
 
 def active_users(db: Session) -> Sequence[User]:
@@ -40,9 +40,16 @@ def open_alerts(db: Session, user_ids: list[int]) -> Sequence[PortfolioAlert]:
 
 
 def history(
-    db: Session, user_id: int, status: AlertStatus | None, limit: int, offset: int
+    db: Session,
+    user_id: int,
+    status: AlertStatus | None,
+    limit: int,
+    offset: int,
+    kind: AlertKind | None,
 ) -> tuple[list[PortfolioAlert], int, int]:
     owned = PortfolioAlert.user_id == user_id
+    if kind:
+        owned &= PortfolioAlert.details["kind"].as_string() == kind
     active = PortfolioAlert.resolved_on.is_(None)
     total, current = db.execute(
         select(func.count(), func.count().filter(active)).select_from(PortfolioAlert).where(owned)

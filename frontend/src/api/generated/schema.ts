@@ -2110,6 +2110,7 @@ export interface components {
         };
         MarkAllRead: {
             category?: ("health" | "watchlist" | "reports" | "security") | null;
+            since?: string | null;
             through: string;
         };
         MissingDeposit: {
@@ -4694,6 +4695,7 @@ export interface operations {
                 category?: ("health" | "watchlist" | "reports" | "security") | null;
                 unread_only?: boolean;
                 bell_only?: boolean;
+                since?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -4972,6 +4974,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: ("active" | "resolved") | null;
+                kind?: ("missing_price" | "stale_price" | "cash_shortfall" | "oversold" | "drift" | "concentration" | "drawdown") | null;
                 limit?: number;
                 offset?: number;
             };
@@ -6422,6 +6425,7 @@ export interface operations {
         parameters: {
             query?: {
                 unread_only?: boolean;
+                ticker?: string;
                 limit?: number;
                 offset?: number;
             };

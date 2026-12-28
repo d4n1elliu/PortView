@@ -12,6 +12,7 @@ test('a manager can sort, page, filter and export 501 trades without changing th
   await page.goto('/securities/bhp')
   await signIn('pm')
   await expect(page).toHaveURL('/securities/BHP')
+  await expect(page).toHaveTitle('BHP | PortView')
   await expect(page.getByRole('heading', { name: 'BHP', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Record trade' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Record split' })).toHaveCount(0)

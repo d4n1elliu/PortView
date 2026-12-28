@@ -4,7 +4,7 @@ import { expect, test } from './fixtures.ts'
 test.use({ trace: 'off', screenshot: 'off' })
 
 test('the inbox shares read status with Watchlist and other sessions without resolving alerts', async ({
-  browserName,
+  tabKey,
   page,
   request,
   stack,
@@ -38,9 +38,7 @@ test('the inbox shares read status with Watchlist and other sessions without res
   await expect(preview.getByRole('listitem')).toHaveCount(5)
   await expectNoHorizontalOverflow(page.locator('html'))
   await checkAccessibility(page)
-  // Option-Tab includes links in WebKit's default macOS keyboard navigation.
-  const includeLinks = browserName === 'webkit' && process.platform === 'darwin'
-  await page.keyboard.press(includeLinks ? 'Alt+Tab' : 'Tab')
+  await page.keyboard.press(tabKey)
   await expect(preview.getByRole('link').first()).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(bell).toBeFocused()

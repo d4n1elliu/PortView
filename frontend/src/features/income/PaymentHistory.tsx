@@ -5,10 +5,11 @@ import ActionIcon from '../../components/ui/ActionIcon'
 import Button from '../../components/ui/Button'
 import LoadError from '../../components/ui/LoadError'
 import Pagination from '../../components/ui/Pagination'
+import SummaryLoading from '../../components/ui/SummaryLoading'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import { LAYOUTS } from '../../hooks/useTableLayout'
 import { formatRange } from '../../lib/format'
-import { FOCUS_OUTLINE, MUTED_TEXT } from '../../lib/styles'
+import { FOCUS_OUTLINE } from '../../lib/styles'
 import type { Payment } from './api'
 import IncomeFilters from './IncomeFilters'
 import PaymentRecords from './PaymentRecords'
@@ -37,6 +38,7 @@ export default function PaymentHistory({ income, securities, onVoid }: Props) {
 
   return (
     <>
+      {!page && !error && <SummaryLoading section="income" />}
       {page && <PaymentSummary page={page} busy={isRefreshing} />}
       <section
         className="min-w-0 overflow-clip rounded-xl border border-slate-200 bg-white"
@@ -98,7 +100,6 @@ export default function PaymentHistory({ income, securities, onVoid }: Props) {
           </div>
         </div>
         {error && <LoadError message={error} onRetry={reload} className="px-4 pb-6 sm:px-6" />}
-        {!page && !error && <p className={MUTED_TEXT + ' px-4 pb-6 sm:px-6'}>Loading income…</p>}
         {page?.total === 0 && (
           <div className="border-t border-slate-200 px-4 py-8 text-center text-sm text-slate-600">
             <p>{filtered ? 'No payments match these filters.' : 'No income recorded yet.'}</p>

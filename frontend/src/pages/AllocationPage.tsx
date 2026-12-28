@@ -231,7 +231,11 @@ export default function AllocationPage() {
   const { state, reload } = useApiQuery(load)
   return (
     <PageLayout title={state.status === 'loaded' ? undefined : 'Allocation'}>
-      {state.status === 'loading' && <p className={MUTED_TEXT}>Loading allocation…</p>}
+      {state.status === 'loading' && (
+        <p role="status" className={MUTED_TEXT}>
+          Loading allocation…
+        </p>
+      )}
       {state.status === 'error' && (
         <>
           <LoadError message={state.message} onRetry={reload} />

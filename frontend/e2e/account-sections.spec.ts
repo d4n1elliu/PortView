@@ -5,6 +5,7 @@ test.use({ trace: 'off', screenshot: 'off' })
 
 test('account links retain focus through sign-in, resize and in-page navigation', async ({
   page,
+  tabKey,
   signIn,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 })
@@ -16,7 +17,7 @@ test('account links retain focus through sign-in, resize and in-page navigation'
   const navigation = page.getByRole('navigation', { name: 'Account sections' })
   await navigation.getByRole('link', { name: 'Password' }).press('Enter')
   await expect(page.locator('#change-password')).toBeFocused()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   await expect(page.getByLabel('Current password', { exact: true })).toBeFocused()
   await page.getByText('Your permissions', { exact: true }).click()
   await expect(page.getByText(/Manage the security catalogue/)).toBeVisible()

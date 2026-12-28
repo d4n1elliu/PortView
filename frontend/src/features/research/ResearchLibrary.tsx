@@ -102,9 +102,9 @@ export default function ResearchLibrary() {
           </div>
         </Alert>
       )}
-      {page && page.tickers.length > 0 && (
+      {((state.status === 'loading' && !invalidRange) || (page && page.tickers.length > 0)) && (
         <FormatSummary
-          counts={page.formats}
+          counts={page?.formats}
           value={view.format}
           onChange={(format) => update({ format })}
         />

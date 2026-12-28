@@ -5,6 +5,7 @@ import DownloadButton from '../../components/DownloadButton'
 import Button from '../../components/ui/Button'
 import LoadError from '../../components/ui/LoadError'
 import Pagination from '../../components/ui/Pagination'
+import SummaryLoading from '../../components/ui/SummaryLoading'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import { PAGE_SIZE } from '../../config'
 import { LAYOUTS } from '../../hooks/useTableLayout'
@@ -54,6 +55,7 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
 
   return (
     <>
+      {!fixedTicker && trades.status === 'loading' && <SummaryLoading section="trades" />}
       {page && !fixedTicker && (
         <TradeOverview page={page} filtered={filtered} busy={isRefreshing} />
       )}
@@ -110,8 +112,10 @@ export default function TradeLedger({ ledger, tickers, canExport, actions }: Pro
             onSort={onSort}
           />
         )}
-        {trades.status === 'loading' && (
-          <p className={MUTED_TEXT + ' px-4 pb-6 sm:px-6'}>Loading trades…</p>
+        {fixedTicker && trades.status === 'loading' && (
+          <p role="status" className={MUTED_TEXT + ' px-4 pb-6 sm:px-6'}>
+            Loading trades…
+          </p>
         )}
         {trades.status === 'error' && (
           <LoadError

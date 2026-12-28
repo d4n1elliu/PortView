@@ -123,7 +123,9 @@ export default function IncomeScreen() {
       {view === 'Import history' && (
         <LedgerHistory ledger="income" editable={editable} onRolledBack={batchChanged} />
       )}
-      <AuditNote>Net payments count towards total P&amp;L on the payment date.</AuditNote>
+      {(view === 'Import history' || income.page || report || income.error) && (
+        <AuditNote>Net payments count towards total P&amp;L on the payment date.</AuditNote>
+      )}
       {panel === 'export' && canExport && (
         <LedgerExport
           ledger="income"

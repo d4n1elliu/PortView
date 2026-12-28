@@ -10,12 +10,12 @@ import { useApiQuery } from '../../hooks/useApiQuery'
 import PageHeader from '../../layouts/PageHeader'
 import { formatCurrency, formatDate } from '../../lib/format'
 import {
+  ACTION_BUTTON,
   FOCUS_OUTLINE,
   HEADER_LINK,
   HEADER_SHORTCUT,
   MUTED_TEXT,
   TEXT_INPUT,
-  TEXT_LINK,
 } from '../../lib/styles'
 import { PRICE_ALERT_SETTINGS, ROUTES } from '../../routes'
 import HistoryCard from '../alerts/HistoryCard'
@@ -202,12 +202,12 @@ export default function PriceAlertsScreen() {
               <>
                 <p className="font-medium">No price alerts yet.</p>
                 <p className={MUTED_TEXT}>
-                  Set a target on your{' '}
-                  <Link className={TEXT_LINK} to={ROUTES.watchlist}>
-                    watchlist
-                  </Link>
-                  . New crossings appear here after the daily price refresh.
+                  Set a target on your watchlist. New crossings appear here after the daily price
+                  refresh.
                 </p>
+                <Link className={ACTION_BUTTON + ' mt-3'} to={ROUTES.watchlist}>
+                  Open watchlist
+                </Link>
               </>
             )
           }

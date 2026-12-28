@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import Alert from '../../components/ui/Alert'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatCount } from '../../lib/format'
-import { TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import { getDataQuality } from './api'
 import { categoryOf } from './review'
@@ -20,7 +20,7 @@ export default function CashRecheck() {
     return (
       <Alert variant="warning">
         The changes were saved, but the data quality check failed.{' '}
-        <button type="button" className={TEXT_LINK} onClick={reload}>
+        <button type="button" className={ACTION_BUTTON} onClick={reload}>
           Retry check
         </button>
       </Alert>
@@ -34,7 +34,7 @@ export default function CashRecheck() {
           ? formatCount(count, 'cash issue', 'cash issues') + ' to review.'
           : 'No cash issues found.'}
       </p>
-      <Link className={TEXT_LINK} to={ROUTES.dataQuality} state={{ category: 'Cash' }}>
+      <Link className={ACTION_BUTTON} to={ROUTES.dataQuality} state={{ category: 'Cash' }}>
         View data quality
       </Link>
     </div>

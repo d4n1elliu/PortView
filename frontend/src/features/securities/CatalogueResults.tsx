@@ -4,7 +4,7 @@ import type { CatalogueAction, CatalogueEntry } from '../../api/securities'
 import Badge from '../../components/ui/Badge'
 import DataTable, { type Column } from '../../components/ui/DataTable'
 import { formatCurrency, formatDate, NO_VALUE } from '../../lib/format'
-import { FOCUS_OUTLINE } from '../../lib/styles'
+import { FOCUS_OUTLINE, NAME_LINK } from '../../lib/styles'
 import { securityPath } from '../../routes'
 import { COLUMNS, type CatalogueSort, type CatalogueView } from './catalogue'
 
@@ -63,10 +63,7 @@ export default function CatalogueResults({
         id={'security-' + row.ticker}
         to={securityPath(row.ticker)}
         state={{ catalogue }}
-        className={
-          'inline-flex min-h-8 items-center rounded font-semibold text-blue-800 underline-offset-4 hover:underline max-sm:-my-1 max-sm:min-h-11 ' +
-          FOCUS_OUTLINE
-        }
+        className={NAME_LINK + ' max-sm:-my-1 max-sm:min-h-11'}
       >
         {row.ticker}
       </Link>

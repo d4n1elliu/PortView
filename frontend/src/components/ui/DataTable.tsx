@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useSortedRows } from '../../hooks/useSortedRows'
 import type { SortValue } from '../../hooks/useSortedRows'
 import type { SortBy, SortDirection } from '../../lib/sorting'
+import ActionIcon from './ActionIcon'
 import ScrollableTable from './ScrollableTable'
 
 export interface Column<T> {
@@ -120,9 +121,10 @@ function SortButton({ label, direction, alignRight, onClick }: SortButtonProps) 
       className={`-my-2 inline-flex min-h-8 items-center gap-1 [text-transform:inherit] hover:text-slate-900 max-sm:min-h-11 ${alignRight ? 'flex-row-reverse' : ''}`}
     >
       {label}
-      <span aria-hidden="true" className={direction ? '' : 'invisible'}>
-        {direction === 'descending' ? '↓' : '↑'}
-      </span>
+      <ActionIcon
+        name={direction === 'descending' ? 'down' : 'up'}
+        className={direction ? '' : 'invisible'}
+      />
     </button>
   )
 }

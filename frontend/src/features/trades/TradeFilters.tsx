@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { TradeQuery } from '../../api/trades'
 import type { TradeSide, TradeSortKey } from '../../api/types'
-import Button from '../../components/ui/Button'
+import { SortDirectionButton } from '../../components/ui/CardSort'
 import DateRangeInputs from '../../components/ui/DateRangeInputs'
 import Select from '../../components/ui/Select'
-import { FOCUS_OUTLINE, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { FOCUS_OUTLINE, HEADER_LINK, TEXT_INPUT } from '../../lib/styles'
 import {
   NO_TRADE_FILTERS,
   TRADE_COLUMNS,
@@ -22,7 +22,6 @@ interface Props {
 
 export default function TradeFilters({ query, tickers, cards, onFilter, onSort }: Props) {
   const { filters, sort } = query
-  const ascending = sort.direction === 'ascending'
   const count = Object.values(filters).filter(Boolean).length
   const [expanded, setExpanded] = useState(count > 0)
   return (
@@ -117,23 +116,11 @@ export default function TradeFilters({ query, tickers, cards, onFilter, onSort }
                   ))}
               </select>
             </label>
-            <Button
-              variant="secondary"
-              aria-label={ascending ? 'Sort descending' : 'Sort ascending'}
-              title={ascending ? 'Sort descending' : 'Sort ascending'}
-              className="size-11 shrink-0 px-3 sm:size-10"
-              onClick={() => onSort(sort.key)}
-            >
-              {ascending ? '↑' : '↓'}
-            </Button>
+            <SortDirectionButton direction={sort.direction} onClick={() => onSort(sort.key)} />
           </div>
         )}
         {count > 0 && (
-          <button
-            className={TEXT_LINK + ' min-h-11 px-1 sm:min-h-10'}
-            type="button"
-            onClick={() => onFilter(NO_TRADE_FILTERS)}
-          >
+          <button className={HEADER_LINK} type="button" onClick={() => onFilter(NO_TRADE_FILTERS)}>
             Clear filters
           </button>
         )}

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import ReviewDialog from '../../components/ReviewDialog'
+import ActionIcon from '../../components/ui/ActionIcon'
 import Alert from '../../components/ui/Alert'
 import Checkbox from '../../components/ui/Checkbox'
-import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { FOCUS_OUTLINE, HEADER_LINK, MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
 import { PAGE_LABELS } from '../savedViews/settings'
 import { getLayout, saveLayout, type Layout } from './api'
 import { chartNames, defaultCharts, move, pinnedViews, sameOrder } from './layout'
@@ -39,18 +40,7 @@ function MoveButtons({ name, index, count, onMove }: MoveProps) {
               if (!blocked) onMove(step)
             }}
           >
-            <svg
-              aria-hidden="true"
-              className={step === 1 ? 'size-4 rotate-180' : 'size-4'}
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="1.8"
-            >
-              <path d="M10 16V4m-6 6 6-6 6 6" />
-            </svg>
+            <ActionIcon name={step === 1 ? 'down' : 'up'} />
           </button>
         )
       })}
@@ -247,7 +237,7 @@ export default function LayoutEditor({ layout, onApply, onClose }: Props) {
       <div className="flex flex-wrap items-center gap-x-3 text-sm text-slate-600">
         <button
           type="button"
-          className={'min-h-11 ' + TEXT_LINK + ' ' + FOCUS_OUTLINE}
+          className={HEADER_LINK}
           onClick={() => {
             setCharts(defaultCharts)
             setPins([])

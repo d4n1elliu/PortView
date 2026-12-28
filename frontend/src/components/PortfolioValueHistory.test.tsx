@@ -280,7 +280,7 @@ it('keeps valid holdings visible if cash history is incomplete for the entire pe
   expect(screen.getByRole('link', { name: 'Review cash activity' }).getAttribute('href')).toBe(
     '/cash',
   )
-  expect(screen.getByRole('link', { name: 'check data quality' }).getAttribute('href')).toBe(
+  expect(screen.getByRole('link', { name: 'Check data quality' }).getAttribute('href')).toBe(
     '/portfolio/data-quality',
   )
   expect(screen.getByText(/unavailable from 01 Mar 2026/)).toBeTruthy()

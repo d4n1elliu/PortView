@@ -7,7 +7,7 @@ import Card from '../../components/ui/Card'
 import EmailSwitch from '../../components/ui/EmailSwitch'
 import LoadError from '../../components/ui/LoadError'
 import { useApiQuery } from '../../hooks/useApiQuery'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import { getAlertEmailSettings, setAlertEmails } from './api'
 import type { AlertEmailSettings } from './api'
@@ -57,7 +57,7 @@ export default function PriceAlertEmailCard({ email }: { email: string }) {
     <Card
       title="Price alert emails"
       aside={
-        <Link className={TEXT_LINK} to={ROUTES.priceAlerts}>
+        <Link className={ACTION_BUTTON} to={ROUTES.priceAlerts}>
           Alert history
         </Link>
       }

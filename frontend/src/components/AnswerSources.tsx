@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 
 import type { ChatSource } from '../api/types'
 import { formatDate } from '../lib/format'
-import { TEXT_LINK } from '../lib/styles'
+import { ACTION_BUTTON } from '../lib/styles'
 import { researchDocumentPath } from '../routes'
 
 function AnswerSources({ sources }: { sources: ChatSource[] }) {
@@ -13,7 +13,10 @@ function AnswerSources({ sources }: { sources: ChatSource[] }) {
       {sources.map((source) => (
         <li key={source.source}>
           [{source.source}]{' '}
-          <Link to={researchDocumentPath(source.document_id, source.chunk)} className={TEXT_LINK}>
+          <Link
+            to={researchDocumentPath(source.document_id, source.chunk)}
+            className={ACTION_BUTTON}
+          >
             {source.title}
           </Link>{' '}
           <span className="text-slate-500">

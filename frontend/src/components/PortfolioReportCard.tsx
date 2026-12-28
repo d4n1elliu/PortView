@@ -5,7 +5,7 @@ import { messageFrom } from '../api/client'
 import { getReportSettings, setReportFrequency } from '../api/reports'
 import type { ReportFrequency, ReportSettings } from '../api/reports'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT } from '../lib/styles'
 import { ROUTES } from '../routes'
 import Alert from './ui/Alert'
 import Card from './ui/Card'
@@ -103,7 +103,7 @@ export default function PortfolioReportCard({ email }: { email: string }) {
     <Card
       title="Portfolio reports"
       aside={
-        <Link className={TEXT_LINK} to={ROUTES.reports}>
+        <Link className={ACTION_BUTTON} to={ROUTES.reports}>
           Preview and history
         </Link>
       }

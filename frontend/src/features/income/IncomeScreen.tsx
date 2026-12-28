@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { listSecurities } from '../../api/securities'
+import AuditNote from '../../components/AuditNote'
 import ReviewDialog from '../../components/ReviewDialog'
 import Alert from '../../components/ui/Alert'
 import Badge from '../../components/ui/Badge'
@@ -11,7 +12,7 @@ import { useApiQuery } from '../../hooks/useApiQuery'
 import { useAuth } from '../../lib/auth'
 import { formatDate } from '../../lib/format'
 import { can } from '../../lib/roles'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import CashRecheck from '../dataQuality/CashRecheck'
 import LedgerActions, { type LedgerPanel } from '../imports/LedgerActions'
@@ -93,11 +94,12 @@ export default function IncomeScreen() {
       )}
       {editable && securities.state.status === 'loaded' && !choices.length && (
         <Alert variant="info">
-          Add a security in the{' '}
-          <Link className={TEXT_LINK} to={ROUTES.catalogue}>
-            catalogue
-          </Link>{' '}
-          and record its purchase before adding income.
+          <div className="flex flex-wrap items-center gap-2">
+            <p>Add a security and record its purchase before adding income.</p>
+            <Link className={ACTION_BUTTON} to={ROUTES.catalogue}>
+              Security catalogue
+            </Link>
+          </div>
         </Alert>
       )}
       {notice && (
@@ -121,13 +123,7 @@ export default function IncomeScreen() {
       {view === 'Import history' && (
         <LedgerHistory ledger="income" editable={editable} onRolledBack={batchChanged} />
       )}
-      <p className={MUTED_TEXT}>
-        Net payments count towards total P&amp;L on the payment date. Review changes in the{' '}
-        <Link className={TEXT_LINK} to={ROUTES.trades + '#audit'}>
-          audit history
-        </Link>
-        .
-      </p>
+      <AuditNote>Net payments count towards total P&amp;L on the payment date.</AuditNote>
       {panel === 'export' && canExport && (
         <LedgerExport
           ledger="income"

@@ -12,7 +12,7 @@ import { useSignInAttempt } from '../hooks/useSignInAttempt'
 import AuthLayout from '../layouts/AuthLayout'
 import { useAuth } from '../lib/auth'
 import { formatTimer } from '../lib/format'
-import { TEXT_LINK } from '../lib/styles'
+import { HEADER_LINK } from '../lib/styles'
 import { HOME, ROUTES, returnPage } from '../routes'
 
 function LoginPage() {
@@ -85,11 +85,7 @@ function LoginPage() {
           <Button type="submit" className="min-h-11 w-full" disabled={signIn.submitting || locked}>
             {submitLabel(signIn.submitting, signIn.lockSecondsLeft)}
           </Button>
-          <Link
-            to={ROUTES.forgotPassword}
-            state={{ email }}
-            className={`inline-flex min-h-11 items-center rounded text-sm underline-offset-4 ${TEXT_LINK}`}
-          >
+          <Link to={ROUTES.forgotPassword} state={{ email }} className={HEADER_LINK + ' w-full'}>
             Forgot password?
           </Link>
         </div>

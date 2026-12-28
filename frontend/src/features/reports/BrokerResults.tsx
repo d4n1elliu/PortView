@@ -16,7 +16,7 @@ import {
   type ComparisonFilters,
   type ComparisonRow,
 } from '../../lib/reconciliation'
-import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import SearchIcon from '../search/SearchIcon'
 
@@ -192,7 +192,7 @@ export default function BrokerResults({ rows, report, hasFile, canExport }: Prop
           {active && (
             <button
               type="button"
-              className={TEXT_LINK + ' min-h-11 sm:min-h-8'}
+              className={ACTION_BUTTON}
               onClick={() => {
                 update(defaults)
                 search.current?.focus()
@@ -221,19 +221,14 @@ export default function BrokerResults({ rows, report, hasFile, canExport }: Prop
         }}
       />
       {issues.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-center gap-2">
           {issues.some((row) => row.ticker !== null) && (
-            <Link
-              className={TEXT_LINK + ' py-2'}
-              to={ROUTES.trades}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <Link className={ACTION_BUTTON} to={ROUTES.trades} target="_blank" rel="noreferrer">
               Review trades
             </Link>
           )}
           {issues.some((row) => row.ticker === null) && (
-            <Link className={TEXT_LINK + ' py-2'} to={ROUTES.cash} target="_blank" rel="noreferrer">
+            <Link className={ACTION_BUTTON} to={ROUTES.cash} target="_blank" rel="noreferrer">
               Review cash
             </Link>
           )}

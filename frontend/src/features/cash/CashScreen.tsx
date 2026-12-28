@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 
+import AuditNote from '../../components/AuditNote'
 import ReviewDialog from '../../components/ReviewDialog'
 import Alert from '../../components/ui/Alert'
 import Badge from '../../components/ui/Badge'
@@ -9,8 +9,7 @@ import { DEFAULT_CURRENCY } from '../../config'
 import { useAuth } from '../../lib/auth'
 import { formatCurrency, formatDate } from '../../lib/format'
 import { can } from '../../lib/roles'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
-import { ROUTES } from '../../routes'
+import { ACTION_BUTTON, MUTED_TEXT } from '../../lib/styles'
 import CashRecheck from '../dataQuality/CashRecheck'
 import LedgerActions, { type LedgerPanel } from '../imports/LedgerActions'
 import LedgerExport from '../imports/LedgerExport'
@@ -107,12 +106,12 @@ export default function CashScreen() {
       <CashControls cash={cash} />
       {asOf && (
         <Alert variant="info">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="mr-auto">Historical view is read-only.</span>
             {backToHistory && (
               <button
                 type="button"
-                className={TEXT_LINK + ' max-sm:min-h-11'}
+                className={ACTION_BUTTON}
                 onClick={() => {
                   filter(backToHistory, { view: 'Balance history', selectedDay: dateFrom })
                   focusHeading()
@@ -122,7 +121,7 @@ export default function CashScreen() {
               </button>
             )}
             <button
-              className={TEXT_LINK + ' max-sm:min-h-11'}
+              className={ACTION_BUTTON}
               type="button"
               onClick={() => {
                 filter({ asOf: '', dateFrom: '' })
@@ -153,14 +152,9 @@ export default function CashScreen() {
           </p>
         )
       )}
-      <p className={MUTED_TEXT}>
-        Trades include fees on the trade date. Income counts on the payment date. Review transfer
-        changes in the{' '}
-        <Link className={TEXT_LINK} to={ROUTES.trades + '#audit'}>
-          audit history
-        </Link>
-        .
-      </p>
+      <AuditNote>
+        Trades include fees on the trade date. Income counts on the payment date.
+      </AuditNote>
       {panel === 'export' && canExport && through && (
         <LedgerExport
           ledger="cash"

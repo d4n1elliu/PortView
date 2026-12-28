@@ -5,7 +5,7 @@ import BrokerResults from '../features/reports/BrokerResults'
 import { saveFile } from '../lib/download'
 import { formatDate } from '../lib/format'
 import { brokerPositions, reconcile, type ComparisonRow } from '../lib/reconciliation'
-import { FILE_INPUT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
+import { ACTION_BUTTON, FILE_INPUT, TEXT_INPUT } from '../lib/styles'
 import Alert from './ui/Alert'
 import Button from './ui/Button'
 
@@ -130,7 +130,7 @@ export default function BrokerComparison({ report, canExport }: Props) {
               UTF-8 CSV · Up to 1 MB and 5,000 rows. You can also use a PortView positions export.
             </p>
           </details>
-          <button type="button" className={TEXT_LINK + ' py-1.5'} onClick={template}>
+          <button type="button" className={ACTION_BUTTON} onClick={template}>
             Download CSV template
           </button>
         </div>

@@ -11,7 +11,7 @@ import ViewSwitch from '../../components/ui/ViewSwitch'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { LAYOUTS, useTableLayout } from '../../hooks/useTableLayout'
 import { nextSort, type SortBy } from '../../lib/sorting'
-import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
 import { PRICE_ALERT_SETTINGS, ROUTES } from '../../routes'
 import { getWatchlist, removeWatch, unreadPriceAlerts } from './api'
 import type { WatchlistItem } from './api'
@@ -190,11 +190,11 @@ export default function WatchlistScreen() {
       </section>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
         <p>Only you can see this watchlist. Stale or missing prices pause target tracking.</p>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          <Link className={TEXT_LINK} to={PRICE_ALERT_SETTINGS}>
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>a]:grow">
+          <Link className={ACTION_BUTTON} to={PRICE_ALERT_SETTINGS}>
             Price alert emails
           </Link>
-          <Link className={TEXT_LINK} to={ROUTES.catalogue}>
+          <Link className={ACTION_BUTTON} to={ROUTES.catalogue}>
             Security catalogue
           </Link>
         </div>

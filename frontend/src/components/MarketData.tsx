@@ -12,7 +12,7 @@ function PriceIssues({ label, holdings }: { label: string; holdings: Holding[] }
       <span className="w-16 shrink-0 font-medium">{label}</span>
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {holdings.map(({ ticker, price_date }) => (
-          <li key={ticker} className="[&_a]:underline [&_a]:underline-offset-2">
+          <li key={ticker}>
             <TickerLink ticker={ticker} />
             {price_date && <span className="text-slate-500"> · {formatDate(price_date)}</span>}
           </li>

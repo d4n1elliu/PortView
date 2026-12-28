@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { listSecurities } from '../api/securities'
 import { voidTrade } from '../api/trades'
 import type { Trade } from '../api/types'
+import ActionIcon from '../components/ui/ActionIcon'
 import Alert from '../components/ui/Alert'
 import Button from '../components/ui/Button'
 import Badge from '../components/ui/Badge'
@@ -23,7 +24,7 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
 import { can } from '../lib/roles'
-import { FOCUS_OUTLINE, TEXT_LINK } from '../lib/styles'
+import { FOCUS_OUTLINE, HEADER_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
 
 const sections = ['Ledger', 'Import history', 'Corporate actions', 'Audit history'] as const
@@ -72,10 +73,11 @@ function Trades({ view }: { view?: SavedView }) {
 
   return (
     <PageLayout>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
         <h1 className="mr-auto text-2xl font-semibold">Trades</h1>
         {user && !canImport && <Badge tone="neutral">Read only</Badge>}
-        <Link to={ROUTES.catalogue} className={TEXT_LINK + ' text-sm'}>
+        <Link to={ROUTES.catalogue} className={HEADER_LINK}>
+          <ActionIcon name="catalogue" />
           Security catalogue
         </Link>
         {canImport && (
@@ -85,43 +87,22 @@ function Trades({ view }: { view?: SavedView }) {
               variant="secondary"
               aria-expanded={importing}
               aria-controls="trade-import"
-              className="inline-flex items-center justify-center gap-2 max-sm:px-2"
+              className="max-sm:px-2"
               onClick={() => {
                 setNotice('')
                 setImporting(!importing)
               }}
             >
-              <svg
-                aria-hidden="true"
-                className="size-4"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M10 13V2m-4 4 4-4 4 4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
-              </svg>
+              <ActionIcon name="upload" />
               {importing ? 'Close import' : 'Import CSV'}
             </Button>
             <Button
-              className="inline-flex items-center justify-center gap-2 max-sm:px-2"
+              className="max-sm:px-2"
               disabled={!securities.length}
               aria-haspopup="dialog"
               onClick={() => setAdding(true)}
             >
-              <svg
-                aria-hidden="true"
-                className="size-4"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              >
-                <path d="M10 3v14M3 10h14" />
-              </svg>
+              <ActionIcon name="add" />
               Record trade
             </Button>
           </div>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { AllocationReport } from '../../api/allocation'
 import Button from '../../components/ui/Button'
+import { SortDirectionButton } from '../../components/ui/CardSort'
 import DataTable, { type Column } from '../../components/ui/DataTable'
 import SearchInput from '../../components/ui/SearchInput'
 import ViewSwitch from '../../components/ui/ViewSwitch'
@@ -9,7 +10,7 @@ import { sortRows } from '../../hooks/useSortedRows'
 import { LAYOUTS, useTableLayout } from '../../hooks/useTableLayout'
 import { formatCount, formatQuantity } from '../../lib/format'
 import { nextSort, type SortBy } from '../../lib/sorting'
-import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
 import { positionColumns } from './columns'
 import { percent, type Position } from './weights'
 
@@ -103,7 +104,6 @@ export default function AllocationBreakdown({ report, positions, active }: Props
       [row.ticker ?? 'Cash', row.sector ?? ''].some((text) => text.toLowerCase().includes(query)),
   )
   const rows = sortRows(visible, columns, sort)
-  const ascending = sort.direction === 'ascending'
   const cards = layout === 'Cards'
 
   return (
@@ -169,7 +169,7 @@ export default function AllocationBreakdown({ report, positions, active }: Props
             ))}
           </div>
           {simulation && (
-            <a href="#rebalance" className={TEXT_LINK + ' py-1 text-xs max-sm:py-3'}>
+            <a href="#rebalance" className={ACTION_BUTTON}>
               {simulation.trades.length ? (
                 <>
                   <span className="max-[24rem]:sr-only">Review </span>
@@ -214,14 +214,10 @@ export default function AllocationBreakdown({ report, positions, active }: Props
                 ))}
               </select>
             </label>
-            <Button
-              variant="secondary"
-              className="size-11 shrink-0 p-0 text-lg sm:size-10"
-              aria-label={ascending ? 'Sort descending' : 'Sort ascending'}
+            <SortDirectionButton
+              direction={sort.direction}
               onClick={() => setOrder(nextSort(sort, sort.key))}
-            >
-              <span aria-hidden="true">{ascending ? '↑' : '↓'}</span>
-            </Button>
+            />
           </div>
           <Cards rows={rows} columns={columns} />
         </>

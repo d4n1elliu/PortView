@@ -1,8 +1,9 @@
 import { Link, useLocation, useParams } from 'react-router'
 
+import ActionIcon from '../components/ui/ActionIcon'
 import SecurityDetails from '../features/securities/SecurityDetails'
 import PageLayout from '../layouts/PageLayout'
-import { TEXT_LINK } from '../lib/styles'
+import { HEADER_LINK } from '../lib/styles'
 import { cataloguePath } from '../routes'
 
 export default function SecurityPage() {
@@ -18,9 +19,10 @@ export default function SecurityPage() {
             fromQuality: catalogue.fromQuality,
             fromSetup: catalogue.fromSetup,
           }}
-          className={TEXT_LINK + ' inline-flex min-h-10 items-center gap-2 text-sm'}
+          className={HEADER_LINK}
         >
-          <span aria-hidden="true">←</span>Back to catalogue
+          <ActionIcon name="left" />
+          Back to catalogue
         </Link>
       )}
       <SecurityDetails key={ticker} ticker={ticker} />

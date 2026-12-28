@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 
 import Alert from '../../components/ui/Alert'
 import { formatDate } from '../../lib/format'
-import { TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import type { CashBalance } from './api'
 
@@ -28,7 +28,7 @@ export default function CashWarnings({ totals, onReview }: Props) {
             {onReview && (
               <button
                 type="button"
-                className={TEXT_LINK}
+                className={ACTION_BUTTON}
                 onClick={() => onReview(currency, shortfall)}
               >
                 Review shortfall
@@ -41,7 +41,7 @@ export default function CashWarnings({ totals, onReview }: Props) {
             <strong>Review {currency} sales that exceeded the units held.</strong> Cash includes
             only proceeds for units held.{' '}
             <Link
-              className={TEXT_LINK}
+              className={ACTION_BUTTON}
               to={ROUTES.dataQuality}
               state={{ currency, category: 'Trades' }}
             >

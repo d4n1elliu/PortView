@@ -5,7 +5,7 @@ import Alert from '../../components/ui/Alert'
 import LoadError from '../../components/ui/LoadError'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import PageLayout from '../../layouts/PageLayout'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT } from '../../lib/styles'
 import { ROUTES, savedViewId } from '../../routes'
 import { getSavedView, type SavedView, type ViewSettings } from './api'
 import { PAGE_LABELS } from './settings'
@@ -40,7 +40,7 @@ function LoadView({ id, page, children }: Props & { id: string | null }) {
       {state.status === 'loaded' && (
         <Alert variant="warning">This saved view is unavailable for this page or account.</Alert>
       )}
-      <Link className={TEXT_LINK} to={ROUTES[page]} replace>
+      <Link className={ACTION_BUTTON} to={ROUTES[page]} replace>
         Open {title} without this view
       </Link>
     </PageLayout>

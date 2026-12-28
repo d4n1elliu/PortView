@@ -109,7 +109,7 @@ export default function PortfolioMix({ holdings, currency, cash, total }: Props)
                 aria-hidden="true"
                 className={'size-2.5 rounded-full bg-current ' + row.colour}
               />
-              <span className="font-medium [&_a]:underline [&_a]:underline-offset-2">
+              <span className="font-medium">
                 {row.ticker ? <TickerLink ticker={row.ticker} /> : row.name}
               </span>{' '}
               <span className="text-right font-semibold max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:text-left">

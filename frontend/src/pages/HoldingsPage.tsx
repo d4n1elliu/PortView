@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 
 import { listHoldings } from '../api/holdings'
 import AsOfNotice from '../components/AsOfNotice'
+import ActionIcon from '../components/ui/ActionIcon'
 import Button from '../components/ui/Button'
 import ViewSwitch from '../components/ui/ViewSwitch'
 import HoldingsFilters from '../components/HoldingsFilters'
@@ -33,7 +34,7 @@ import {
   sectorsOf,
   selectByStatus,
 } from '../lib/holdings'
-import { MUTED_TEXT } from '../lib/styles'
+import { HEADER_LINK, MUTED_TEXT } from '../lib/styles'
 import { nextSort, type SortDirection } from '../lib/sorting'
 import { priceCoverage } from '../lib/valuation'
 import { ROUTES } from '../routes'
@@ -108,22 +109,8 @@ function Positions({ view }: { view?: SavedView }) {
     <PageLayout>
       <div className="flex flex-wrap items-center justify-between gap-3 max-sm:mb-4">
         <h1 className="text-2xl font-semibold">Holdings</h1>
-        <Link
-          className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 max-sm:min-h-11"
-          to={ROUTES.catalogue}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          >
-            <rect x="2.5" y="2.5" width="15" height="15" rx="2" />
-            <path d="M6 7h8M6 10h8M6 13h5" />
-          </svg>
+        <Link className={HEADER_LINK} to={ROUTES.catalogue}>
+          <ActionIcon name="catalogue" />
           Security catalogue
         </Link>
       </div>

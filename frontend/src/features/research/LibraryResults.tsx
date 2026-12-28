@@ -4,7 +4,7 @@ import type { LibraryDocument, LibraryPage } from '../../api/research'
 import TickerLink from '../../components/TickerLink'
 import DataTable, { type Column } from '../../components/ui/DataTable'
 import { formatCount, formatDate, formatDateTime } from '../../lib/format'
-import { TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, NAME_LINK } from '../../lib/styles'
 import { researchDocumentPath } from '../../routes'
 import { FileIcon } from './FileFormat'
 import Highlight from './Highlight'
@@ -33,7 +33,7 @@ function DocumentTitle({
           id={'document-' + item.id}
           to={researchDocumentPath(item.id)}
           state={origin}
-          className="rounded text-sm leading-5 font-semibold text-blue-800 underline-offset-4 hover:underline"
+          className={NAME_LINK + ' text-sm'}
         >
           {item.title}
         </Link>
@@ -47,7 +47,7 @@ function DocumentTitle({
               to={researchDocumentPath(item.id, item.match_position)}
               id={'match-' + item.id}
               state={{ ...origin, fromMatch: true }}
-              className={TEXT_LINK + ' mt-1 inline-block rounded text-xs'}
+              className={ACTION_BUTTON + ' mt-2'}
             >
               View passage {item.match_position} <span className="sr-only">in {item.title}</span>
             </Link>

@@ -1,5 +1,5 @@
 import type { Holding } from '../../api/types'
-import Button from '../../components/ui/Button'
+import { SortDirectionButton } from '../../components/ui/CardSort'
 import { sortRows } from '../../hooks/useSortedRows'
 import type { SortBy, SortDirection } from '../../lib/sorting'
 import { FOCUS_OUTLINE, TEXT_INPUT } from '../../lib/styles'
@@ -29,7 +29,7 @@ function Metrics({ columns, holding }: { columns: HoldingColumn[]; holding: Hold
 
 export default function PositionCards({ holdings, columns, sort, onSort }: Props) {
   const key = sort?.key ?? 'ticker'
-  const ascending = sort?.direction !== 'descending'
+  const direction = sort?.direction ?? 'ascending'
   const security = columns[0]
   const change = columns.find((column) => column.sortKey === 'day_change')
   const details = columns.filter((column) => column !== security && column !== change)
@@ -50,15 +50,10 @@ export default function PositionCards({ holdings, columns, sort, onSort }: Props
             ))}
           </select>
         </label>
-        <Button
-          variant="secondary"
-          aria-label={ascending ? 'Sort descending' : 'Sort ascending'}
-          title={ascending ? 'Sort descending' : 'Sort ascending'}
-          className="size-11 shrink-0 p-0 text-lg sm:size-10"
-          onClick={() => onSort(key, ascending ? 'descending' : 'ascending')}
-        >
-          <span aria-hidden="true">{ascending ? '↑' : '↓'}</span>
-        </Button>
+        <SortDirectionButton
+          direction={direction}
+          onClick={() => onSort(key, direction === 'ascending' ? 'descending' : 'ascending')}
+        />
       </div>
       <ul
         aria-label="Portfolio positions"

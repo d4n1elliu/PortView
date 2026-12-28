@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import Alert from '../../components/ui/Alert'
 import type { QueryState } from '../../hooks/useApiQuery'
 import { formatCount } from '../../lib/format'
-import { TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import type { WatchlistItem } from './api'
 
@@ -11,7 +11,7 @@ export default function WatchlistHighlights({ state }: { state: QueryState<Watch
   if (state.status === 'loading') return null
   if (state.status === 'error') {
     return (
-      <Link className={TEXT_LINK + ' text-sm'} to={ROUTES.watchlist}>
+      <Link className={ACTION_BUTTON} to={ROUTES.watchlist}>
         Price targets unavailable. Check watchlist
       </Link>
     )
@@ -30,7 +30,7 @@ export default function WatchlistHighlights({ state }: { state: QueryState<Watch
             .join(', ')}
           {reached.length > 4 && ' and ' + (reached.length - 4) + ' more'}
         </span>
-        <Link to={ROUTES.watchlist + '?status=reached'} className={TEXT_LINK}>
+        <Link to={ROUTES.watchlist + '?status=reached'} className={ACTION_BUTTON}>
           View reached targets
         </Link>
       </div>

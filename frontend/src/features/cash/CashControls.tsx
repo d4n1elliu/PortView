@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import { formatDate } from '../../lib/format'
-import { FOCUS_OUTLINE, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { FOCUS_OUTLINE, HEADER_LINK, TEXT_INPUT } from '../../lib/styles'
 import type { CashFilters } from './api'
 import { ALL_CASH, CASH_VIEWS, type Cash } from './useCash'
 
@@ -143,10 +143,7 @@ export default function CashControls({ cash }: { cash: Cash }) {
             {active && (
               <button
                 type="button"
-                className={
-                  TEXT_LINK +
-                  ' min-h-11 px-1 max-md:col-start-2 max-md:justify-self-end sm:min-h-10'
-                }
+                className={HEADER_LINK + ' max-md:col-start-2 max-md:justify-self-end'}
                 onClick={() => {
                   currencyControl.current?.focus()
                   filter(history ? { ...ALL_CASH, kind } : ALL_CASH)

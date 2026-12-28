@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import LazyContent from '../../components/ui/LazyContent'
 import { useHeaderDisclosure } from '../../layouts/useHeaderDisclosure'
-import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, FOCUS_OUTLINE, MUTED_TEXT } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import { useNotifications } from './useNotifications'
 
@@ -96,11 +96,11 @@ export default function NotificationBell() {
                 inbox
               </p>
             )}
-            <div className="flex flex-wrap justify-between gap-x-2 px-4 text-sm">
-              <Link to={ROUTES.notifications} className={TEXT_LINK + ' py-3'}>
+            <div className="flex flex-wrap items-center gap-2 px-4 py-3 [&>a]:grow">
+              <Link to={ROUTES.notifications} className={ACTION_BUTTON}>
                 View all notifications
               </Link>
-              <Link to={ROUTES.notificationPreferences} className={TEXT_LINK + ' py-3'}>
+              <Link to={ROUTES.notificationPreferences} className={ACTION_BUTTON}>
                 Preferences
               </Link>
             </div>

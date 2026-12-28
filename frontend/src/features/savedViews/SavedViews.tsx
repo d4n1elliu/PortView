@@ -7,7 +7,7 @@ import Button from '../../components/ui/Button'
 import LoadError from '../../components/ui/LoadError'
 import TrashIcon from '../../components/ui/TrashIcon'
 import { useApiQuery } from '../../hooks/useApiQuery'
-import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { FOCUS_OUTLINE, HEADER_LINK, MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
 import { ROUTES, savedViewPath } from '../../routes'
 import { deleteView, listSavedViews, saveView, type SavedView, type ViewSettings } from './api'
 import { describeView, filterProblem, isModified, PAGE_LABELS } from './settings'
@@ -37,7 +37,7 @@ export default function SavedViews({ active, current }: Props) {
   const [open, setOpen] = useState(false)
   const changed = active && isModified(current, active.settings)
   return (
-    <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="flex max-w-full flex-wrap items-center gap-2">
       {active && (
         <>
           <span className="inline-flex min-w-0 items-center gap-2 rounded-md bg-blue-50 px-2 py-1 font-medium text-blue-900">
@@ -47,12 +47,12 @@ export default function SavedViews({ active, current }: Props) {
           {changed && (
             <>
               <span role="status">Modified</span>
-              <Link className={TEXT_LINK} to={savedViewPath(current.page, active.id)} replace>
+              <Link className={HEADER_LINK} to={savedViewPath(current.page, active.id)} replace>
                 Reset
               </Link>
             </>
           )}
-          <Link className={TEXT_LINK} to={ROUTES[current.page]}>
+          <Link className={HEADER_LINK} to={ROUTES[current.page]}>
             Exit view
           </Link>
         </>
@@ -61,7 +61,7 @@ export default function SavedViews({ active, current }: Props) {
         variant="secondary"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 px-3 text-slate-800"
+        className="px-3"
       >
         <Bookmark /> Saved views
       </Button>

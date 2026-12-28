@@ -206,7 +206,7 @@ it('retries failed history requests and pages through earlier outcomes', async (
   expect(fetch.mock.calls[2][0]).toMatch(/reports\/history\?limit=10&offset=10$/)
   fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
   expect(await screen.findByText(/No deliveries recorded/)).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'report schedules' }).getAttribute('href')).toBe(
+  expect(screen.getByRole('link', { name: 'Report schedules' }).getAttribute('href')).toBe(
     REPORT_SETTINGS,
   )
 })

@@ -4,7 +4,7 @@ import type { FormEvent } from 'react'
 import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
 import { supportsPasskeys } from '../../lib/passkeys'
-import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
 
 interface Props {
   busy: boolean
@@ -82,7 +82,7 @@ function FactorPrompt({
       {allowRecovery && available && (
         <button
           type="button"
-          className={TEXT_LINK + ' text-sm max-sm:min-h-11'}
+          className={ACTION_BUTTON}
           disabled={busy}
           onClick={() => {
             setCode('')

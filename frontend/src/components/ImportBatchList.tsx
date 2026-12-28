@@ -3,7 +3,7 @@ import type { ImportBatch, Page } from '../api/types'
 import { IMPORT_HISTORY_SIZE } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCount, formatDateTime } from '../lib/format'
-import { TEXT_LINK } from '../lib/styles'
+import { ACTION_BUTTON } from '../lib/styles'
 import Badge from './ui/Badge'
 import Card from './ui/Card'
 import LoadState from './ui/LoadState'
@@ -45,7 +45,7 @@ export default function ImportBatchList({ kind, loadBatches, children }: Props) 
                   className="grid items-center gap-x-5 gap-y-1 py-3 wrap-anywhere sm:grid-cols-[1fr_1fr_auto]"
                 >
                   <button
-                    className={TEXT_LINK + ' min-h-9 text-left'}
+                    className={ACTION_BUTTON + ' justify-self-start'}
                     type="button"
                     onClick={() => setBatch(row)}
                   >

@@ -3,13 +3,14 @@ import { Link, useNavigate } from 'react-router'
 
 import { listHoldings } from '../../api/holdings'
 import type { User } from '../../api/types'
+import ActionIcon from '../../components/ui/ActionIcon'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import LoadError from '../../components/ui/LoadError'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { allPositionsClosed } from '../../lib/holdings'
 import { can } from '../../lib/roles'
-import { MUTED_TEXT, TEXT_LINK, SUMMARY_BACKGROUND } from '../../lib/styles'
+import { BUTTON_BASE, HEADER_LINK, MUTED_TEXT, SUMMARY_BACKGROUND } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import { getCashBalances } from '../cash/api'
 import DismissWelcome from './DismissWelcome'
@@ -60,12 +61,14 @@ function Checklist({
 }) {
   const navigate = useNavigate()
   const operations = can(user, 'import_trades')
+  const manageSecurities = can(user, 'manage_securities')
   const steps = [
     {
       ...checks.cash,
       title: 'Opening cash',
       path: ROUTES.cash,
       link: 'Open Cash',
+      catalogue: false,
       details:
         operations && checks.cash.status !== 'complete' ? (
           <>
@@ -86,21 +89,14 @@ function Checklist({
       title: 'Trade history',
       path: ROUTES.trades,
       link: 'Open Trades',
+      catalogue: operations && checks.trades.status !== 'complete' && manageSecurities,
       details:
         operations && checks.trades.status !== 'complete' ? (
           <>
             Choose <strong>Record trade</strong> for a single buy or sell. For a file, open{' '}
             <strong>Import CSV</strong>, choose the file and select <strong>Preview trades</strong>{' '}
-            to check for duplicates before confirming.{' '}
-            {can(user, 'manage_securities') && (
-              <>
-                Add missing tickers in the{' '}
-                <Link to={ROUTES.catalogue} state={fromGuide} className={TEXT_LINK}>
-                  security catalogue
-                </Link>
-                .
-              </>
-            )}
+            to check for duplicates before confirming.
+            {manageSecurities && ' Add missing tickers in the security catalogue.'}
           </>
         ) : (
           <>
@@ -114,6 +110,7 @@ function Checklist({
       title: 'Market prices',
       path: checks.closed ? ROUTES.holdings + '?closed=1' : ROUTES.holdings,
       link: 'Open Holdings',
+      catalogue: !checks.closed && checks.prices.status === 'review' && manageSecurities,
       details: checks.closed ? (
         <>
           Check your closed positions against your statement. Only open positions need a current
@@ -124,17 +121,9 @@ function Checklist({
           In Holdings, check the dates under <strong>Market data</strong>. PortView updates closing
           prices on weekdays.{' '}
           {checks.prices.status === 'review' &&
-            (can(user, 'manage_securities') ? (
-              <>
-                If a price stays stale or missing, verify the ticker in the{' '}
-                <Link className={TEXT_LINK} state={fromGuide} to={ROUTES.catalogue}>
-                  security catalogue
-                </Link>
-                .
-              </>
-            ) : (
-              'If a price stays stale or missing, ask Operations to check the ticker.'
-            ))}
+            (manageSecurities
+              ? 'If a price stays stale or missing, verify the ticker in the security catalogue.'
+              : 'If a price stays stale or missing, ask Operations to check the ticker.')}
         </>
       ),
     },
@@ -203,7 +192,7 @@ function Checklist({
       </div>
       <div className="min-w-0 space-y-4">
         <ol className="space-y-3">
-          {steps.map(({ status, title, summary, details, path, link }, index) => {
+          {steps.map(({ status, title, summary, details, path, link, catalogue }, index) => {
             const done = status === 'complete'
             const review = status === 'review'
             const open = expanded === index
@@ -221,7 +210,7 @@ function Checklist({
                     type="button"
                     aria-expanded={open}
                     aria-controls={id}
-                    className="flex w-full items-start gap-3 rounded-xl p-4 text-left hover:bg-slate-50 focus-visible:-outline-offset-2 sm:gap-4 sm:p-5"
+                    className="flex w-full items-center gap-3 rounded-xl p-4 text-left hover:bg-slate-50 focus-visible:-outline-offset-2 sm:gap-4 sm:p-5"
                     onClick={() => setExpanded(open ? -1 : index)}
                   >
                     <span
@@ -270,9 +259,7 @@ function Checklist({
                     <svg
                       aria-hidden="true"
                       viewBox="0 0 20 20"
-                      className={
-                        'mt-1.5 size-5 shrink-0 text-slate-500' + (open ? ' rotate-180' : '')
-                      }
+                      className={'size-5 shrink-0 text-slate-500' + (open ? ' rotate-180' : '')}
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="1.7"
@@ -289,25 +276,29 @@ function Checklist({
                   className="mx-4 border-t border-slate-200 pt-4 pb-5 text-sm leading-6 text-slate-700 sm:mr-5 sm:ml-17"
                 >
                   <p>{details}</p>
-                  <Link
-                    to={path}
-                    state={fromGuide}
-                    className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 max-sm:w-full rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700 sm:min-h-10"
-                  >
-                    {link} <span aria-hidden="true">→</span>
-                  </Link>
-                  {review && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2 max-sm:[&>a]:w-full">
                     <Link
-                      className={
-                        TEXT_LINK +
-                        ' mt-2 inline-flex min-h-11 items-center justify-center px-3 py-2 max-sm:w-full'
-                      }
-                      to={ROUTES.dataQuality}
+                      to={path}
                       state={fromGuide}
+                      className={
+                        BUTTON_BASE +
+                        ' min-h-10 bg-slate-900 px-4 py-2 text-white hover:bg-slate-700 max-sm:min-h-11'
+                      }
                     >
-                      Review data quality
+                      {link} <ActionIcon name="right" />
                     </Link>
-                  )}
+                    {catalogue && (
+                      <Link className={HEADER_LINK} to={ROUTES.catalogue} state={fromGuide}>
+                        <ActionIcon name="catalogue" />
+                        Security catalogue
+                      </Link>
+                    )}
+                    {review && (
+                      <Link className={HEADER_LINK} to={ROUTES.dataQuality} state={fromGuide}>
+                        Review data quality
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </li>
             )

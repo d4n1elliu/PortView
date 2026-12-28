@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import Button from '../../components/ui/Button'
 import { LOCALE } from '../../config'
 import { formatDate, formatDateTime } from '../../lib/format'
-import { FOCUS_OUTLINE, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON } from '../../lib/styles'
 import HistoryRow, { UnreadIndicator } from '../alerts/HistoryRow'
 import CategoryIcon from './CategoryIcon'
 import type { NotificationItem } from './api'
@@ -71,7 +71,7 @@ export default function NotificationRow({ item, onToggle, busy }: RowProps) {
     >
       {summary}
       <p className="text-slate-600">{detail}</p>
-      <Link className={`inline-block py-1 ${TEXT_LINK} ${FOCUS_OUTLINE}`} to={path}>
+      <Link className={ACTION_BUTTON + ' mt-2'} to={path}>
         {action}
       </Link>
     </HistoryRow>

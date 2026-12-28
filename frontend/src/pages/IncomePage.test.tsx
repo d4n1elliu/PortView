@@ -345,7 +345,7 @@ it('requires a reason to void a payment and reloads the payment history', async 
   )
   expect(screen.getByText(/Payment voided/)).toBeTruthy()
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(screen.getByRole('link', { name: 'audit history' }).getAttribute('href')).toBe(
+  expect(screen.getByRole('link', { name: 'Audit history' }).getAttribute('href')).toBe(
     '/trades#audit',
   )
 })

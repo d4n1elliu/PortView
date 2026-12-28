@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import type { CatalogueEntry } from '../../api/securities'
 import CardSort from '../../components/ui/CardSort'
 import Select from '../../components/ui/Select'
-import { FOCUS_OUTLINE, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, FOCUS_OUTLINE, TEXT_INPUT } from '../../lib/styles'
 import SearchIcon from '../search/SearchIcon'
 import {
   CLEAR_FILTERS,
@@ -47,7 +47,7 @@ export default function CatalogueControls({
           {(view.q || summary) && (
             <button
               type="button"
-              className={TEXT_LINK + ' -my-1 py-1 text-xs'}
+              className={ACTION_BUTTON + ' -my-1'}
               onClick={() => {
                 update(CLEAR_FILTERS)
                 input.current?.focus()

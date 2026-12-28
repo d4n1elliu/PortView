@@ -14,7 +14,7 @@ import {
   formatProfit,
 } from '../../lib/format'
 import { profitColour } from '../../lib/profit'
-import { FOCUS_OUTLINE, SUMMARY_BACKGROUND, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, FOCUS_OUTLINE, SUMMARY_BACKGROUND } from '../../lib/styles'
 import type { CashHistory } from './api'
 import CashWarnings, { type ReviewActivity } from './CashWarnings'
 import type { Cash } from './useCash'
@@ -103,7 +103,7 @@ function DailyBalances({ cash, report, onReview, label }: Props & { label: strin
       <button
         ref={i === initialIndex ? previousAction : undefined}
         type="button"
-        className={TEXT_LINK + ' min-h-11 scroll-mt-6 md:min-h-8'}
+        className={ACTION_BUTTON + ' scroll-mt-6'}
         aria-label={'View activity on ' + formatDate(date)}
         onClick={() => onReview(currency, date, date)}
         disabled={cash.isRefreshing}

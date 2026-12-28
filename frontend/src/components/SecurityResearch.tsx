@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { searchLibrary } from '../api/research'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCount, formatDate } from '../lib/format'
-import { NAME_LINK } from '../lib/styles'
+import { ACTION_BUTTON, NAME_LINK } from '../lib/styles'
 import { researchDocumentPath, researchPath } from '../routes'
 import Card from './ui/Card'
 import LoadState from './ui/LoadState'
@@ -31,7 +31,10 @@ function SecurityResearch({ ticker }: { ticker: string }) {
         {(loaded) => (
           <ul className="space-y-2 text-sm">
             {loaded.items.map((note) => (
-              <li key={note.id} className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <li
+                key={note.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
+              >
                 <Link
                   to={researchDocumentPath(note.id)}
                   state={{ librarySearch }}
@@ -45,10 +48,7 @@ function SecurityResearch({ ticker }: { ticker: string }) {
           </ul>
         )}
       </LoadState>
-      <Link
-        to={researchPath(librarySearch)}
-        className="mt-3 inline-block rounded text-sm font-medium text-blue-800 underline underline-offset-4"
-      >
+      <Link to={researchPath(librarySearch)} className={ACTION_BUTTON + ' mt-3'}>
         Browse {ticker} research
       </Link>
     </Card>

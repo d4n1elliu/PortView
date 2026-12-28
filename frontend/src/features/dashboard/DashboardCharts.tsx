@@ -7,7 +7,7 @@ import PortfolioValueHistory from '../../components/PortfolioValueHistory'
 import Card from '../../components/ui/Card'
 import RankedBarChart, { type RankedBar } from '../../components/ui/RankedBarChart'
 import { formatCurrency, formatPercent, formatProfit } from '../../lib/format'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT } from '../../lib/styles'
 import {
   sectorAllocation,
   type PriceCoverage,
@@ -72,9 +72,9 @@ export default function DashboardCharts({ charts, currency, cashCurrencies, cove
           key={id}
           title={chartNames[id]}
           aside={
-            <span className="flex flex-wrap gap-x-3">
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span>{priceDates}</span>
-              <Link className={TEXT_LINK} to={ROUTES.allocation}>
+              <Link className={ACTION_BUTTON} to={ROUTES.allocation}>
                 View allocation
               </Link>
             </span>

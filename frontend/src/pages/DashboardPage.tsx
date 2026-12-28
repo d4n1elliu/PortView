@@ -21,7 +21,7 @@ import { getWatchlist, unreadPriceAlerts } from '../features/watchlist/api'
 import { useApiQuery } from '../hooks/useApiQuery'
 import PageLayout from '../layouts/PageLayout'
 import { allPositionsClosed, commonCurrency } from '../lib/holdings'
-import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT } from '../lib/styles'
 import { priceCoverage } from '../lib/valuation'
 import { ROUTES } from '../routes'
 
@@ -101,7 +101,7 @@ function DashboardPage() {
           {allPositionsClosed(holdings) && (
             <p className={MUTED_TEXT}>
               All positions are closed.{' '}
-              <Link to={ROUTES.holdings + '?closed=1'} className={TEXT_LINK}>
+              <Link to={ROUTES.holdings + '?closed=1'} className={ACTION_BUTTON}>
                 View closed positions
               </Link>
             </p>

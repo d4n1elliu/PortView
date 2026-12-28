@@ -51,6 +51,25 @@ describe('formatCurrency', () => {
     expect(formatCurrency('4.385000', 'AUD', 4, 4)).toBe('$4.3850')
   })
 
+  it('keeps signs, precision and currencies separate across repeated rows', () => {
+    for (const currency of ['AUD', 'USD', 'JPY', 'BHD']) {
+      const money = (options: Intl.NumberFormatOptions) =>
+        new Intl.NumberFormat('en-AU', {
+          style: 'currency',
+          currency,
+          ...options,
+        }).format(1234.56789)
+      expect(formatCurrency(1234.56789, currency, 6, 4)).toBe(
+        money({ minimumFractionDigits: 4, maximumFractionDigits: 6 }),
+      )
+      expect(formatProfit(1234.56789, currency)).toBe(money({ signDisplay: 'exceptZero' }))
+      expect(formatCompactCurrency(1234.56789, currency)).toBe(money({ notation: 'compact' }))
+      expect(formatCurrency(1234.56789, currency)).toBe(
+        money({ minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      )
+    }
+  })
+
   it('names a currency that is not the local one', () => {
     expect(formatCurrency(10, 'USD')).toBe('USD\u00a010.00')
   })

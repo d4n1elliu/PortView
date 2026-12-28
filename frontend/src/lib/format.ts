@@ -44,6 +44,31 @@ export function formatPoints(fraction: number): string {
 
 const quantityFormatter = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 6 })
 
+const moneyFormats = new Map<string, Intl.NumberFormat>()
+
+function moneyFormatter(
+  currency: string,
+  mode: 'amount' | 'compact' | 'profit',
+  maximumFractionDigits?: number,
+  minimumFractionDigits?: number,
+) {
+  const key = `${currency}:${mode}:${maximumFractionDigits}:${minimumFractionDigits}`
+  const cached = moneyFormats.get(key)
+  if (cached) return cached
+
+  const format = new Intl.NumberFormat(LOCALE, {
+    style: 'currency',
+    currency,
+    maximumFractionDigits,
+    minimumFractionDigits,
+    notation: mode === 'compact' ? 'compact' : 'standard',
+    signDisplay: mode === 'profit' ? 'exceptZero' : 'auto',
+  })
+  if (moneyFormats.size >= 64) moneyFormats.clear()
+  moneyFormats.set(key, format)
+  return format
+}
+
 function isMoneyValue(value: string | number): value is number | Intl.StringNumericLiteral {
   return !Number.isNaN(Number(value))
 }
@@ -71,31 +96,18 @@ export function formatCurrency(
   minDecimals = 2,
 ): string {
   if (!isMoneyValue(value)) return String(value)
-  return new Intl.NumberFormat(LOCALE, {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: minDecimals,
-    maximumFractionDigits: maxDecimals,
-  }).format(value)
+  return moneyFormatter(currency, 'amount', maxDecimals, minDecimals).format(value)
 }
 
 /** Format money in short form for a chart axis, such as "$150K". */
 export function formatCompactCurrency(value: number, currency = DEFAULT_CURRENCY): string {
-  return new Intl.NumberFormat(LOCALE, {
-    style: 'currency',
-    currency,
-    notation: 'compact',
-  }).format(value)
+  return moneyFormatter(currency, 'compact').format(value)
 }
 
 /** Format a profit or loss with its sign, such as "+$812.59" or "-$120.00". */
 export function formatProfit(value: string | number, currency = DEFAULT_CURRENCY): string {
   if (!isMoneyValue(value)) return String(value)
-  return new Intl.NumberFormat(LOCALE, {
-    style: 'currency',
-    currency,
-    signDisplay: 'exceptZero',
-  }).format(value)
+  return moneyFormatter(currency, 'profit').format(value)
 }
 
 /** Format a fraction as a percentage, so 0.0886 becomes "8.9%". */

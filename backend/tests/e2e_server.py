@@ -49,6 +49,21 @@ def seed() -> None:
         seed_users(db, build_demo_users(os.environ))
         bhp = db.scalar(select(Security).where(Security.ticker == "BHP"))
         portfolio = os.environ.get("E2E_PORTFOLIO")
+        if portfolio == "catalogue":
+            _, latest = latest_weekdays(market_today())
+            db.add(Price(security=bhp, price_date=latest, close=45))
+            db.add(Trade(security=bhp, trade_date=latest, side="BUY", quantity=10, price=40))
+            for number in range(1, 28):
+                security = Security(
+                    ticker=f"SEC{number:02d}",
+                    name=f"Sample company {number}",
+                    sector="Industrials",
+                    asset_class="Equity",
+                )
+                day = latest - timedelta(days=7) if number == 27 else latest
+                db.add(Price(security=security, price_date=day, close=number))
+            db.commit()
+            return
         if portfolio == "history":
             january = date(2025, 1, 31)
             february = date(2025, 2, 3)

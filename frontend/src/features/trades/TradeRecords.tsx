@@ -15,6 +15,7 @@ export interface TradeActions {
 
 interface Props {
   trades: TradeRecord[]
+  singleSecurity?: boolean
   reviewId?: number
   actions?: TradeActions
   cards: boolean
@@ -73,7 +74,7 @@ const amounts = {
 
 const metrics = ['quantity', 'price', 'gross', 'fees'] as const
 
-function Cards({ trades, actions, reviewId }: Pick<Props, 'trades' | 'actions' | 'reviewId'>) {
+function Cards({ trades, actions, reviewId, singleSecurity }: Props) {
   return (
     <ul
       aria-label="Trade records"
@@ -86,14 +87,19 @@ function Cards({ trades, actions, reviewId }: Pick<Props, 'trades' | 'actions' |
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-blue-800">
-              <TickerLink ticker={row.ticker} />
+              {!singleSecurity && <TickerLink ticker={row.ticker} />}
               <Side side={row.side} />
             </div>
             <time dateTime={row.trade_date}>{formatDate(row.trade_date)}</time>
           </div>
           <div className="mt-1 flex items-start justify-between gap-2 text-xs text-slate-600">
             <p>
-              <span>{row.security_name}</span> · {row.currency}
+              {!singleSecurity && (
+                <>
+                  <span>{row.security_name}</span> ·{' '}
+                </>
+              )}
+              {row.currency}
             </p>
             <span className="shrink-0">
               <Reference trade={row} reviewId={reviewId} />
@@ -120,8 +126,9 @@ function Cards({ trades, actions, reviewId }: Pick<Props, 'trades' | 'actions' |
   )
 }
 
-export default function TradeRecords({ trades, actions, reviewId, sort, onSort, cards }: Props) {
-  if (cards) return <Cards trades={trades} actions={actions} reviewId={reviewId} />
+export default function TradeRecords(props: Props) {
+  const { trades, actions, reviewId, sort, onSort, cards, singleSecurity } = props
+  if (cards) return <Cards {...props} />
 
   const columns: Column<TradeRecord>[] = [
     {
@@ -175,7 +182,7 @@ export default function TradeRecords({ trades, actions, reviewId, sort, onSort, 
     <DataTable
       label="Trade records"
       compactHeaders
-      columns={columns}
+      columns={singleSecurity ? columns.filter((column) => column.sortKey !== 'ticker') : columns}
       rows={trades}
       getRowKey={(row) => row.id}
       sort={sort}

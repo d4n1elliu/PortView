@@ -160,6 +160,8 @@ export function returnPage(state: unknown): Page | undefined {
   if (from === ROUTES.notificationPreferences)
     return { path: ROUTES.notificationPreferences, label: 'Notification preferences' }
   if (from === ROUTES.catalogue) return { path: ROUTES.catalogue, label: 'Security catalogue' }
+  const ticker = typeof from === 'string' && /^\/securities\/([a-z0-9]{1,12})$/i.exec(from)?.[1]
+  if (ticker) return { path: securityPath(ticker.toUpperCase()), label: ticker.toUpperCase() }
   if (from === ROUTES.statement) {
     const filters = statementFilters(new URLSearchParams(typeof search === 'string' ? search : ''))
     return {

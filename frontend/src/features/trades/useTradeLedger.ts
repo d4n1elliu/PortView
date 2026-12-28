@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
 
 import { listTrades, type TradeQuery } from '../../api/trades'
@@ -11,10 +11,15 @@ import { reviewTarget } from '../dataQuality/review'
 import type { SavedView } from '../savedViews/api'
 import { tradeQuery } from '../savedViews/settings'
 
-export function useTradeLedger(view?: SavedView) {
+interface Options {
+  view?: SavedView
+  fixedTicker?: string
+}
+
+export function useTradeLedger({ view, fixedTicker }: Options) {
   const { state: origin } = useLocation()
   const [layout, setLayout] = useTableLayout()
-  const target = view ? undefined : reviewTarget(origin).trade
+  const target = view || fixedTicker ? undefined : reviewTarget(origin).trade
   const [query, setQuery] = useState<TradeQuery>(() =>
     target
       ? {
@@ -27,9 +32,13 @@ export function useTradeLedger(view?: SavedView) {
     target ? Math.floor((target.number - 1) / PAGE_SIZE) * PAGE_SIZE : 0,
   )
 
+  const requestQuery = useMemo(
+    () => (fixedTicker ? { ...query, filters: { ...query.filters, ticker: fixedTicker } } : query),
+    [query, fixedTicker],
+  )
   const loadTrades = useCallback(
-    (signal: AbortSignal) => listTrades(query, { limit: PAGE_SIZE, offset }, signal),
-    [query, offset],
+    (signal: AbortSignal) => listTrades(requestQuery, { limit: PAGE_SIZE, offset }, signal),
+    [requestQuery, offset],
   )
   const {
     state: trades,
@@ -55,6 +64,8 @@ export function useTradeLedger(view?: SavedView) {
 
   return {
     view,
+    fixedTicker,
+    requestQuery,
     query,
     trades,
     isRefreshing,

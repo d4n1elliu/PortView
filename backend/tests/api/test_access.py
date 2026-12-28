@@ -11,7 +11,7 @@ READ_ENDPOINTS = [
     "/trades",
     "/trades/imports",
 ]
-SECURITY_ENDPOINTS = ["/holdings/BHP", "/securities/BHP/prices"]
+SECURITY_ENDPOINTS = ["/holdings/BHP", "/securities/BHP/prices", "/securities/BHP/history"]
 OPEN_ENDPOINTS = ["/health", "/docs"]
 
 NOT_SIGNED_IN = {"detail": "Sign in to continue."}

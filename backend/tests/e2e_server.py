@@ -35,6 +35,12 @@ def fail_request():
     raise RuntimeError("Private test details")
 
 
+def latest_weekdays(today: date) -> tuple[date, date]:
+    latest = today - timedelta(days=max(0, today.weekday() - 4))
+    previous = latest - timedelta(days=3 if latest.weekday() == 0 else 1)
+    return previous, latest
+
+
 def seed() -> None:
     if (engine.url.host, engine.url.database) != ("db", "portview_e2e_test"):
         raise RuntimeError("Expected the disposable browser test database")
@@ -43,13 +49,48 @@ def seed() -> None:
         seed_users(db, build_demo_users(os.environ))
         bhp = db.scalar(select(Security).where(Security.ticker == "BHP"))
         portfolio = os.environ.get("E2E_PORTFOLIO")
+        if portfolio == "history":
+            january = date(2025, 1, 31)
+            february = date(2025, 2, 3)
+            for day, close in (
+                (january, 40),
+                (february, 45),
+                (date(2025, 4, 30), 41),
+                (date(2025, 6, 30), 43),
+                (date(2025, 7, 31), 46),
+                (date(2025, 8, 29), 44),
+            ):
+                db.add(Price(security=bhp, price_date=day, close=close))
+            # Sorting by quantity used to drop the largest buy from the chart.
+            db.add(
+                Trade(security=bhp, trade_date=date(2025, 1, 3), side="BUY", quantity=10, price=40)
+            )
+            db.add(Trade(security=bhp, trade_date=january, side="BUY", quantity=1000, price=40))
+            for quantity in range(11, 510):
+                db.add(
+                    Trade(
+                        security=bhp, trade_date=february, side="BUY", quantity=quantity, price=45
+                    )
+                )
+            cba = db.scalar(select(Security).where(Security.ticker == "CBA"))
+            db.add(Trade(security=cba, trade_date=january, side="BUY", quantity=10, price=100))
+            db.add(Trade(security=cba, trade_date=february, side="SELL", quantity=10, price=110))
+            db.add(Price(security=cba, price_date=january, close=100))
+            db.add(Price(security=cba, price_date=february, close=110))
+            tls = db.scalar(select(Security).where(Security.ticker == "TLS"))
+            rio = db.scalar(select(Security).where(Security.ticker == "RIO"))
+            previous, latest = latest_weekdays(market_today())
+            db.add(Price(security=tls, price_date=previous, close=3.125))
+            db.add(Price(security=tls, price_date=latest, close=3.125))
+            db.add(Price(security=rio, price_date=latest, close=120))
+            db.commit()
+            return
         if portfolio in ("empty", "review"):
             today = market_today()
             db.add(Price(security=bhp, price_date=today, close=45))
             if portfolio == "empty":
                 cba = db.scalar(select(Security).where(Security.ticker == "CBA"))
-                latest = today - timedelta(days=max(0, today.weekday() - 4))
-                previous = latest - timedelta(days=3 if latest.weekday() == 0 else 1)
+                previous, latest = latest_weekdays(today)
                 db.add(Price(security=cba, price_date=previous, close=125))
                 db.add(Price(security=cba, price_date=latest, close=100))
             if portfolio == "review":

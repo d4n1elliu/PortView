@@ -14,7 +14,7 @@ import {
 
 interface Props {
   query: TradeQuery
-  tickers: string[]
+  tickers?: string[]
   cards: boolean
   onFilter: (filters: Filters) => void
   onSort: (key: TradeSortKey) => void
@@ -58,19 +58,28 @@ export default function TradeFilters({ query, tickers, cards, onFilter, onSort }
         id="trade-filters"
         className={'flex flex-wrap items-end gap-3 pb-4' + (expanded ? '' : ' max-md:hidden')}
       >
-        <div className="grid w-full min-w-0 grid-cols-2 gap-3 text-slate-700 max-[24rem]:grid-cols-1 md:grid-cols-[1fr_0.8fr_1.1fr_1.1fr] lg:max-w-3xl lg:flex-1">
-          <label className="flex min-w-0 flex-col gap-1">
-            Ticker
-            <Select
-              label="Ticker"
-              allLabel="All tickers"
-              options={tickers}
-              fullWidth
-              keepSelection
-              value={filters.ticker}
-              onChange={(ticker) => onFilter({ ...filters, ticker })}
-            />
-          </label>
+        <div
+          className={
+            'grid w-full min-w-0 grid-cols-2 gap-3 text-slate-700 max-[24rem]:grid-cols-1 lg:flex-1 ' +
+            (tickers
+              ? 'md:grid-cols-[1fr_0.8fr_1.1fr_1.1fr] lg:max-w-3xl'
+              : 'md:grid-cols-3 lg:max-w-xl')
+          }
+        >
+          {tickers && (
+            <label className="flex min-w-0 flex-col gap-1">
+              Ticker
+              <Select
+                label="Ticker"
+                allLabel="All tickers"
+                options={tickers}
+                fullWidth
+                keepSelection
+                value={filters.ticker}
+                onChange={(ticker) => onFilter({ ...filters, ticker })}
+              />
+            </label>
+          )}
           <label className="flex min-w-0 flex-col gap-1">
             Side
             <Select
@@ -99,11 +108,13 @@ export default function TradeFilters({ query, tickers, cards, onFilter, onSort }
                 className={TEXT_INPUT + ' sm:w-auto ' + FOCUS_OUTLINE}
                 onChange={(event) => onSort(event.target.value as TradeSortKey)}
               >
-                {Object.entries(TRADE_COLUMNS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
+                {Object.entries(TRADE_COLUMNS)
+                  .filter(([key]) => tickers || key !== 'ticker')
+                  .map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
               </select>
             </label>
             <Button

@@ -38,7 +38,7 @@ function Trades({ view }: { view?: SavedView }) {
   const navigate = useNavigate()
   const [section, setSection] = useState<Section>('Ledger')
   const active = hash === '#audit' ? 'Audit history' : section
-  const ledger = useTradeLedger(view)
+  const ledger = useTradeLedger({ view })
   const importButton = useRef<HTMLButtonElement>(null)
   const [importing, setImporting] = useState(false)
   const [editing, setEditing] = useState<Trade>()

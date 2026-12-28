@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domain.pricing import ASX_SUFFIX, DailyClose, PriceStatus
+from app.domain.trades import TradeSide
 from app.schemas.ledger import Change
 
 
@@ -67,3 +68,22 @@ class PriceRead(BaseModel):
     @classmethod
     def from_price(cls, price: DailyClose) -> "PriceRead":
         return cls(date=price.price_date, close=price.close)
+
+
+class TradeMarker(BaseModel):
+    """Active executions on one date and side, in their original units."""
+
+    trade_date: datetime.date
+    side: TradeSide
+    count: int
+    quantity: Decimal
+    min_price: Decimal
+    max_price: Decimal
+
+
+class SecurityHistory(BaseModel):
+    prices: list[PriceRead]
+    events: list[TradeMarker]
+    price_status: PriceStatus
+    previous_price_date: datetime.date | None
+    day_change: Decimal | None

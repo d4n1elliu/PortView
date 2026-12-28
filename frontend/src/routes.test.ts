@@ -3,6 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { ROUTES, pagesFor, researchDocumentPath, returnPage, securityPath } from './routes'
 
 describe('returnPage', () => {
+  it('restores a ticker without carrying unrelated query parameters or paths', () => {
+    expect(returnPage({ from: '/securities/bhp', search: '?next=//other', hash: '#test' })).toEqual(
+      {
+        path: '/securities/BHP',
+        label: 'BHP',
+      },
+    )
+    expect(returnPage({ from: '/securities/../account' })).toBeUndefined()
+    expect(returnPage({ from: '/securities/BHP%2Ftest' })).toBeUndefined()
+    expect(returnPage({ from: '/securities/1234567890123' })).toBeUndefined()
+  })
+
   it('restores only valid document and passage destinations after sign-in', () => {
     const from = '/research/12'
     expect(returnPage({ from, search: '?next=//other', hash: '#chunk-5' })?.path).toBe(

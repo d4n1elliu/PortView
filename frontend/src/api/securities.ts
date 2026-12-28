@@ -1,5 +1,5 @@
 import { postJson, request } from './client'
-import type { Security, SecurityPrice } from './types'
+import type { Security, SecurityHistory } from './types'
 
 export interface CatalogueEntry extends Security {
   revision: number
@@ -29,6 +29,6 @@ export function listSecurities(signal?: AbortSignal): Promise<Security[]> {
   return request<Security[]>('/securities', { signal })
 }
 
-export function listSecurityPrices(ticker: string, signal?: AbortSignal): Promise<SecurityPrice[]> {
-  return request<SecurityPrice[]>(`/securities/${encodeURIComponent(ticker)}/prices`, { signal })
+export function getSecurityHistory(ticker: string, signal: AbortSignal) {
+  return request<SecurityHistory>(`/securities/${encodeURIComponent(ticker)}/history`, { signal })
 }

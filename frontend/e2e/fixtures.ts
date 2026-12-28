@@ -5,7 +5,7 @@ import { expect, test as base } from '@playwright/test'
 type SignIn = (account?: 'operations' | 'pm' | 'analyst', password?: string) => Promise<void>
 type Stack = { url: string; password: string; inbox: () => string; backendLogs: () => string }
 
-type Portfolio = 'standard' | 'empty' | 'review' | 'research'
+type Portfolio = 'standard' | 'empty' | 'review' | 'research' | 'history'
 
 export const test = base.extend<{ signIn: SignIn }, { stack: Stack; portfolio: Portfolio }>({
   portfolio: ['standard', { scope: 'worker', option: true }],

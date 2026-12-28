@@ -6212,6 +6212,65 @@
         "title": "SecurityEventRead",
         "type": "object"
       },
+      "SecurityHistory": {
+        "properties": {
+          "day_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TradeMarker"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "previous_price_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Price Date"
+          },
+          "price_status": {
+            "enum": [
+              "current",
+              "stale",
+              "missing"
+            ],
+            "title": "Price Status",
+            "type": "string"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PriceRead"
+            },
+            "title": "Prices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "prices",
+          "events",
+          "price_status",
+          "previous_price_date",
+          "day_change"
+        ],
+        "title": "SecurityHistory",
+        "type": "object"
+      },
       "SecurityNotification": {
         "properties": {
           "category": {
@@ -7150,6 +7209,45 @@
           "price"
         ],
         "title": "TradeInput",
+        "type": "object"
+      },
+      "TradeMarker": {
+        "description": "Active executions on one date and side, in their original units.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "max_price": {
+            "title": "Max Price",
+            "type": "string"
+          },
+          "min_price": {
+            "title": "Min Price",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/TradeSide"
+          },
+          "trade_date": {
+            "format": "date",
+            "title": "Trade Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trade_date",
+          "side",
+          "count",
+          "quantity",
+          "min_price",
+          "max_price"
+        ],
+        "title": "TradeMarker",
         "type": "object"
       },
       "TradePage": {
@@ -14402,6 +14500,65 @@
           }
         },
         "summary": "Edit",
+        "tags": [
+          "securities"
+        ]
+      }
+    },
+    "/securities/{ticker}/history": {
+      "get": {
+        "description": "Split-adjusted closes and daily buy and sell events through the market date.",
+        "operationId": "security_history_securities__ticker__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticker",
+            "required": true,
+            "schema": {
+              "title": "Ticker",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Security History",
         "tags": [
           "securities"
         ]

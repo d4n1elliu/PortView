@@ -133,17 +133,25 @@ def list_prices_of_traded_securities(
 
 def list_prices_of_security(db: Session, security_id: int) -> list[DailyClose]:
     """Chart and benchmark series use today's units across the whole date range."""
-    today = market_today()
+    prices, _ = price_history(db, security_id, market_today())
+    return prices
+
+
+def price_history(
+    db: Session, security_id: int, as_of: date
+) -> tuple[list[DailyClose], PriceSnapshot]:
     splits = active_splits(db, {security_id})
     statement = (
         select(Price)
-        .where(Price.security_id == security_id, Price.price_date <= today)
+        .where(Price.security_id == security_id, Price.price_date <= as_of)
         .order_by(Price.price_date)
     )
-    return [
-        DailyClose(p.price_date, price_in_units(p, today, splits), today)
-        for p in db.scalars(statement)
-    ]
+    prices = []
+    latest = previous = None
+    for row in db.scalars(statement):
+        previous, latest = latest, row
+        prices.append(DailyClose(row.price_date, price_in_units(row, as_of, splits), as_of))
+    return prices, price_snapshot(latest, previous, as_of, splits)
 
 
 def latest_price_dates(db: Session, up_to: date | None = None) -> dict[int, date]:

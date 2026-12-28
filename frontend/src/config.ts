@@ -12,8 +12,6 @@ export const PAGE_SIZE = 25
 
 export const IMPORT_HISTORY_SIZE = 10
 
-export const SECURITY_TRADES_LIMIT = 500
-
 export const MIN_PASSWORD_LENGTH = 12
 
 export const RESEARCH_FILE_TYPES = ['.pdf', '.md', '.txt']

@@ -3,29 +3,45 @@ import type { QualityIssue } from './api'
 
 export const categories = ['All', 'Cash', 'Trades', 'Prices'] as const
 export type Category = (typeof categories)[number]
+export type Priority = 'Critical' | 'Warning'
+
+export const issueTypes = {
+  cash_shortfall: { category: 'Cash', label: 'Cash shortfall', priority: 'Critical', order: 0 },
+  missing_deposit: {
+    category: 'Cash',
+    label: 'No deposit recorded',
+    priority: 'Warning',
+    order: 3,
+  },
+  oversold: { category: 'Trades', label: 'Oversold', priority: 'Critical', order: 0 },
+  missing_price: { category: 'Prices', label: 'Missing price', priority: 'Critical', order: 1 },
+  stale_price: { category: 'Prices', label: 'Stale price', priority: 'Warning', order: 2 },
+} as const satisfies Record<
+  QualityIssue['kind'],
+  { category: Exclude<Category, 'All'>; label: string; priority: Priority; order: number }
+>
 
 export function categoryOf(issue: QualityIssue) {
-  switch (issue.kind) {
-    case 'cash_shortfall':
-    case 'missing_deposit':
-      return 'Cash'
-    case 'oversold':
-      return 'Trades'
-    default:
-      return 'Prices'
-  }
+  return issueTypes[issue.kind].category
 }
 
 export function issueKey(issue: QualityIssue) {
   return categoryOf(issue) + ':' + ('ticker' in issue ? issue.ticker : issue.currency)
 }
 
-export interface Review {
+export interface Filters {
   category: Category
   currency: string
+  priority?: Priority
+  query?: string
+  returnsOnly?: boolean
+  offset: number
+}
+
+export interface Review extends Filters {
   fromSetup: boolean
   reviewed: string
-  offset: number
+  secondary?: boolean
 }
 
 interface TradeTarget {

@@ -5,10 +5,10 @@ import type { User } from '../../api/types'
 import Badge from '../../components/ui/Badge'
 import { formatCurrency, formatDate, formatQuantity } from '../../lib/format'
 import { can } from '../../lib/roles'
-import { TEXT_LINK } from '../../lib/styles'
+import { HEADER_LINK, TEXT_LINK } from '../../lib/styles'
 import { ROUTES, securityPath } from '../../routes'
 import type { QualityIssue } from './api'
-import type { Review, ReviewLink } from './review'
+import { issueTypes, type Review, type ReviewLink } from './review'
 
 interface Action {
   label: string
@@ -18,7 +18,7 @@ interface Action {
 
 interface Finding {
   title: string
-  label: string
+  impact: string
   detail: ReactNode
   guidance: string
   action: Action
@@ -27,16 +27,16 @@ interface Finding {
 
 function Figures({ items }: { items: { label: string; value: string; date?: string }[] }) {
   return (
-    <dl className="my-3 flex flex-wrap gap-x-8 gap-y-3 text-sm tabular-nums sm:gap-x-12">
+    <dl className="flex flex-wrap gap-x-5 gap-y-2 tabular-nums">
       {items.map(({ label, value, date }) => (
         <div key={label}>
           <dt className="text-xs font-medium text-slate-600">{label}</dt>
           <dd className="mt-0.5 font-semibold">
             {value}
             {date && (
-              <span className="mt-0.5 block text-xs font-normal text-slate-600">
+              <time dateTime={date} className="mt-0.5 block text-xs font-normal text-slate-600">
                 {formatDate(date)}
-              </span>
+              </time>
             )}
           </dd>
         </div>
@@ -54,7 +54,8 @@ function describe(issue: QualityIssue, user: User): Finding {
       const money = (value: string) => formatCurrency(value, currency)
       return {
         title: currency + ' cash',
-        label: 'Cash shortfall',
+        impact:
+          'Portfolio value and returns including cash are unavailable from the first negative close, even if the balance recovers.',
         detail: (
           <Figures
             items={[
@@ -69,7 +70,7 @@ function describe(issue: QualityIssue, user: User): Finding {
           />
         ),
         guidance: operations
-          ? 'Check the first shortfall against your statement. Use the original date and amount for any missing transfer.'
+          ? 'Compare the first shortfall with your statement. Use the original date and amount for any missing transfer.'
           : 'Compare deposits, withdrawals and trades with your statement. Ask Operations to correct any discrepancies.',
         action: {
           label: 'Review ' + currency + ' history',
@@ -82,7 +83,8 @@ function describe(issue: QualityIssue, user: User): Finding {
     case 'missing_deposit':
       return {
         title: currency + ' cash',
-        label: 'No deposit recorded',
+        impact:
+          'A same-day sale can fund a purchase. A missing deposit record alone does not block returns.',
         detail: (
           <p>
             Trading began on {formatDate(issue.first_trade_on)} without a recorded {currency}{' '}
@@ -97,7 +99,8 @@ function describe(issue: QualityIssue, user: User): Finding {
     case 'oversold':
       return {
         title: issue.ticker + ' sale #' + issue.trade_id,
-        label: 'Oversold',
+        impact:
+          'The sale exceeded the units held. Portfolio value and returns including cash are unavailable from this date.',
         detail: (
           <>
             <p>
@@ -136,18 +139,18 @@ function describe(issue: QualityIssue, user: User): Finding {
       const manage = can(user, 'manage_securities')
       return {
         title: issue.ticker + ' · ' + issue.name,
-        label: issue.kind === 'missing_price' ? 'Missing price' : 'Stale price',
+        impact:
+          issue.kind === 'missing_price'
+            ? 'PortView needs a closing price to value this holding and calculate total value and returns including cash.'
+            : 'The holding uses the last available close. Returns including cash need a current price.',
         detail: (
           <p>
             {formatQuantity(issue.quantity)} {Number(issue.quantity) === 1 ? 'unit' : 'units'} in{' '}
             {currency}.{' '}
             {issue.price_date ? (
-              <>
-                Valuations use the close from {formatDate(issue.price_date)}, more than three
-                weekdays ago.
-              </>
+              <>Last close on {formatDate(issue.price_date)}, more than three weekdays ago.</>
             ) : (
-              'No closing price is available to value this position.'
+              'No closing price on file.'
             )}
           </p>
         ),
@@ -174,21 +177,28 @@ interface Props {
 }
 
 export default function IssueRow({ issue, user, review }: Props) {
-  const { title, label, detail, guidance, action, secondary } = describe(issue, user)
-  const warning = issue.kind === 'stale_price' || issue.kind === 'missing_deposit'
+  const { title, impact, detail, guidance, action, secondary } = describe(issue, user)
+  const { label, priority } = issueTypes[issue.kind]
   return (
-    <li className="flex flex-col gap-3 p-4 text-sm wrap-anywhere sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:p-6">
-      <div className="min-w-0 max-w-2xl">
-        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 className="text-base font-semibold">{title}</h3>
-          <Badge tone={warning ? 'warning' : 'negative'}>{label}</Badge>
+    <li className="grid min-w-0 items-start gap-3 p-4 text-sm wrap-anywhere focus-within:bg-slate-50 sm:gap-x-6 sm:px-6 sm:py-5 md:grid-cols-[1fr_12rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_12rem] lg:gap-x-8">
+      <div className="min-w-0 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-base font-semibold" aria-label={label + ' · ' + title}>
+            {label}
+          </h3>
+          <Badge tone={priority === 'Warning' ? 'warning' : 'negative'}>{priority}</Badge>
         </div>
-        <div className="leading-6 text-slate-800 tabular-nums">{detail}</div>
-        <p className="mt-1 leading-6 text-slate-600">{guidance}</p>
+        <p className="font-medium">{title}</p>
+        <div className="space-y-2 text-slate-700 tabular-nums">{detail}</div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:w-48 sm:shrink-0 sm:flex-col sm:items-end">
+      <div className="min-w-0 space-y-1.5 leading-relaxed md:max-lg:col-start-1">
+        <p>{impact}</p>
+        <p className="text-slate-600">{guidance}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:flex-col md:items-end md:max-lg:col-start-2 md:max-lg:row-span-2 md:max-lg:row-start-1">
         <Link
-          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 font-medium hover:bg-slate-50 sm:min-h-10"
+          id={'review-' + review.reviewed}
+          className={HEADER_LINK + ' text-center max-sm:w-full'}
           to={action.path}
           state={{ fromQuality: review, ...action.target } satisfies ReviewLink}
         >
@@ -196,9 +206,15 @@ export default function IssueRow({ issue, user, review }: Props) {
         </Link>
         {secondary && (
           <Link
-            className={TEXT_LINK + ' py-2'}
+            id={'secondary-' + review.reviewed}
+            className={TEXT_LINK + ' py-2 text-center max-sm:min-h-11 max-sm:w-full'}
             to={secondary.path}
-            state={{ fromQuality: review, ...secondary.target } satisfies ReviewLink}
+            state={
+              {
+                fromQuality: { ...review, secondary: true },
+                ...secondary.target,
+              } satisfies ReviewLink
+            }
           >
             {secondary.label}
           </Link>

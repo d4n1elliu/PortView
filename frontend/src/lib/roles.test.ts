@@ -30,7 +30,7 @@ describe('allowedActions', () => {
       'View everything, Manage allocation targets',
     )
     expect(allowedActions(user(['export_statements']))).toBe(
-      'View everything, Export statement positions',
+      'View everything, Export statement positions and broker differences',
     )
     expect(allowedActions(user(['export_ledgers']))).toBe(
       'View everything, Export cash transfers and income payments',

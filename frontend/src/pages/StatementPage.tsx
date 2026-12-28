@@ -167,7 +167,7 @@ function StatementView({
       </section>
       {!changed && comparing && (
         <Suspense fallback={<p className={MUTED_TEXT + ' print:hidden'}>Loading comparison…</p>}>
-          <BrokerComparison report={report} />
+          <BrokerComparison report={report} canExport={canExport} />
         </Suspense>
       )}
       {changed ? (

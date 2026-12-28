@@ -1,7 +1,15 @@
+import { parse } from 'csv-parse/browser/esm/sync'
 import { describe, expect, it } from 'vitest'
 
 import type { StatementPosition } from '../api/statement'
-import { brokerPositions, displayAmount, reconcile } from './reconciliation'
+import {
+  brokerPositions,
+  differencesCsv,
+  displayAmount,
+  filterBalances,
+  reconcile,
+  type ComparisonFilters,
+} from './reconciliation'
 
 const statement = {
   date_to: '2026-03-31',
@@ -123,5 +131,93 @@ describe('closing balances', () => {
     )
     expect(row.status).toBe('Broker only')
     expect(reconcile({ ...statement, positions: [] }, new Map([['RIO', 0n]]), '')).toEqual([])
+  })
+})
+
+describe('reviewing discrepancies', () => {
+  const report = {
+    ...statement,
+    positions: [
+      { ...position('BHP', '10.2'), name: 'Broken Hill' },
+      position('TLS', '100'),
+      position('RIO', '0', true),
+      position('VAS', '20'),
+    ],
+  }
+  const positions = brokerPositions('ticker,quantity\nBHP,10\nVAS,20\nXYZ,30', report)
+  const rows = reconcile(report, positions, '1,000.09')
+  const defaults: ComparisonFilters = { query: '', status: 'all', balance: 'all' }
+
+  it('combines ticker, company and cash searches with the selected balance and status', () => {
+    const tickers = (filters: Partial<ComparisonFilters>) =>
+      filterBalances(rows, 'AUD', { ...defaults, ...filters }).map((row) => row.ticker)
+    expect(tickers({ query: '  bHp.ax ' })).toEqual(['BHP'])
+    expect(tickers({ query: 'Hill', status: 'Different' })).toEqual(['BHP'])
+    expect(tickers({ query: 'x' })).toEqual(['XYZ'])
+    expect(tickers({ query: 'cash' })).toEqual([null])
+    expect(tickers({ balance: 'cash', status: 'Different' })).toEqual([null])
+    expect(tickers({ balance: 'positions', status: 'review' })).toEqual([
+      'BHP',
+      'RIO',
+      'TLS',
+      'XYZ',
+    ])
+    expect(tickers({ status: 'PortView only' })).toEqual(['TLS'])
+    expect(tickers({ status: 'Broker only' })).toEqual(['XYZ'])
+    expect(tickers({ status: 'Check ledger' })).toEqual(['RIO'])
+    expect(tickers({ status: 'Match' })).toEqual(['VAS'])
+    expect(tickers({ query: 'VAS', status: 'review' })).toEqual([])
+    expect(tickers({})).toEqual([null, 'BHP', 'RIO', 'TLS', 'XYZ', 'VAS'])
+  })
+
+  it('keeps a cash balance distinct from a holding named CASH and respects currency suffixes', () => {
+    const other = { ...statement, currency: 'USD', positions: [position('CASH', '4')] }
+    const balances = reconcile(
+      other,
+      brokerPositions('ticker,quantity\nCASH,4\nCASH.AX,2', other),
+      '1',
+    )
+    expect(
+      filterBalances(balances, 'USD', { ...defaults, query: 'cash.ax' }).map((row) => row.ticker),
+    ).toEqual(['CASH.AX'])
+    expect(
+      filterBalances(balances, 'USD', { ...defaults, query: 'cash', balance: 'cash' }),
+    ).toMatchObject([{ ticker: null }])
+  })
+
+  it('exports only review rows with exact balances and blanks for unknowns', () => {
+    expect(differencesCsv(report, rows)).toBe(
+      [
+        'as_of,currency,balance_type,ticker,name,portview,broker,difference,status',
+        '2026-03-31,AUD,cash,,,1000.10,1000.09,-0.01,Different',
+        '2026-03-31,AUD,units,BHP,Broken Hill,10.2,10,-0.2,Different',
+        '2026-03-31,AUD,units,RIO,RIO,,0,,Check ledger',
+        '2026-03-31,AUD,units,TLS,TLS,100,0,-100,PortView only',
+        '2026-03-31,AUD,units,XYZ,,0,30,30,Broker only',
+        '',
+      ].join('\r\n'),
+    )
+  })
+
+  it('preserves fractional units and escapes spreadsheet text without changing negative amounts', () => {
+    const source = {
+      ...statement,
+      positions: [
+        { ...position('ABC', '999999999999.000001'), name: 'Capital, "A"\nFund' },
+        { ...position('DEF', '1'), name: '  =1+1' },
+      ],
+    }
+    const file = brokerPositions('ticker,quantity,notes\nABC,999999999999.000002,private', source)
+    const csv = differencesCsv(source, reconcile(source, file, '-0.01'))
+    const [cash, abc, def] = parse(csv, { columns: true })
+    expect(cash).toMatchObject({ broker: '-0.01', difference: '-1000.11' })
+    expect(abc).toMatchObject({
+      name: 'Capital, "A"\nFund',
+      portview: '999999999999.000001',
+      broker: '999999999999.000002',
+      difference: '0.000001',
+    })
+    expect(def).toMatchObject({ name: '\t  =1+1', difference: '-1' })
+    expect(csv).not.toContain('private')
   })
 })

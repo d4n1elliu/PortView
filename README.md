@@ -30,7 +30,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Notification centre.** Review health alerts, watchlist targets, report deliveries and account activity in one inbox. Pause or mute categories in the bell without losing their history.
 - **Dashboard.** Market value, realised and unrealised profit, sector allocation, the portfolio's value over time, and a choice of price or total return against a benchmark. After the last sale, you can still see realised profit, review historical returns and open the list of closed positions.
 - **Portfolio statements.** Reconcile opening and closing values for one currency, review the cash movements and gain or loss for each position, then print or save a PDF.
-- **Broker reconciliation.** Compare a broker’s closing quantities and cash with a statement, then filter the results to balances that need review.
+- **Broker reconciliation.** Compare closing quantities and cash, search by ticker or company, filter by mismatch type and export the differences.
 - **Return contributions.** See how each holding and sector affected the portfolio return, including sales, fees and recorded income.
 - **Risk and drawdown.** Compare volatility and declines with the benchmark. Check when the largest decline started, where it bottomed out and whether the portfolio recovered.
 - **Login and roles.** Sign in to access the portfolio. Each role has its own permissions. With email delivery configured, users can request a password reset from the sign-in page.
@@ -186,11 +186,11 @@ The authenticated, read-only `GET /portfolio/value-history` endpoint accepts `cu
 
 **Each role has its own permissions.**
 
-| Role              | View portfolio  | Export CSVs for trades, positions, cash and income | Manage trades and catalogue | Upload research | Save allocation targets |
-| ----------------- | --------------- | ------------------------------------------------- | --------------------------- | --------------- | ----------------------- |
-| Operations        | Yes             | Yes                                               | Yes                         | Yes             | Yes                     |
-| Portfolio Manager | Yes             | Yes                                               | No                          | No              | Yes                     |
-| Analyst           | Yes             | No                                                | No                          | Yes             | No                      |
+| Role              | View portfolio | Export trades, positions, broker differences, cash and income | Manage trades and catalogue | Upload research | Save allocation targets |
+| ----------------- | -------------- | ------------------------------------------------------------ | --------------------------- | --------------- | ----------------------- |
+| Operations        | Yes            | Yes                                                          | Yes                         | Yes             | Yes                     |
+| Portfolio Manager | Yes            | Yes                                                          | No                          | No              | Yes                     |
+| Analyst           | Yes            | No                                                           | No                          | Yes             | No                      |
 
 **The code is layered.** A route calls a service, and a service uses the models. Routes hold no business rules and services hold no HTTP code.
 
@@ -462,7 +462,7 @@ The authenticated API accepts `date_from`, `date_to` and `currency` on `GET /por
 
 ### Broker reconciliation
 
-Go to **Dashboard → Statement**, apply the closing date and currency, then select **Compare with broker**. Choose a complete positions CSV, enter the broker’s closing cash balance or provide both. Select **Compare balances**. Every signed-in role can run this check in the browser. PortView does not upload or store the broker data, change the ledger or include the comparison in printed statements.
+Go to **Dashboard → Statement**, apply the closing date and currency, then select **Compare with broker**. Choose a complete positions CSV, enter the broker’s closing cash balance or provide both. Select **Compare balances**. Every signed-in role can run this check in the browser. PortView keeps broker data in the current tab, leaves the ledger unchanged and excludes the comparison from printed statements.
 
 Use **Download CSV template** for a blank file, or export positions from PortView to compare two snapshots for the same closing date. This example covers two positions at the close of 31 March 2026.
 
@@ -475,7 +475,9 @@ CBA,20,AUD,2026-03-31
 - Use a UTF-8 CSV up to 1 MB with at most 5,000 rows and one row per ticker. Accepted ticker headings are `ticker`, `symbol`, `code` and `asx_code`. Quantity headings are `quantity`, `units`, `shares` and `closing_units`. AUD tickers can have a `.AX` suffix. Use up to six decimal places for units and two for cash.
 - The `currency` and `as_of` columns are optional. If present, every row must match the statement currency and end date (YYYY-MM-DD). If omitted, verify these yourself. Remove unused columns from the template. Trade history and duplicate tickers are rejected.
 - **Difference** is the broker balance minus the PortView balance. A missing position counts as zero. Closed positions with zero units on both sides are skipped. **Check ledger** flags oversold positions or unavailable cash. A cash-only check skips holdings. A positions-only check skips cash.
-- Select **Needs review only** to hide matches. Review trades and cash in a new tab, then refresh the statement and run the check again after any corrections. Closing the comparison, editing statement filters or refreshing the statement clears broker data.
+- **Search balances** by ticker, PortView company name or cash. When both cash and positions are present, use **Balance type** to focus on either. Under **Comparison status**, select **Needs review only** to hide matches or choose a specific result such as **Broker only**. These filters apply across every page and leave the statement search and totals unchanged.
+- **Export differences CSV** is available to Operations and Portfolio Managers. It saves all rows needing review under the current filters, across all pages. The file includes the closing date, currency, cash or units, ticker, PortView name, both balances, difference and status. Matches are excluded. **Check ledger** rows leave the unknown PortView balance and difference blank. The file is created in the browser and omits extra columns from the broker file.
+- Review trades and cash in a new tab, then refresh the statement and compare again after corrections. **Clear filters** restores all balances. **Clear**, closing the comparison, changing the statement filters or refreshing the statement removes broker data from the page. Downloaded files remain on your device.
 
 ### Money-weighted returns
 
@@ -774,7 +776,7 @@ Run `npm --prefix frontend run test:e2e -- ledger-exports.spec.ts` to check expo
 
 Run `npm --prefix frontend run test:e2e -- research.spec.ts` to check library search, passage links through sign-in, uploads, duplicate handling, mobile filters, security links and accessibility during refresh.
 
-Run `npm --prefix frontend run test:e2e -- auth-layout.spec.ts account-sections.spec.ts reporting.spec.ts production.spec.ts` to check login and account focus, report navigation, CSV and print output, broker comparison and cache headers.
+Run `npm --prefix frontend run test:e2e -- auth-layout.spec.ts account-sections.spec.ts reporting.spec.ts production.spec.ts` to check login and account focus, report navigation, CSV and print output, filtered broker downloads, export permissions and cache headers.
 
 Run `npm --prefix frontend run test:e2e -- passkeys.spec.ts` to test enrolment, sign-in, device changes and single-use recovery with Chromium's virtual authenticator on `localhost`. These tests disable traces and screenshots to keep recovery codes out of recordings.
 

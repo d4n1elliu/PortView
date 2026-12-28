@@ -1987,9 +1987,12 @@ export interface components {
             total: string;
         };
         IncomePage: {
+            first_date: string | null;
             items: components["schemas"]["PaymentRead"][];
+            last_date: string | null;
             limit: number;
             offset: number;
+            securities: number;
             total: number;
             totals: components["schemas"]["IncomeTotals"][];
             years: number[];
@@ -4169,6 +4172,10 @@ export interface operations {
             query?: {
                 ticker?: string | null;
                 year?: number | null;
+                kind?: components["schemas"]["IncomeKind"] | null;
+                currency?: string | null;
+                sort?: "paid_on" | "ticker" | "kind" | "amount";
+                order?: "asc" | "desc";
                 limit?: number;
                 offset?: number;
             };
@@ -4270,6 +4277,7 @@ export interface operations {
                 date_to?: string | null;
                 currency?: string | null;
                 ticker?: string | null;
+                kind?: components["schemas"]["IncomeKind"] | null;
             };
             header?: never;
             path?: never;

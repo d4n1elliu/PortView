@@ -85,6 +85,13 @@ def test_download_tracks_imports_voids_and_rollbacks(
     assert result.status_code == 201
     exported = download(operations, ledger)
     assert rows(exported) == [header.split(","), entry.split(","), other.split(",")]
+    if ledger == "income":
+        assert rows(download(operations, ledger, kind="distribution", ticker="bhp")) == [
+            header.split(","),
+            other.split(","),
+        ]
+        assert operations.get("/income/export?kind=transfer").status_code == 422
+        assert operations.get("/cash/export?kind=distribution").status_code == 422
     matches = preview(operations, ledger, exported)["rows"]
     assert all(row["saved_id"] for row in matches)
     assert (

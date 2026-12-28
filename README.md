@@ -17,7 +17,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Trades.** Review buys, sells and fees by currency in a table or on cards. Operations can record trades, preview CSV imports, check duplicates, correct or void individual trades and roll back imports.
 - **Cash.** Record transfers individually or import and export them as CSV. Review duplicates and projected cash balances by currency before confirming. Trace individual entries and roll back a file from import history.
 - **Money-weighted returns.** See how the timing and size of transfers affect your return and compare it with the time-weighted return including cash.
-- **Income.** Record dividends and distributions individually or import and export them as CSV. Preview duplicates and net income by currency, compare monthly receipts with the previous year and see each holding's yield on cost.
+- **Income.** Record dividends and distributions, review payments by currency and export filtered results. Compare monthly receipts with the previous year and trace each holding’s income back to its payments.
 - **Corporate actions.** Preview, record and reverse stock splits and consolidations on Trades or a security’s page. Each change appears in audit history.
 - **Allocation.** Compare current, target and projected weights by currency. Filter positions by drift, concentration or price issues and review simulated trades and cash.
 - **Price scenarios.** Compare how the same market, sector and holding price changes would affect the current portfolio and a rebalance preview.
@@ -105,6 +105,10 @@ The authenticated `GET /trades` response includes `gross` on each trade and an `
 
 **Cash income.** On Income, enter the net amount received for the whole position in the security's currency. The payment date may fall after a sale. To correct a receipt, void it with a reason and enter the replacement. Total P&L includes realised trading profit, unrealised profit and recorded income. Market value and cost basis exclude cash income. Historical holdings include payments through the selected date.
 
+**Payment history.** In **Income → Payments**, filter by ticker, calendar year, income type or currency. The summary covers all matching active payments across every page. It shows the payment dates, number of securities and the split between dividends and distributions for each currency. Sort the table by date, ticker, type or net cash. In the phone layout, open **Filters and sort** above the cards. Net cash sorts by the recorded amount without currency conversion.
+
+`GET /income` accepts `ticker`, `year`, `kind` and `currency`. Set `sort` to `paid_on` (default), `ticker`, `kind` or `amount`, with `order=asc` or `order=desc` (default). The summary fields `securities`, `first_date`, `last_date` and `totals` use the same filters as the rows.
+
 **Income imports.** In **Income → Import CSV**, Operations can download the [income template](frontend/public/income-payments-template.csv). Add one row per payment. PortView credits cash automatically, so leave these payments out of deposit files.
 
 ```csv
@@ -119,7 +123,9 @@ Select **Preview payments** to review new amounts by currency. PortView skips ma
 
 In **Income → Import history**, select a file to inspect its saved rows. Operations can enter a reason and select **Confirm rollback** to void the remaining active payments. PortView preserves the audit trail and blocks individual voids and rollbacks that would create a new end-of-day cash shortfall. To import the same file again, roll it back first. The duplicate check also recognises renamed files.
 
-**Income analytics.** Open **Income → Analytics** and choose a ticker or calendar year. The current year runs through today in the market time zone and compares with the same dates last year. Earlier years compare January through December. **Monthly figures** separates dividends from distributions. If the prior period has no receipts, only the cash change is shown. Each currency has its own totals and shares. Select **Sector** to group the filtered payments by the security's current sector.
+**Income analytics.** Open **Income → Analytics** and choose a ticker, calendar year and, when available, currency. In **Compare years**, the current year runs through today in the market time zone and uses the same dates last year for comparison. Earlier years compare January through December. If the prior period has no receipts, PortView shows only the cash change.
+
+Choose **Payment type** to see monthly dividends and distributions stacked together, or open **Monthly figures** for exact amounts. Analytics always includes both payment types. Select **Sector** to group income by the security’s current sector. In **Holding**, choose **View payments** to open the receipts for that ticker and year.
 
 **Yield on cost.** For each holding that paid income in the selected period, PortView divides net receipts over the 12 months ending on the report date by the remaining purchase cost, including buy fees. For example, $45 received on a holding that cost $1,000 gives 4.50%. Splits preserve cost. Whole-position payments can arrive after a sale, so PortView keeps them in income but withholds the yield for closed positions, incomplete trade histories and holdings bought or sold during those 12 months. Only recorded, active payments count. Missing receipts can understate the result.
 
@@ -142,11 +148,11 @@ In **Cash → Import history**, select a filename to review its saved rows. Oper
 **Cash and income exports.** Operations and Portfolio Managers can open **Cash** or **Income**, select **Export CSV**, check the inclusive dates and currency, then select **Download CSV**. Changing the export filters leaves the page filters unchanged. Both downloads include active entries from every page, oldest first. Voided entries, rolled-back rows and operator names are excluded. If nothing matches, adjust the filters in the dialog.
 
 - **Cash** downloads deposits and withdrawals with their references. The amount is positive for both, and `kind` identifies the direction. The **As of** date caps historical exports. Trades, fees and income stay out of this file to avoid double-counting.
-- **Income** downloads net dividends and distributions in each security's currency. The dialog starts with the selected ticker and year. In **Analytics**, it uses the displayed currency and period, excluding the prior-year comparison.
+- **Income** downloads net dividends and distributions in each security's currency. The dialog starts with the selected ticker, year, payment type and currency. In **Analytics**, it starts with both payment types for the displayed currency and period, excluding the prior-year comparison.
 
 Both files use the columns from the UTF-8 import templates. PortView follows [OWASP’s CSV guidance for Excel](https://owasp.org/www-community/attacks/CSV_Injection) by prefixing formula-like references with a tab inside the quoted field. Import preview trims this tab. When reimporting a large export, split it into files within the import limits (1 MiB and 5,000 data rows by default), each with the same header. Duplicate checks still apply.
 
-The API accepts optional `date_from`, `date_to` and `currency` filters on `GET /cash/export` and `GET /income/export`. Income also accepts `ticker`. Both return a CSV attachment or HTTP 204 when no entries match.
+The API accepts optional `date_from`, `date_to` and `currency` filters on `GET /cash/export` and `GET /income/export`. Income also accepts `ticker` and `kind` (`dividend` or `distribution`). Both return a CSV attachment or HTTP 204 when no entries match.
 
 **Running balances.** Each day starts with deposits, followed by trades in execution order, net income on the payment date and withdrawals. Purchases include fees and sale proceeds are net of fees. Each trade’s cash movement rounds to cents once. Splits do not move cash. Choose **As of** for a read-only view through a past date. **Transfers only** hides trades and income from the list while keeping them in the balances. The assistant can read totals by currency and date without transfer references or operator names.
 
@@ -717,6 +723,8 @@ Run `npm --prefix frontend run test:e2e -- watchlist.spec.ts` to check target ed
 Run `npm --prefix frontend run test:e2e -- allocation.spec.ts allocation-prices.spec.ts` to check mobile and desktop allocation views, whole-unit projections, price scenarios, stale price warnings and preview permissions.
 
 Run `npm --prefix frontend run test:e2e -- trades.spec.ts ledger.spec.ts` to check the mobile ledger, filtered CSV exports, audit links, dialog focus, duplicate detection and rollback.
+
+Run `npm --prefix frontend run test:e2e -- income.spec.ts` to check payment entry, sorting, filtered exports, voids, keyboard navigation and the mobile path from a holding in Analytics to its payments.
 
 Run `npm --prefix frontend run test:e2e -- first-portfolio.spec.ts onboarding.spec.ts` to check the guide, permissions, dismissal and keyboard navigation. The phone walkthrough starts its own empty portfolio with a current test price and records a deposit, buy and sale through the forms.
 

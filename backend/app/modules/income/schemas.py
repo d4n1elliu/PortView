@@ -12,6 +12,16 @@ from app.schemas.ledger import LedgerExportFilters
 
 class IncomeExportFilters(LedgerExportFilters):
     ticker: str | None = Field(None, min_length=1, max_length=12)
+    kind: IncomeKind | None = None
+
+
+class PaymentQuery(BaseModel):
+    ticker: str | None = Field(None, max_length=12)
+    year: int | None = Field(None, ge=1, le=9999)
+    kind: IncomeKind | None = None
+    currency: str | None = Field(None, pattern="^[A-Z]{3}$")
+    sort: Literal["paid_on", "ticker", "kind", "amount"] = "paid_on"
+    order: Literal["asc", "desc"] = "desc"
 
 
 class PaymentInput(BaseModel):
@@ -74,6 +84,9 @@ class IncomePreview(BaseModel):
 class IncomePage(Page[PaymentRead]):
     totals: list[IncomeTotals]
     years: list[int]
+    securities: int
+    first_date: date | None
+    last_date: date | None
 
 
 class IncomeMonth(BaseModel):

@@ -31,8 +31,9 @@ for (const { pageName, path, unit, row } of ledgers) {
       await expect(open).toBeEnabled()
       await expectNoHorizontalOverflow(page.locator('html'))
       if (path === '/income') {
+        await page.getByRole('button', { name: /Filters and sort/ }).click()
         await page.getByLabel('Calendar year').selectOption('2025')
-        await page.getByLabel('Ticker').selectOption('BHP')
+        await page.getByLabel('Ticker', { exact: true }).selectOption('BHP')
       } else {
         await page.getByLabel('Currency').selectOption('AUD')
       }

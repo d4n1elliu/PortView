@@ -16,7 +16,10 @@ test('Operations can review income, reconcile cash and roll back only the new pa
 }) => {
   await page.goto('/income')
   await signIn()
-  const original = page.getByRole('row', { name: /BHP.*15\.00/ })
+  const original = page
+    .getByRole('list', { name: 'Income payments' })
+    .getByRole('listitem')
+    .filter({ hasText: /BHP.*15\.00/ })
   await expect(original).toBeVisible()
   const dialog = page.getByRole('dialog')
   await page.getByRole('button', { name: 'Import CSV' }).tap()
@@ -60,6 +63,7 @@ test('Operations can review income, reconcile cash and roll back only the new pa
   await expect(page.getByText(/Import #\d+ · Row [24]/)).toHaveCount(2)
   await expect(page.getByText('$30.55')).toBeVisible()
   await expectNoHorizontalOverflow(page.locator('html'))
+  await page.getByRole('button', { name: /Filters and sort/ }).tap()
   await page.getByLabel('Calendar year').selectOption('2025')
   await page.getByRole('button', { name: 'Analytics' }).tap()
   await page.getByText('Monthly figures').tap()

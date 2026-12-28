@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, it, expect, vi } from 'vitest'
 import type { components } from '../api/generated/schema'
 import type { User } from '../api/types'
-import type { IncomeReport } from '../features/income/api'
+import type { IncomePage as Payments, IncomeReport } from '../features/income/api'
 import { AuthContext } from '../lib/auth'
 import { saveFile } from '../lib/download'
 import IncomePage from './IncomePage'
@@ -73,7 +73,8 @@ function renderIncome(
   {
     analytics = () => Response.json(report),
     total = 1,
-  }: { analytics?: () => Response; total?: number } = {},
+    totals = [{ currency: 'AUD', dividends: '35.90', distributions: '0', total: '35.90' }],
+  }: { analytics?: () => Response; total?: number; totals?: Payments['totals'] } = {},
 ) {
   const user: User = {
     name: 'Test',
@@ -86,15 +87,18 @@ function renderIncome(
     ticker: 'BHP',
     amount: '35.90',
     currency: 'AUD',
-    kind: 'dividend',
+    kind: 'dividend' as const,
     paid_on: '2026-03-15',
     recorded_by: 'Operations',
+    import_batch_id: null,
+    import_row: null,
+    voided_at: null,
   }
   const fetch = vi.fn(async (url: string, init: RequestInit) => {
     if (url.endsWith('/securities'))
       return Response.json([
-        { ticker: 'BHP', currency: 'AUD' },
-        { ticker: 'INTL', currency: 'USD' },
+        { ticker: 'BHP', currency: 'AUD', name: 'BHP Group' },
+        { ticker: 'INTL', currency: 'USD', name: 'International' },
       ])
     if (url.includes('/income/analytics')) return analytics()
     if (url.endsWith('/void')) {
@@ -113,12 +117,13 @@ function renderIncome(
       years: [2026, 2025],
       limit: 25,
       total: filtered ? 0 : total,
+      securities: filtered ? 0 : totals.length,
+      first_date: filtered ? null : total > 1 ? '2025-01-01' : item.paid_on,
+      last_date: filtered ? null : item.paid_on,
       offset,
       items: filtered ? [] : [{ ...item, id: offset + 1 }],
-      totals: filtered
-        ? []
-        : [{ currency: 'AUD', dividends: '35.90', distributions: '0', total: '35.90' }],
-    })
+      totals: filtered ? [] : totals,
+    } satisfies Payments)
   })
   vi.stubGlobal('fetch', fetch)
   vi.stubGlobal('matchMedia', () => new EventTarget())
@@ -159,6 +164,106 @@ it('shows payments and filter totals without write controls for analysts', async
   expect(screen.queryByText('Total income (AUD)')).toBeNull()
   fireEvent.click(screen.getByText('Clear filters'))
   expect(await screen.findByText('Total income (AUD)')).toBeTruthy()
+})
+
+it('keeps totals and payment mix separate for each currency across pages', async () => {
+  renderIncome(false, {
+    total: 26,
+    totals: [
+      { currency: 'AUD', dividends: '75', distributions: '25', total: '100' },
+      { currency: 'USD', dividends: '0', distributions: '10', total: '10' },
+    ],
+  })
+  const summary = within(await screen.findByRole('region', { name: 'Income summary' }))
+  expect(summary.getByText('26 payments')).toBeTruthy()
+  expect(summary.getByText('2 securities')).toBeTruthy()
+  expect(summary.getByText('01 Jan 2025')).toBeTruthy()
+  expect(summary.getByText('15 Mar 2026')).toBeTruthy()
+  expect(summary.getByText('Total income (AUD)')).toBeTruthy()
+  expect(summary.getByText('Total income (USD)')).toBeTruthy()
+  expect(summary.getByText('$100.00')).toBeTruthy()
+  expect(summary.getByText(/10\.00$/, { selector: 'span' })).toBeTruthy()
+  expect(summary.queryByText(/110\.00/)).toBeNull()
+  expect(summary.getByText('75.0%')).toBeTruthy()
+  expect(summary.getByText('25.0%')).toBeTruthy()
+  expect(summary.getByText('100.0%')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+  await screen.findByText('26–26 of 26')
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Payment history' }))
+  expect(summary.getByText('26 payments')).toBeTruthy()
+})
+
+it('sorts the full ledger from the table and cards and preserves the selection across views', async () => {
+  const fetch = renderIncome(true, { total: 26 })
+  fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
+  await screen.findByText('26–26 of 26')
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Net cash' }))
+  await screen.findByText('1–1 of 26')
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain('offset=0&sort=amount&order=asc')
+  fireEvent.click(screen.getByRole('button', { name: 'Cards' }))
+  const cards = within(screen.getByRole('list', { name: 'Income payments' }))
+  expect(cards.getByText('BHP Group')).toBeTruthy()
+  expect(cards.getByText('Manual entry')).toBeTruthy()
+  expect(screen.getByLabelText('Sort by')).toHaveProperty('value', 'amount')
+  fireEvent.click(screen.getByRole('button', { name: 'Sort descending' }))
+  await screen.findByText('1–1 of 26')
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain('sort=amount&order=desc')
+  await openAnalytics()
+  await screen.findByText('Monthly income')
+  fireEvent.click(screen.getByRole('button', { name: 'Payments' }))
+  await screen.findByRole('list', { name: 'Income payments' })
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }))
+  expect(screen.getByRole('columnheader', { name: 'Net cash' }).getAttribute('aria-sort')).toBe(
+    'descending',
+  )
+})
+
+it('keeps stale payments read only during refresh and recovers from a failed request', async () => {
+  const fetch = renderIncome(true)
+  const voidButton = await screen.findByRole('button', { name: 'Void BHP payment 1' })
+  let finish!: (response: Response) => void
+  fetch.mockReturnValueOnce(
+    new Promise<Response>((resolve) => {
+      finish = resolve
+    }),
+  )
+  fireEvent.change(screen.getByLabelText('Income type'), { target: { value: 'dividend' } })
+  const summary = screen.getByRole('region', { name: 'Income summary' })
+  expect(summary.getAttribute('aria-busy')).toBe('true')
+  expect(within(summary).getByText('Updating…')).toBeTruthy()
+  expect(voidButton).toHaveProperty('disabled', true)
+  expect(screen.getByRole('button', { name: 'Export CSV' })).toHaveProperty('disabled', true)
+  finish(Response.json({ detail: 'Payments unavailable' }, { status: 503 }))
+  await screen.findByText('Payments unavailable')
+  expect(screen.queryByRole('region', { name: 'Income summary' })).toBeNull()
+  fireEvent.click(screen.getByText('Try again'))
+  await screen.findByRole('button', { name: 'Void BHP payment 1' })
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain('kind=dividend')
+})
+
+it('exports the visible payment type and currency without changing the ledger in the dialog', async () => {
+  const fetch = renderIncome(true)
+  await screen.findByText('Total income (AUD)')
+  fireEvent.change(screen.getByLabelText('Income type'), { target: { value: 'dividend' } })
+  fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'AUD' } })
+  await screen.findByText('1–1 of 1')
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain('kind=dividend&currency=AUD')
+  fireEvent.click(screen.getByText('Export CSV'))
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getByLabelText('Payment type')).toHaveProperty('value', 'dividend')
+  expect(dialog.getByLabelText('Currency')).toHaveProperty('value', 'AUD')
+  fireEvent.change(dialog.getByLabelText('Payment type'), { target: { value: 'distribution' } })
+  fetch.mockResolvedValueOnce(new Response('test', { headers: { 'Content-Type': 'text/csv' } }))
+  fireEvent.click(dialog.getByText('Download CSV'))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/\/income\/export\?currency=AUD&kind=distribution$/)
+  expect(screen.getByLabelText('Income type')).toHaveProperty('value', 'dividend')
+  fireEvent.change(screen.getByLabelText('Ticker'), { target: { value: 'INTL' } })
+  expect(screen.getByLabelText('Currency')).toHaveProperty('value', '')
+  fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'AUD' } })
+  await screen.findByText('1–1 of 1')
+  expect(screen.getByLabelText('Ticker')).toHaveProperty('value', '')
 })
 
 it('exports all pages and keeps the dialog open after failed or invalid downloads', async () => {
@@ -295,6 +400,11 @@ it('compares monthly and annual income and switches between holdings and sectors
     { name: '2026', data: [0, 35] },
     { name: '2025', data: [25, 0] },
   ])
+  fireEvent.click(screen.getByRole('button', { name: 'Payment type' }))
+  expect(chart.mock.lastCall?.[0].series).toMatchObject([
+    { name: 'Dividends', data: [0, 30], stack: 'income' },
+    { name: 'Distributions', data: [0, 5], stack: 'income' },
+  ])
   expect(screen.getByText('+$10.00')).toBeTruthy()
   expect(screen.getByText('+40.0%')).toBeTruthy()
   expect(screen.getByText('4.25%')).toBeTruthy()
@@ -308,6 +418,58 @@ it('compares monthly and annual income and switches between holdings and sectors
   expect(screen.getByText('100.0%')).toBeTruthy()
   expect(screen.queryByText('4.25%')).toBeNull()
   expect(fetch.mock.calls.filter(([url]) => url.includes('/analytics'))).toHaveLength(1)
+})
+
+it('shows the previous year even if no holdings paid income this year', async () => {
+  const priorOnly = {
+    ...report.currencies[0],
+    dividends: '0',
+    distributions: '0',
+    total: '0',
+    change: '-25',
+    change_fraction: '-1',
+    holdings: [],
+    sectors: [],
+    months: report.currencies[0].months.map((row) => ({
+      ...row,
+      dividends: '0',
+      distributions: '0',
+      total: '0',
+    })),
+  } satisfies IncomeReport['currencies'][number]
+  renderIncome(false, {
+    analytics: () => Response.json({ ...report, currencies: [priorOnly] }),
+  })
+  await openAnalytics()
+  await screen.findByText('No AUD payments recorded from 1 Jan through 15 Feb 2026.')
+  const summary = within(screen.getByRole('region', { name: 'Income comparison' }))
+  expect(summary.getByText('$25.00')).toBeTruthy()
+  expect(chart.mock.lastCall?.[0].series).toMatchObject([
+    { name: '2026', data: [0, 0] },
+    { name: '2025', data: [25, 0] },
+  ])
+  expect(screen.queryByRole('group', { name: 'Group income by' })).toBeNull()
+})
+
+it('uses the selected currency in analytics and preserves payment-only filters on return', async () => {
+  const usd = { ...report.currencies[0], currency: 'USD' }
+  const fetch = renderIncome(true, {
+    analytics: () => Response.json({ ...report, currencies: [...report.currencies, usd] }),
+  })
+  await screen.findByText('1–1 of 1')
+  fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'USD' } })
+  fireEvent.change(screen.getByLabelText('Income type'), { target: { value: 'distribution' } })
+  fireEvent.change(screen.getByLabelText('Calendar year'), { target: { value: '2026' } })
+  await openAnalytics()
+  expect(await screen.findByLabelText('Income currency')).toHaveProperty('value', 'USD')
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/\/income\/analytics\?year=2026$/)
+  fireEvent.click(screen.getByText('Clear filters'))
+  await screen.findByRole('img', { name: /AUD/ })
+  fireEvent.click(screen.getByRole('button', { name: 'Payments' }))
+  await screen.findByText('1–1 of 1')
+  expect(screen.getByLabelText('Calendar year')).toHaveProperty('value', '')
+  expect(screen.getByLabelText('Income type')).toHaveProperty('value', 'distribution')
+  expect(screen.getByLabelText('Currency')).toHaveProperty('value', 'USD')
 })
 
 it('keeps currencies separate and suppresses percentage change without prior income', async () => {

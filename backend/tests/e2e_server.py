@@ -152,6 +152,15 @@ def capture_mail(settings, recipient, subject, text, **kwargs):
 
 if __name__ == "__main__":
     seed()
+    if os.environ.get("E2E_PORTFOLIO") == "research":
+        from ai_fakes import FakeEmbeddings
+        from app.ai.providers import get_embeddings
+        from scripts import seed_research
+
+        app.dependency_overrides[get_embeddings] = FakeEmbeddings
+        with patch.object(seed_research, "get_embeddings", FakeEmbeddings):
+            if seed_research.main():
+                raise RuntimeError("Could not load the sample research")
     INBOX.touch()
     with patch.object(mail, "send", capture_mail):
         uvicorn.run(app, host="0.0.0.0", port=8000, access_log=False)

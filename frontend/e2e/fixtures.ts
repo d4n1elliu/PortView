@@ -5,7 +5,7 @@ import { expect, test as base } from '@playwright/test'
 type SignIn = (account?: 'operations' | 'pm' | 'analyst', password?: string) => Promise<void>
 type Stack = { url: string; password: string; inbox: () => string; backendLogs: () => string }
 
-type Portfolio = 'standard' | 'empty' | 'review'
+type Portfolio = 'standard' | 'empty' | 'review' | 'research'
 
 export const test = base.extend<{ signIn: SignIn }, { stack: Stack; portfolio: Portfolio }>({
   portfolio: ['standard', { scope: 'worker', option: true }],
@@ -19,6 +19,7 @@ export const test = base.extend<{ signIn: SignIn }, { stack: Stack; portfolio: P
         COMPOSE_DISABLE_ENV_FILE: '1',
         E2E_PORT: String(port),
         E2E_PORTFOLIO: portfolio,
+        E2E_RESEARCH: String(portfolio === 'research'),
         E2E_PASSWORD: password,
         E2E_JWT_SECRET: randomUUID(),
       }

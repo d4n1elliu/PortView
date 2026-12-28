@@ -64,6 +64,7 @@ test('Operations can sort, export and void one withdrawal without changing other
   await expect(page.getByRole('region', { name: 'Cash summary' })).toContainText('$613.00')
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(table.getByText('Initial funding')).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Currency', exact: true })).toBeFocused()
   await expect(row).toHaveCount(0)
 })
 
@@ -101,6 +102,7 @@ test('daily closes include hidden entries and open the selected day read-only', 
   await expect(page.getByText('Import history')).toHaveCount(0)
   await page.getByRole('button', { name: 'Show current cash' }).click()
   await expect(page.getByRole('button', { name: 'Record transfer' })).toBeEnabled()
+  await expect(page.getByRole('heading', { name: 'Cash', exact: true })).toBeFocused()
   await expect(table.getByText('Initial funding')).toBeVisible()
 })
 

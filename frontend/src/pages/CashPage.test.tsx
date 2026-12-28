@@ -639,6 +639,24 @@ it('uses the report end date for presets and only offers activity on days with e
   expect(screen.queryByText('Export CSV')).toBeNull()
 })
 
+it('keeps the displayed history currency when moving before its first entry', async () => {
+  const { fetch } = renderCash()
+  await screen.findByText('Cash activity')
+  const usd = { ...history, closing: { ...totals, currency: 'USD' } }
+  fetch.mockResolvedValueOnce(Response.json(usd))
+  fireEvent.click(screen.getByRole('button', { name: 'Balance history' }))
+  await screen.findByText('USD closing balance')
+  fetch.mockResolvedValueOnce(Response.json({ ...usd, as_of: '2026-01-01', points: [] }))
+  fill('As of', '2026-01-01')
+  await screen.findByText(/No USD activity through/)
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain('/cash/history?currency=USD&as_of=2026-01-01')
+  expect(screen.getByLabelText('Currency')).toHaveProperty('value', 'USD')
+  fetch.mockResolvedValueOnce(Response.json(history))
+  fireEvent.click(screen.getByText('Clear filters'))
+  await screen.findByText('AUD closing balance')
+  expect(fetch.mock.calls.at(-1)?.[0]).toMatch(/\/cash\/history$/)
+})
+
 it('retries a failed history request and does not draw a fictitious zero balance', async () => {
   const { fetch } = renderCash()
   await screen.findByText('Cash activity')

@@ -107,7 +107,10 @@ export default function CashScreen() {
           <button
             className={TEXT_LINK}
             type="button"
-            onClick={() => filter({ asOf: '', dateFrom: '' })}
+            onClick={() => {
+              filter({ asOf: '', dateFrom: '' })
+              focusHeading()
+            }}
           >
             Show current cash
           </button>

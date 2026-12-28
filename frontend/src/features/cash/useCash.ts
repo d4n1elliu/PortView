@@ -64,7 +64,7 @@ export function useCash() {
   const unknownCurrency = !!currency && !!data && !currencies.includes(currency)
 
   function filter(changes: Partial<CashFilters>, nextView?: CashView) {
-    const { currency: code, ...rest } = changes
+    const { currency: code = currency || report?.closing.currency, ...rest } = changes
     const changeCurrency = code !== undefined && code !== currency
     function apply() {
       if (changeCurrency) setCurrency(code)

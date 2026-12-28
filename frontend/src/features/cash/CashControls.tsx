@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import { formatDate } from '../../lib/format'
@@ -22,6 +22,7 @@ const historicalViews = ['Activity', 'Balance history'] as const
 export default function CashControls({ cash }: { cash: Cash }) {
   const { view, setView, filters, filter, currencies, today, report, unknownCurrency } = cash
   const [expanded, setExpanded] = useState(false)
+  const currencyControl = useRef<HTMLSelectElement>(null)
   const { currency, dateFrom, asOf, kind } = filters
   const history = view === 'Balance history'
   const code = history ? currency || report?.closing.currency || currencies[0] : currency
@@ -88,6 +89,7 @@ export default function CashControls({ cash }: { cash: Cash }) {
             >
               Currency
               <select
+                ref={currencyControl}
                 className={control}
                 value={code}
                 onChange={(e) => filter({ currency: e.target.value })}
@@ -142,7 +144,10 @@ export default function CashControls({ cash }: { cash: Cash }) {
                   TEXT_LINK +
                   ' min-h-11 px-1 max-sm:col-start-2 max-sm:justify-self-end sm:min-h-10'
                 }
-                onClick={() => filter(history ? { ...ALL_CASH, kind } : ALL_CASH)}
+                onClick={() => {
+                  currencyControl.current?.focus()
+                  filter(history ? { ...ALL_CASH, kind } : ALL_CASH)
+                }}
               >
                 Clear filters
               </button>

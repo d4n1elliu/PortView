@@ -36,4 +36,8 @@ def test_a_filter_or_order_that_makes_no_sense_is_refused(client_with_data, path
 def test_a_start_date_equal_to_the_end_date_is_accepted(client_with_data):
     same_day = {"date_from": "2026-11-13", "date_to": "2026-11-13"}
 
-    assert client_with_data([]).get("/trades", params=same_day).status_code == 200
+    response = client_with_data([]).get("/trades", params=same_day)
+
+    assert response.status_code == 200
+    assert response.json()["activity"] == []
+    assert response.json()["total"] == 0

@@ -8,7 +8,13 @@ from app.models import IncomeKind, IncomePayment, LedgerEvent, Trade, User
 from app.models.import_batch import ImportKind
 from app.modules.cash.service import check_income_removal
 from app.modules.income import repository
-from app.modules.income.schemas import IncomePage, IncomeTotals, PaymentInput, PaymentRead
+from app.modules.income.schemas import (
+    IncomePage,
+    IncomeTotals,
+    PaymentInput,
+    PaymentQuery,
+    PaymentRead,
+)
 from app.services.import_batches import lock_batch
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
@@ -43,21 +49,25 @@ def add_to_totals(
     summary.total += amount
 
 
-def list_income(
-    db: Session, ticker: str | None, year: int | None, limit: int, offset: int
-) -> IncomePage:
-    payments, groups = repository.payment_page(db, ticker, year, limit, offset)
-    totals = {}
-    count = 0
-    for currency, kind, amount, rows in groups:
-        count += rows
-        add_to_totals(totals, currency, kind, amount)
+def list_income(db: Session, query: PaymentQuery, limit: int, offset: int) -> IncomePage:
+    payments, groups = repository.payment_page(db, query, limit, offset)
     return IncomePage(
         items=[PaymentRead.from_payment(payment) for payment in payments],
-        total=count,
+        total=sum(group.payments for group in groups),
+        securities=sum(group.securities for group in groups),
+        first_date=min((group.first_date for group in groups), default=None),
+        last_date=max((group.last_date for group in groups), default=None),
         limit=limit,
         offset=offset,
-        totals=list(totals.values()),
+        totals=[
+            IncomeTotals(
+                currency=group.currency,
+                dividends=group.dividends or 0,
+                distributions=group.distributions or 0,
+                total=group.total,
+            )
+            for group in groups
+        ],
         years=repository.payment_years(db),
     )
 

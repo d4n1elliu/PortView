@@ -146,10 +146,75 @@ def test_filtered_payment_pages_keep_totals_and_stable_same_day_order(client, sa
         page = client.get("/income", params=params).json()
         assert [item["id"] for item in page["items"]] == [payment.id]
         assert page["total"] == 2
+        assert page["securities"] == 1
+        assert page["first_date"] == page["last_date"] == "2023-12-31"
         assert page["years"] == [2024, 2023]
         assert page["totals"] == [
             {"currency": "AUD", "dividends": "4.00", "distributions": "6.00", "total": "10.00"}
         ]
+
+
+def test_payment_filters_update_activity_across_pages_and_exclude_voids(client, save):
+    a, b, c = make_security("AAA"), make_security("BBB"), make_security("CCC")
+    c.currency = "USD"
+    void = receipt(b, "2023-01-01", "100")
+    void.voided_at = datetime.now(UTC)
+    save(
+        a,
+        b,
+        c,
+        void,
+        receipt(a, "2023-02-01", "3.15"),
+        receipt(b, "2023-03-01", "15.20"),
+        receipt(b, "2023-04-01", "12.00", "distribution"),
+        receipt(c, "2023-10-01", "6.50"),
+        receipt(a, "2024-01-01", "50"),
+    )
+    params = {"year": 2023, "limit": 1, "offset": 1, "sort": "amount", "order": "desc"}
+    all_types = client.get("/income", params=params).json()
+    assert all_types["total"] == 4 and all_types["securities"] == 3
+    assert all_types["first_date"] == "2023-02-01" and all_types["last_date"] == "2023-10-01"
+    assert [g["total"] for g in all_types["totals"]] == ["30.35", "6.50"]
+    assert all_types["items"][0]["amount"] == "12.00"
+
+    params.update(kind="dividend", currency="AUD")
+    page = client.get("/income", params=params).json()
+    assert page["total"] == page["securities"] == 2
+    assert page["first_date"] == "2023-02-01" and page["last_date"] == "2023-03-01"
+    assert [p["ticker"] for p in page["items"]] == ["AAA"]
+    assert page["totals"] == [
+        {"currency": "AUD", "dividends": "18.35", "distributions": "0", "total": "18.35"}
+    ]
+    empty = client.get("/income", params={**params, "ticker": "CCC"}).json()
+    assert empty["total"] == empty["securities"] == 0
+    assert empty["first_date"] is None and empty["last_date"] is None
+    assert empty["totals"] == empty["items"] == []
+
+
+@pytest.mark.parametrize(
+    ("sort", "expected"),
+    [("paid_on", [1, 2, 0]), ("ticker", [0, 2, 1]), ("amount", [2, 0, 1]), ("kind", [1, 0, 2])],
+)
+def test_payment_sort_is_stable_across_pages(client, save, sort, expected):
+    a, b = make_security("AAA"), make_security("BBB")
+    entries = [
+        receipt(a, "2023-02-01", "15"),
+        receipt(b, "2023-01-02", "15", "distribution"),
+        receipt(a, "2023-01-02", "2"),
+    ]
+    save(a, b, *entries)
+    for order, indices in [("asc", expected), ("desc", reversed(expected))]:
+        for offset, index in enumerate(indices):
+            params = {"sort": sort, "order": order, "limit": 1, "offset": offset}
+            page = client.get("/income", params=params).json()
+            assert [p["id"] for p in page["items"]] == [entries[index].id]
+
+
+@pytest.mark.parametrize(
+    "query", ["year=0", "ticker=ABCDEFGHIJKLM", "currency=US", "kind=buy", "sort=id", "order=up"]
+)
+def test_payment_filter_validation(client, query):
+    assert client.get("/income?" + query).status_code == 422
 
 
 def test_full_year_matches_ledger_across_pages_and_currencies(client, save):

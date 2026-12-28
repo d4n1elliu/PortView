@@ -3263,6 +3263,18 @@
       },
       "IncomePage": {
         "properties": {
+          "first_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Date"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/PaymentRead"
@@ -3270,12 +3282,28 @@
             "title": "Items",
             "type": "array"
           },
+          "last_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Date"
+          },
           "limit": {
             "title": "Limit",
             "type": "integer"
           },
           "offset": {
             "title": "Offset",
+            "type": "integer"
+          },
+          "securities": {
+            "title": "Securities",
             "type": "integer"
           },
           "total": {
@@ -3303,7 +3331,10 @@
           "limit",
           "offset",
           "totals",
-          "years"
+          "years",
+          "securities",
+          "first_date",
+          "last_date"
         ],
         "title": "IncomePage",
         "type": "object"
@@ -10608,6 +10639,7 @@
     },
     "/income": {
       "get": {
+        "description": "List active payments and summarise all matching pages by currency.",
         "operationId": "payments_income_get",
         "parameters": [
           {
@@ -10643,6 +10675,69 @@
                 }
               ],
               "title": "Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/IncomeKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Z]{3}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "paid_on",
+              "enum": [
+                "paid_on",
+                "ticker",
+                "kind",
+                "amount"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
             }
           },
           {
@@ -10930,6 +11025,22 @@
                 }
               ],
               "title": "Ticker"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/IncomeKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
             }
           },
           {

@@ -53,7 +53,5 @@ def transfers_csv(db: Session, filters: LedgerExportFilters) -> Iterator[str]:
 
 
 def payments_csv(db: Session, filters: IncomeExportFilters) -> Iterator[str]:
-    rows = income.payment_rows(
-        db, filters.date_from, _end_date(filters), filters.currency, filters.ticker
-    )
+    rows = income.payment_rows(db, filters, _end_date(filters))
     return _csv((*PAYMENT_COLUMNS, "currency"), rows)

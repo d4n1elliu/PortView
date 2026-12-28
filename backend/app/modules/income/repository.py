@@ -6,10 +6,16 @@ from sqlalchemy import ColumnElement, Row, func, select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
 from app.models import IncomeKind, IncomePayment, Security
+from app.modules.income.schemas import IncomeExportFilters, PaymentQuery
 
 
 def _active(
-    *, start: date | None = None, end: date | None = None, ticker: str | None = None
+    *,
+    start: date | None = None,
+    end: date | None = None,
+    ticker: str | None = None,
+    currency: str | None = None,
+    kind: IncomeKind | None = None,
 ) -> ColumnElement[bool]:
     condition = IncomePayment.voided_at.is_(None)
     if start is not None:
@@ -18,6 +24,10 @@ def _active(
         condition &= IncomePayment.paid_on <= end
     if ticker:
         condition &= Security.ticker == ticker.strip().upper()
+    if currency:
+        condition &= Security.currency == currency
+    if kind:
+        condition &= IncomePayment.kind == kind
     return condition
 
 
@@ -27,27 +37,46 @@ def payment_years(db: Session) -> list[int]:
     return [int(y) for y in years]
 
 
-def payment_page(
-    db: Session, ticker: str | None, year: int | None, limit: int, offset: int
-) -> tuple[Iterable[IncomePayment], Iterable[Row[str, str, Decimal, int]]]:
+def payment_page(db: Session, query: PaymentQuery, limit: int, offset: int):
     matches = _active(
-        start=date(year, 1, 1) if year else None,
-        end=date(year, 12, 31) if year else None,
-        ticker=ticker,
+        start=date(query.year, 1, 1) if query.year else None,
+        end=date(query.year, 12, 31) if query.year else None,
+        ticker=query.ticker,
+        currency=query.currency,
+        kind=query.kind,
     )
+    amount = func.sum(IncomePayment.amount)
     groups = db.execute(
-        select(Security.currency, IncomePayment.kind, func.sum(IncomePayment.amount), func.count())
-        .join(IncomePayment.security)
+        select(
+            Security.currency,
+            func.count().label("payments"),
+            func.count(IncomePayment.security_id.distinct()).label("securities"),
+            func.min(IncomePayment.paid_on).label("first_date"),
+            func.max(IncomePayment.paid_on).label("last_date"),
+            amount.filter(IncomePayment.kind == IncomeKind.DIVIDEND).label("dividends"),
+            amount.filter(IncomePayment.kind == IncomeKind.DISTRIBUTION).label("distributions"),
+            amount.label("total"),
+        )
+        .join_from(IncomePayment, IncomePayment.security)
         .where(matches)
-        .group_by(Security.currency, IncomePayment.kind)
+        .group_by(Security.currency)
         .order_by(Security.currency)
     ).all()
+    column = {
+        "paid_on": IncomePayment.paid_on,
+        "ticker": Security.ticker,
+        "kind": IncomePayment.kind,
+        "amount": IncomePayment.amount,
+    }[query.sort]
+    order = (column, IncomePayment.id)
+    if query.order == "desc":
+        order = (column.desc(), IncomePayment.id.desc())
     payments = db.scalars(
         select(IncomePayment)
         .join(IncomePayment.security)
         .options(contains_eager(IncomePayment.security), joinedload(IncomePayment.recorded_by))
         .where(matches)
-        .order_by(IncomePayment.paid_on.desc(), IncomePayment.id.desc())
+        .order_by(*order)
         .limit(limit)
         .offset(offset)
     )
@@ -55,8 +84,15 @@ def payment_page(
 
 
 def payment_rows(
-    db: Session, start: date | None, end: date, currency: str | None, ticker: str | None
+    db: Session, filters: IncomeExportFilters, end: date
 ) -> Iterable[Row[str, date, str, Decimal, str]]:
+    matches = _active(
+        start=filters.date_from,
+        end=end,
+        ticker=filters.ticker,
+        currency=filters.currency,
+        kind=filters.kind,
+    )
     query = (
         select(
             Security.ticker,
@@ -66,11 +102,9 @@ def payment_rows(
             Security.currency,
         )
         .join(IncomePayment.security)
-        .where(_active(start=start, end=end, ticker=ticker))
+        .where(matches)
         .order_by(IncomePayment.paid_on, IncomePayment.id)
     )
-    if currency is not None:
-        query = query.where(Security.currency == currency)
     return db.execute(query.execution_options(yield_per=500))
 
 

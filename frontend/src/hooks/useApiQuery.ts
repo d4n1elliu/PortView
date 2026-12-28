@@ -23,7 +23,6 @@ export function useApiQuery<T>(
   { keepPreviousData = false }: QueryOptions = {},
 ) {
   const [reloadCount, setReloadCount] = useState(0)
-  // The latest outcome, kept with the request that produced it.
   const [result, setResult] = useState<{
     load: typeof load
     reloadCount: number
@@ -31,13 +30,15 @@ export function useApiQuery<T>(
   } | null>(null)
 
   useEffect(() => {
-    // Cancels the request if a newer one starts or the component is removed.
     const controller = new AbortController()
 
     load(controller.signal)
-      .then((data) => setResult({ load, reloadCount, outcome: { status: 'loaded', data } }))
+      .then((data) => {
+        if (controller.signal.aborted) return
+        setResult({ load, reloadCount, outcome: { status: 'loaded', data } })
+      })
       .catch((error: unknown) => {
-        if (isAbortError(error)) return
+        if (controller.signal.aborted || isAbortError(error)) return
         const message = messageFrom(error, 'Could not load the data.')
         setResult({ load, reloadCount, outcome: { status: 'error', message } })
       })

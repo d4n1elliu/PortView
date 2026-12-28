@@ -35,6 +35,25 @@ describe('useApiQuery', () => {
     expect(result.current.state).toEqual({ status: 'loading' })
   })
 
+  it.each(['success', 'failure'])(
+    'ignores a late %s after changing the report period',
+    async (outcome) => {
+      let finish!: () => void
+      const previous = new Promise<string>((resolve, reject) => {
+        finish = () =>
+          outcome === 'success' ? resolve('January') : reject(new Error('Out of date'))
+      })
+      const first = () => previous
+      const next = async () => 'February'
+      const { result, rerender } = renderHook((load) => useApiQuery(load), { initialProps: first })
+      rerender(next)
+      const latest = { status: 'loaded', data: 'February' }
+      await waitFor(() => expect(result.current.state).toEqual(latest))
+      await act(async () => finish())
+      expect(result.current.state).toEqual(latest)
+    },
+  )
+
   it('cancels the request when the component is removed', () => {
     const load = vi.fn((_signal: AbortSignal) => new Promise<string>(() => {}))
     const { unmount } = renderHook(() => useApiQuery(load))

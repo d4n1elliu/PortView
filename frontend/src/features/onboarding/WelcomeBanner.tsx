@@ -32,10 +32,25 @@ function WelcomeBanner({ personal }: { personal: boolean }) {
   return (
     <section
       aria-labelledby="welcome-heading"
-      className="flex flex-wrap items-center gap-4 rounded-lg border border-blue-200 bg-linear-to-r from-blue-50 to-white p-4 sm:gap-6 sm:px-6 sm:py-5"
+      className="flex flex-wrap items-center gap-4 rounded-xl border border-blue-200 bg-linear-to-r from-blue-50 via-white to-white p-4 sm:gap-6 sm:px-6 sm:py-5"
     >
       <div className="flex min-w-0 flex-1 basis-80 items-start gap-4">
-        <img src="/favicon.svg" alt="" className="mt-1 hidden size-10 sm:block" />
+        <div
+          aria-hidden="true"
+          className="mt-1 hidden size-11 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-800 sm:grid"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="size-6"
+            stroke="currentColor"
+            fill="none"
+            strokeWidth="1.75"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          >
+            <path d="m3 5 1.5 1.5L7 4m3 2h11M3 12l1.5 1.5L7 11m3 2h11M3 19l1.5 1.5L7 18m3 2h11" />
+          </svg>
+        </div>
         <div>
           <h2 className="text-lg font-semibold" id="welcome-heading">
             Welcome to {APP_NAME}

@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
-import Card from '../components/ui/Card'
-import PageLayout from './PageLayout'
+import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
+import portfolioLines from './portfolio-lines.svg'
 
 interface AuthLayoutProps {
   title: string
@@ -9,13 +9,44 @@ interface AuthLayoutProps {
 }
 
 export default function AuthLayout({ title, children }: AuthLayoutProps) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (document.activeElement === document.body) heading.current?.focus()
+  }, [title])
+
   return (
-    <PageLayout>
-      <div className="mx-auto mt-4 max-w-md sm:mt-12">
-        <Card title={title} heading="h1">
-          {children}
-        </Card>
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-slate-50 px-4 py-6 text-slate-950 sm:px-8 sm:py-10">
+      <div className="grid w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-200 lg:min-h-[34rem] lg:max-w-5xl lg:grid-cols-[5fr_6fr]">
+        <header className="relative flex min-w-0 flex-col overflow-hidden bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white sm:p-7 lg:p-10 xl:p-12">
+          <div className="flex items-center gap-2.5 text-xl font-semibold tracking-tight sm:text-2xl">
+            <img src="/favicon.svg" width="34" height="34" alt="" className="size-8 lg:size-9" />
+            {APP_NAME}
+          </div>
+          <p className="relative z-10 mt-3 max-w-sm text-sm leading-relaxed text-slate-200 max-sm:[@media(max-height:32rem)]:sr-only lg:mt-14 lg:text-[1.65rem] lg:leading-snug lg:font-medium lg:tracking-tight lg:text-white">
+            {APP_TAGLINE}
+          </p>
+          <img
+            alt=""
+            src={portfolioLines}
+            width="480"
+            height="248"
+            className="absolute inset-x-0 bottom-0 hidden w-full lg:block"
+          />
+        </header>
+        <main id="main-content" className="flex min-w-0 items-center px-5 py-7 sm:p-8 lg:p-12">
+          <div className="mx-auto w-full min-w-0 max-w-sm space-y-6">
+            <h1
+              ref={heading}
+              tabIndex={-1}
+              className="text-2xl font-semibold tracking-tight text-balance focus:outline-none sm:text-3xl"
+            >
+              {title}
+            </h1>
+            {children}
+          </div>
+        </main>
       </div>
-    </PageLayout>
+      <footer className="text-center text-xs text-slate-600">{APP_DISCLAIMER}</footer>
+    </div>
   )
 }

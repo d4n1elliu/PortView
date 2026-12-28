@@ -20,7 +20,10 @@ function RecoveryCard({ title, children }: { title: string; children: ReactNode 
     <AuthLayout title={title}>
       <div className="space-y-4 text-sm text-slate-700">
         {children}
-        <Link to={ROUTES.login} className={`inline-block ${TEXT_LINK}`}>
+        <Link
+          to={ROUTES.login}
+          className={`inline-flex min-h-11 items-center gap-2 rounded underline-offset-4 ${TEXT_LINK}`}
+        >
           Back to sign in
         </Link>
       </div>
@@ -59,12 +62,16 @@ export function ForgotPasswordPage() {
             Check your spam folder. If the email hasn’t arrived, wait two minutes before requesting
             another link.
           </p>
-          <button type="button" className={`block ${TEXT_LINK}`} onClick={() => setStatus('idle')}>
+          <button
+            type="button"
+            className={`block min-h-11 rounded underline-offset-4 ${TEXT_LINK}`}
+            onClick={() => setStatus('idle')}
+          >
             Request another link
           </button>
         </>
       ) : (
-        <form className="space-y-4" onSubmit={submit}>
+        <form className="space-y-5" aria-busy={status === 'sending'} onSubmit={submit}>
           <p>Enter the email address you use to sign in to PortView.</p>
           {error && <Alert variant="error">{error}</Alert>}
           <TextField
@@ -75,7 +82,7 @@ export function ForgotPasswordPage() {
             onChange={setEmail}
             autoFocus
           />
-          <Button type="submit" disabled={status === 'sending'}>
+          <Button type="submit" className="w-full min-h-11" disabled={status === 'sending'}>
             {status === 'sending' ? 'Sending…' : 'Send reset link'}
           </Button>
         </form>
@@ -154,7 +161,10 @@ function ResetForm({ token }: { token: string }) {
             'This link is incomplete. Open the link in your email again or request a new one.'}
         </Alert>
         <p>
-          <Link to={ROUTES.forgotPassword} className={TEXT_LINK}>
+          <Link
+            to={ROUTES.forgotPassword}
+            className={TEXT_LINK + ' inline-flex min-h-11 items-center rounded underline-offset-4'}
+          >
             Request a new link
           </Link>
         </p>
@@ -164,7 +174,7 @@ function ResetForm({ token }: { token: string }) {
 
   return (
     <RecoveryCard title="Reset your password">
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="space-y-5" aria-busy={status === 'saving'} onSubmit={submit}>
         <p>
           Choose a password with at least {MIN_PASSWORD_LENGTH} characters. This will sign you out
           on all devices.
@@ -182,7 +192,7 @@ function ResetForm({ token }: { token: string }) {
           value={confirmation}
           onChange={setConfirmation}
         />
-        <Button type="submit" disabled={status === 'saving'}>
+        <Button type="submit" className="w-full min-h-11" disabled={status === 'saving'}>
           {status === 'saving' ? 'Saving…' : 'Reset password'}
         </Button>
       </form>

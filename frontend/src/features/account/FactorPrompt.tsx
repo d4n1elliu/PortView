@@ -51,7 +51,7 @@ function FactorPrompt({
         <label className="block text-sm font-medium">
           Recovery code
           <input
-            className={TEXT_INPUT + ' mt-1 font-mono'}
+            className={TEXT_INPUT + ' mt-1 font-mono tracking-wide'}
             value={code}
             onChange={(event) => setCode(event.target.value)}
             type="text"
@@ -69,7 +69,7 @@ function FactorPrompt({
           Use your fingerprint, face, device PIN or security key to confirm.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:[&>button]:w-full">
         {(available || useCode) && (
           <Button type="submit" disabled={busy || (useCode && !code.trim())} autoFocus={!useCode}>
             {busy ? 'Verifying…' : useCode && action === 'Verify passkey' ? 'Verify code' : action}

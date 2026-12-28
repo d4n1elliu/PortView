@@ -35,7 +35,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
         {codes.map((code) => (
           <li
             key={code}
-            className="rounded-md bg-slate-50 px-3 py-2 text-balance wrap-anywhere only:col-span-full"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-center font-medium tracking-wide wrap-anywhere only:col-span-full"
           >
             <code className="select-all">{code}</code>
           </li>
@@ -46,7 +46,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
           ? 'If you lost your passkey, use a recovery code in Account to turn off two-factor authentication, then set up a new passkey.'
           : 'Once you leave this screen, you’ll need to generate new codes if you lose your copy.'}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:grow">
         <Button variant="secondary" onClick={copy}>
           {single ? 'Copy code' : 'Copy codes'}
         </Button>

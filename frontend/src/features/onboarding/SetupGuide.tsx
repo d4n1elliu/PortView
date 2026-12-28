@@ -28,15 +28,8 @@ const fromGuide = { fromSetup: true }
 
 function SetupGuide({ user }: { user: User }) {
   const { state, reload } = useApiQuery(loadSetup)
-  const operations = can(user, 'import_trades')
-
   return (
     <>
-      <p className="text-sm leading-6 text-slate-600">
-        {operations
-          ? 'Use your broker statement to check the portfolio. Only add records that are missing.'
-          : 'Review the portfolio against your broker statement. Ask Operations to add or correct records.'}
-      </p>
       {state.status === 'loading' && (
         <p role="status" className={MUTED_TEXT}>
           Checking the portfolio…
@@ -154,124 +147,183 @@ function Checklist({
   return (
     <section
       aria-labelledby="setup-title"
-      className="rounded-xl border border-slate-200 bg-white shadow-sm"
+      className="grid items-start gap-5 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-6"
     >
-      <div className="rounded-t-xl bg-linear-to-r from-blue-50 to-slate-50 p-4 sm:p-6">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="setup-title" className="text-lg font-semibold">
-            Portfolio setup
-          </h2>
-          <p role="status" className="text-sm font-medium text-slate-700">
-            {count} of {steps.length} complete
-          </p>
-        </div>
-        <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-slate-200">
+      <div className="min-w-0 space-y-5 rounded-xl bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white sm:p-6">
+        <div className="flex flex-wrap items-center gap-4 lg:flex-col lg:items-start">
           <div
-            className={complete ? 'h-full bg-emerald-600' : 'h-full bg-blue-600'}
-            style={{ width: String((100 * count) / steps.length) + '%' }}
-          />
+            role="progressbar"
+            aria-label="Setup checks completed"
+            aria-valuenow={count}
+            aria-valuemin={0}
+            aria-valuemax={steps.length}
+            aria-valuetext={count + ' of ' + steps.length + ' complete'}
+            className="relative grid size-16 shrink-0 place-items-center text-lg font-semibold tabular-nums lg:size-24 lg:text-2xl"
+          >
+            <svg
+              viewBox="0 0 100 100"
+              aria-hidden="true"
+              className="absolute inset-0 size-full -rotate-90"
+              fill="none"
+              strokeWidth="7"
+            >
+              <circle cx="50" cy="50" r="45" className="stroke-white/20" />
+              <circle
+                cx="50"
+                cy="50"
+                r="45"
+                pathLength={steps.length}
+                strokeDasharray={count + ' ' + steps.length}
+                className="stroke-teal-300"
+              />
+            </svg>
+            <span aria-hidden="true">{Math.round((100 * count) / steps.length)}%</span>
+          </div>
+          <div>
+            <h2 id="setup-title" className="text-lg font-semibold">
+              Portfolio setup
+            </h2>
+            <p role="status" className="text-sm font-medium text-teal-200">
+              {count} of {steps.length} complete
+            </p>
+          </div>
+        </div>
+        <div className="space-y-2 border-t border-white/20 pt-4 text-sm leading-relaxed">
+          <p className="font-semibold">
+            {complete ? 'Ready to finish' : 'Next up · ' + steps[next].title}
+          </p>
+          <p className="text-slate-200">
+            {complete
+              ? 'All three checks passed. Finish to hide the welcome prompt. You can reopen this guide from Account or search.'
+              : operations
+                ? 'Use your broker statement to check the portfolio. Only add records that are missing.'
+                : 'Review the portfolio against your broker statement. Ask Operations to add or correct records.'}
+          </p>
         </div>
       </div>
-      <ol className="divide-y divide-slate-200 border-t border-slate-200">
-        {steps.map(({ status, title, summary, details, path, link }, index) => {
-          const done = status === 'complete'
-          const review = status === 'review'
-          const open = expanded === index
-          const id = 'setup-step-' + index
-          return (
-            <li key={title}>
-              <h3>
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  aria-controls={id}
-                  className="flex w-full items-start gap-3 rounded-lg p-4 text-left hover:bg-slate-50 focus-visible:-outline-offset-2 sm:gap-4 sm:p-6"
-                  onClick={() => setExpanded(open ? -1 : index)}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={
-                      'grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold ' +
-                      (done
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : open
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-100 text-slate-600')
-                    }
-                  >
-                    {done ? '✓' : index + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">
-                      {title}
-                      <Badge tone={done ? 'positive' : review ? 'warning' : 'neutral'}>
-                        {done
-                          ? 'Complete'
-                          : review
-                            ? 'Needs review'
-                            : index === next
-                              ? 'Next step'
-                              : 'Pending'}
-                      </Badge>
-                    </span>
-                    <span className={MUTED_TEXT + ' mt-1 block'}>{summary}</span>
-                  </span>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 20 20"
-                    className={
-                      'mt-1.5 size-5 shrink-0 text-slate-500' + (open ? ' rotate-180' : '')
-                    }
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="m5 8 5 5 5-5" />
-                  </svg>
-                </button>
-              </h3>
-              <div
-                id={id}
-                hidden={!open}
-                className="px-4 pb-5 text-sm leading-6 text-slate-700 sm:pr-14 sm:pb-6 sm:pl-18"
+      <div className="min-w-0 space-y-4">
+        <ol className="space-y-3">
+          {steps.map(({ status, title, summary, details, path, link }, index) => {
+            const done = status === 'complete'
+            const review = status === 'review'
+            const open = expanded === index
+            const id = 'setup-step-' + index
+            return (
+              <li
+                key={title}
+                className={
+                  'rounded-xl border bg-white shadow-sm ' +
+                  (open ? 'border-blue-400 ring-2 ring-blue-50' : 'border-slate-200')
+                }
               >
-                <p>{details}</p>
-                <Link
-                  to={path}
-                  state={fromGuide}
-                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700 sm:min-h-10"
-                >
-                  {link} <span aria-hidden="true">→</span>
-                </Link>
-                {review && (
-                  <Link
-                    className={TEXT_LINK + ' mt-2 inline-block px-3 py-2'}
-                    to={ROUTES.dataQuality}
-                    state={fromGuide}
+                <h3>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={id}
+                    className="flex w-full items-start gap-3 rounded-xl p-4 text-left hover:bg-slate-50 focus-visible:-outline-offset-2 sm:gap-4 sm:p-5"
+                    onClick={() => setExpanded(open ? -1 : index)}
                   >
-                    Review data quality
+                    <span
+                      aria-hidden="true"
+                      className={
+                        'grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold ' +
+                        (done
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : open
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-slate-100 text-slate-600')
+                      }
+                    >
+                      {done ? (
+                        <svg
+                          aria-hidden="true"
+                          className="size-4"
+                          viewBox="0 0 20 20"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="m3 10 5 5 9-10" />
+                        </svg>
+                      ) : (
+                        index + 1
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">
+                        {title}
+                        <Badge tone={done ? 'positive' : review ? 'warning' : 'neutral'}>
+                          {done
+                            ? 'Complete'
+                            : review
+                              ? 'Needs review'
+                              : index === next
+                                ? 'Next step'
+                                : 'Pending'}
+                        </Badge>
+                      </span>
+                      <span className={MUTED_TEXT + ' mt-1 block'}>{summary}</span>
+                    </span>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 20 20"
+                      className={
+                        'mt-1.5 size-5 shrink-0 text-slate-500' + (open ? ' rotate-180' : '')
+                      }
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m5 8 5 5 5-5" />
+                    </svg>
+                  </button>
+                </h3>
+                <div
+                  id={id}
+                  hidden={!open}
+                  className="mx-4 border-t border-slate-200 pt-4 pb-5 text-sm leading-6 text-slate-700 sm:mr-5 sm:ml-17"
+                >
+                  <p>{details}</p>
+                  <Link
+                    to={path}
+                    state={fromGuide}
+                    className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 max-sm:w-full rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700 sm:min-h-10"
+                  >
+                    {link} <span aria-hidden="true">→</span>
                   </Link>
-                )}
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-      {complete && (
-        <div className="flex flex-wrap items-center gap-4 border-t border-slate-200 p-4 sm:p-6">
-          <p className="min-w-0 flex-1 basis-64 text-sm text-slate-700">
-            All three checks passed. Finish to hide the welcome prompt. You can reopen this guide
-            from Account or search.
-          </p>
-          <DismissWelcome
-            primary
-            label="Finish guide"
-            onDismiss={() => navigate(ROUTES.dashboard, { replace: true })}
-          />
-        </div>
-      )}
+                  {review && (
+                    <Link
+                      className={
+                        TEXT_LINK +
+                        ' mt-2 inline-flex min-h-11 items-center justify-center px-3 py-2 max-sm:w-full'
+                      }
+                      to={ROUTES.dataQuality}
+                      state={fromGuide}
+                    >
+                      Review data quality
+                    </Link>
+                  )}
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+        {complete && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
+            <p className="font-medium text-emerald-900">Your portfolio checks are complete.</p>
+            <DismissWelcome
+              primary
+              label="Finish guide"
+              onDismiss={() => navigate(ROUTES.dashboard, { replace: true })}
+            />
+          </div>
+        )}
+      </div>
     </section>
   )
 }

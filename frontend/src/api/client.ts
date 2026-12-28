@@ -31,6 +31,8 @@ const SIGNED_OUT_PATHS = new Set([
   '/auth/login/verify',
   '/auth/me',
   '/auth/logout',
+  '/auth/register',
+  '/auth/register/complete',
   '/auth/forgot-password',
   '/auth/reset-password',
 ])

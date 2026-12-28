@@ -16,9 +16,11 @@ from app.models import (
     ImportBatch,
     IncomePayment,
     NotificationMute,
+    PendingRegistration,
     PortfolioAlert,
     PriceAlert,
     ReportDelivery,
+    Role,
     SavedView,
     SecurityEvent,
 )
@@ -40,6 +42,7 @@ APP_TABLES = {
     "notification_mutes",
     "passkey_challenges",
     "passkeys",
+    "pending_registrations",
     "portfolio_alerts",
     "price_alert_emails",
     "price_alerts",
@@ -62,6 +65,34 @@ APP_TABLES = {
 
 def test_models_match_the_migrations(migrated_engine, alembic):
     alembic("check")
+
+
+def test_personal_portfolio_upgrade_preserves_the_team_and_protects_registrations(db, save):
+    owner = save(make_user())
+    batch = save(
+        ImportBatch(file_name="existing.csv", file_hash="b" * 64, row_count=1, imported_by=owner)
+    )
+    scripts = ScriptDirectory(str(Path(__file__).resolve().parents[2] / "alembic"))
+    revision = scripts.get_revision("c97e134df8a7")
+    with Operations.context(MigrationContext.configure(db.connection())):
+        revision.module.downgrade()
+        revision.module.upgrade()
+        db.refresh(batch)
+        assert batch.portfolio_owner_id is None and batch.imported_by_id == owner.id
+
+        pending = save(
+            PendingRegistration(
+                email="new@example.org",
+                token_hash="a" * 64,
+                expires_at=datetime.now(UTC) + timedelta(minutes=30),
+            )
+        )
+        with pytest.raises(RuntimeError, match="outstanding registrations"):
+            revision.module.downgrade()
+        db.delete(pending)
+        save(make_user(Role.PERSONAL, 2))
+        with pytest.raises(RuntimeError, match="personal accounts"):
+            revision.module.downgrade()
 
 
 def test_income_import_upgrade_preserves_payments_and_other_batches(db, save):

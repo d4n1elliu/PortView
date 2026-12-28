@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
 
+import { Link } from 'react-router'
+
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
-import { MUTED_TEXT } from '../lib/styles'
+import { HEADER_LINK, MUTED_TEXT } from '../lib/styles'
+import { ROUTES } from '../routes'
 import LoadError from './ui/LoadError'
 
 function SessionGate({ children }: { children: ReactNode }) {
@@ -12,6 +15,9 @@ function SessionGate({ children }: { children: ReactNode }) {
     return (
       <PageLayout title="Couldn’t check your session">
         <LoadError message={state.message} onRetry={state.retry} />
+        <Link to={ROUTES.demo} className={HEADER_LINK}>
+          Explore demo
+        </Link>
       </PageLayout>
     )
   }

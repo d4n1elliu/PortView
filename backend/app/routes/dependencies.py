@@ -16,8 +16,9 @@ from app.config import (
     RESEARCH_MAX_FILE_BYTES,
 )
 from app.database import get_db
-from app.domain.permissions import Permission, permissions_of
+from app.domain.permissions import Permission, Role, permissions_of
 from app.models import Security, User, UserSession
+from app.portfolio_scope import owner_for, select_portfolio
 from app.schemas.common import Page
 from app.services import securities as securities_service
 from app.services import user_sessions as user_sessions_service
@@ -105,11 +106,14 @@ def get_current_session(
     return session
 
 
-def get_current_user(session: UserSession = Depends(get_current_session)) -> User:
+def get_current_user(
+    session: UserSession = Depends(get_current_session), db: Session = Depends(get_db)
+) -> User:
     """Return the signed-in user. Use with Depends().
 
     Answers 401 if there is no session, it has ended, or the user is inactive.
     """
+    select_portfolio(db, owner_for(session.user))
     return session.user
 
 
@@ -124,8 +128,8 @@ def get_security(ticker: str, db: Session = Depends(get_db)) -> Security:
     return security
 
 
-def require_ai_enabled() -> None:
-    if not AI_ENABLED:
+def require_ai_enabled(user: User = Depends(get_current_user)) -> None:
+    if not AI_ENABLED or user.role == Role.PERSONAL:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "The AI features are not turned on.")
 
 

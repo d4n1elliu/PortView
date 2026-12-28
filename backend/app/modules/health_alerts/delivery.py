@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.config import MailSettings
 from app.modules.health_alerts import repository, service
+from app.portfolio_scope import portfolio_for
 from app.services import mail, users
 from app.services.market_time import market_today
 from app.services.portfolio_health import portfolio_health
@@ -104,7 +105,8 @@ def deliver_next(db: Session, settings: MailSettings, now: datetime) -> float:
     today = market_today()
     current = {}
     if fresh:
-        assessment = portfolio_health(db, as_of=today)
+        with portfolio_for(db, user):
+            assessment = portfolio_health(db, as_of=today)
         current = service.current_issues(assessment, preferences.drawdown_limit_pct)
     sending = []
     for row in rows:

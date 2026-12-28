@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from sqlalchemy import exists, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 
 from app.config import BENCHMARK_TICKER
 from app.models import (
@@ -10,12 +10,14 @@ from app.models import (
     LedgerEvent,
     PriceAlert,
     ResearchDocument,
+    Role,
     Security,
     StockSplit,
     Trade,
     User,
     WatchlistEntry,
 )
+from app.portfolio_scope import portfolio_for
 from app.schemas.ledger import Change
 from app.schemas.security import CatalogueEntry, EditSecurity, NewSecurity, SecurityRead
 from app.services.inserts import insert_missing
@@ -105,22 +107,34 @@ def edit_security(db: Session, ticker: str, data: EditSecurity, user: User) -> S
     return _save(db, row, user, "edit_security", before, data.reason)
 
 
-def _check_unused(db: Session, row: Security):
-    if row.ticker == BENCHMARK_TICKER:
-        raise LedgerConflict("The configured benchmark cannot be archived.")
+def _in_targets(db: Session, row: Security) -> bool:
     targets = db.scalar(
         select(AllocationPlan.targets)
         .where(AllocationPlan.currency == row.currency)
         .order_by(AllocationPlan.revision.desc())
         .limit(1)
     )
-    if targets and row.ticker in targets:
+    return bool(targets and row.ticker in targets)
+
+
+def _check_unused(db: Session, row: Security) -> None:
+    if row.ticker == BENCHMARK_TICKER:
+        raise LedgerConflict("The configured benchmark cannot be archived.")
+    if _in_targets(db, row):
         raise LedgerConflict("Remove this security from the current allocation targets first.")
-    linked = (Trade, StockSplit, IncomePayment, ResearchDocument, WatchlistEntry, PriceAlert)
-    if db.scalar(select(or_(*(exists().where(model.security_id == row.id) for model in linked)))):
-        raise LedgerConflict(
-            "This security has linked records. Only unused securities can be archived."
-        )
+    conflict = "This security has linked records. Only unused securities can be archived."
+    ledger = (Trade, StockSplit, IncomePayment)
+    shared = (ResearchDocument, WatchlistEntry, PriceAlert)
+    if db.scalar(select(or_(*(exists().where(m.security_id == row.id) for m in shared)))):
+        raise LedgerConflict(conflict)
+    linked = select(or_(*(select(m.id).where(m.security_id == row.id).exists() for m in ledger)))
+    if db.scalar(linked):
+        raise LedgerConflict(conflict)
+    owners = select(User).options(load_only(User.id, User.role)).where(User.role == Role.PERSONAL)
+    for user in db.scalars(owners):
+        with portfolio_for(db, user):
+            if db.scalar(linked) or _in_targets(db, row):
+                raise LedgerConflict(conflict)
 
 
 def set_archived(

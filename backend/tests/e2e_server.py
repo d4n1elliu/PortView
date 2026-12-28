@@ -203,6 +203,8 @@ def seed() -> None:
 def capture_mail(settings, recipient, subject, text, **kwargs):
     if recipient == "pm@example.com" and "/reset-password#token=" in text:
         INBOX.write_text(text)
+    if recipient.endswith("@example.org") and "/create-account#token=" in text:
+        Path("/tmp/signup-email").write_text(text)
     return True
 
 

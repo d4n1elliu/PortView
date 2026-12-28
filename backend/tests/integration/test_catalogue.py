@@ -30,7 +30,7 @@ def entries(client):
     return response.json()
 
 
-@pytest.mark.parametrize("role", [Role.ANALYST, Role.PORTFOLIO_MANAGER])
+@pytest.mark.parametrize("role", [Role.ANALYST, Role.PORTFOLIO_MANAGER, Role.PERSONAL])
 def test_catalogue_writes_require_operations(db, save, client_with_session, role):
     save(make_user(role), make_security("BHP"))
     client = client_with_session(db)

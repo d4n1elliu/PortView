@@ -19,6 +19,8 @@ const AllocationPage = lazy(() => import('./pages/AllocationPage'))
 const AssistantPage = lazy(() => import('./pages/AssistantPage'))
 const CashPage = lazy(() => import('./pages/CashPage'))
 const CataloguePage = lazy(() => import('./pages/CataloguePage'))
+const CreateAccountPage = lazy(() => import('./pages/CreateAccountPage'))
+const DemoPage = lazy(() => import('./pages/DemoPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const DataQualityPage = lazy(() => import('./pages/DataQualityPage'))
 const GettingStartedPage = lazy(() => import('./pages/GettingStartedPage'))
@@ -47,29 +49,35 @@ function SessionRoutes() {
   )
 }
 
+function PublicPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="p-6">
+          <p role="status">Loading page…</p>
+        </main>
+      }
+    >
+      <Outlet />
+    </Suspense>
+  )
+}
+
 function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        {LEGAL_PAGES.map(({ path }) => (
-          <Route
-            key={path}
-            path={path}
-            element={
-              <Suspense
-                fallback={
-                  <main className="p-6">
-                    <p role="status">Loading page…</p>
-                  </main>
-                }
-              >
-                <LegalPage path={path} />
-              </Suspense>
-            }
-          />
-        ))}
+        <Route element={<PublicPage />}>
+          {LEGAL_PAGES.map(({ path }) => (
+            <Route key={path} path={path} element={<LegalPage path={path} />} />
+          ))}
+          <Route path={ROUTES.demo} element={<DemoPage />} />
+        </Route>
         <Route element={<SessionRoutes />}>
           <Route path={ROUTES.login} element={<LoginPage />} />
+          <Route element={<PublicPage />}>
+            <Route path={ROUTES.createAccount} element={<CreateAccountPage />} />
+          </Route>
           <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
           <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
           <Route element={<RequireAuth />}>

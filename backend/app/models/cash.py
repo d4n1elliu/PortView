@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 from app.models.common import CASH_AMOUNT, CreatedAtMixin, one_of
 from app.models.user import User
+from app.portfolio_scope import PortfolioRecord
 
 
 class TransferKind(StrEnum):
@@ -15,7 +16,7 @@ class TransferKind(StrEnum):
     WITHDRAWAL = "withdrawal"
 
 
-class CashTransfer(CreatedAtMixin, Base):
+class CashTransfer(PortfolioRecord, CreatedAtMixin, Base):
     __tablename__ = "cash_transfers"
     __table_args__ = (
         CheckConstraint("amount > 0", name="amount_positive"),
@@ -34,12 +35,14 @@ class CashTransfer(CreatedAtMixin, Base):
         ),
         Index(
             "uq_active_cash_transfer",
+            "portfolio_owner_id",
             "currency",
             "effective_date",
             "kind",
             "amount",
             "reference",
             unique=True,
+            postgresql_nulls_not_distinct=True,
             postgresql_where=text("voided_at IS NULL"),
         ),
     )
@@ -53,5 +56,5 @@ class CashTransfer(CreatedAtMixin, Base):
     amount: Mapped[Decimal] = mapped_column(CASH_AMOUNT)
     reference: Mapped[str] = mapped_column(String(100))
     recorded_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    recorded_by: Mapped[User] = relationship()
+    recorded_by: Mapped[User] = relationship(foreign_keys=[recorded_by_id])
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

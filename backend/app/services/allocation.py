@@ -11,6 +11,7 @@ from app.models import AllocationPlan, LedgerEvent, Price, Security, StockSplit,
 from app.modules.cash.repository import currencies
 from app.modules.cash.schemas import CashBalance
 from app.modules.cash.service import cash_history
+from app.portfolio_scope import current_owner
 from app.schemas.allocation import AllocationReport, AllocationRow, PlanInput, Target
 from app.schemas.common import CENTS, round_decimal
 from app.services.holdings import Holding, build_holdings
@@ -92,6 +93,7 @@ def _save(
     saved = db.scalar(
         insert(AllocationPlan)
         .values(
+            portfolio_owner_id=current_owner(db),
             currency=plan.currency,
             revision=plan.revision + 1,
             targets=targets,

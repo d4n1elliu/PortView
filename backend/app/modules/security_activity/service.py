@@ -7,11 +7,12 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import delete
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
-from app.models import ActivityKind, AuthMethod, SecurityEvent, User
+from app.models import ActivityKind, AuthMethod, PendingRegistration, SecurityEvent, User
 from app.modules.security_activity import repository
 from app.modules.security_activity.schemas import ActivityFilter, SecurityActivityPage
 from app.observability import log_event
@@ -105,7 +106,9 @@ def record_sign_in(
 
 def purge() -> None:
     with SessionLocal.begin() as db:
-        repository.purge_expired(db, datetime.now(UTC) - RETENTION)
+        now = datetime.now(UTC)
+        repository.purge_expired(db, now - RETENTION)
+        db.execute(delete(PendingRegistration).where(PendingRegistration.expires_at <= now))
 
 
 async def run_cleanup(stop: asyncio.Event) -> None:

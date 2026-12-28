@@ -14,21 +14,22 @@ export const documents: Record<LegalPath, LegalDocument> = {
     title: 'Privacy Policy',
     updated: '2026-12-28',
     summary:
-      'PortView is a shared demonstration. Use fictional portfolio data only. Never enter real client details, account numbers or confidential research.',
+      'Use fictional portfolio data only. Explore demo opens a read-only sample portfolio without an account. Never enter real client details, account numbers or confidential research.',
     sections: [
       {
         id: 'accounts',
         heading: 'Accounts and sign-in',
         paragraphs: [
+          'To create an account, enter an email address you control. PortView stores the address, a hash of the verification link token and its expiry. The link expires in 30 minutes. PortView removes the pending request when you finish registration and clears expired requests daily.',
           'PortView uses your name, email address and role to manage access. It stores passwords and recovery codes as one-way hashes. If you register a passkey, it stores the public key and the label you give it.',
           'PortView uses IP addresses to limit repeated requests. It records session times and a short browser and operating system label to help you recognise sign-ins.',
         ],
       },
       {
         id: 'files',
-        heading: 'Imports and shared records',
+        heading: 'Imports and portfolio access',
         paragraphs: [
-          'Previewing a trade, income or cash CSV sends the file to the server for checks. Confirming the import adds entries to the shared portfolio. Other users can see portfolio activity and audit history according to their role.',
+          'Previewing a trade, income or cash CSV sends the file to the server for checks. Confirming the import adds entries to your portfolio. Accounts created through this site have their own records and audit history. Team accounts share a portfolio. Both use the same security catalogue and market prices.',
           'Broker reconciliation runs in your browser tab. PortView does not upload your broker file or the cash figure you enter for comparison.',
           'Research uploads make the filename, title, uploader and extracted text searchable by other users with library access.',
         ],
@@ -37,8 +38,8 @@ export const documents: Record<LegalPath, LegalDocument> = {
         id: 'services',
         heading: 'Service providers and AI',
         paragraphs: [
-          'Hosting and database providers process account and portfolio records. When email is enabled, a mail provider handles addresses and messages for account security, alerts and scheduled reports. Optional error monitoring sends technical details to Sentry.',
-          'If you use the assistant, the AI provider (Anthropic by default) can receive your question, conversation history, portfolio figures and relevant research excerpts. Optional LangSmith tracing can record these exchanges for troubleshooting. Searching the research library alone does not contact the chat model.',
+          'Hosting and database providers process account and portfolio records. When email is enabled, a mail provider handles addresses and messages for email verification, account security, alerts and scheduled reports. Optional error monitoring sends technical details to Sentry.',
+          'If you use the assistant with a team account, the AI provider (Anthropic by default) can receive your question, conversation history, portfolio figures and relevant research excerpts. Optional LangSmith tracing can record these exchanges for troubleshooting. Searching the research library alone does not contact the chat model.',
           'Depending on the services enabled and their locations, providers may process information outside Australia.',
         ],
       },
@@ -62,7 +63,7 @@ export const documents: Record<LegalPath, LegalDocument> = {
         id: 'contact',
         heading: 'Privacy requests and complaints',
         paragraphs: [
-          'Contact the person who gave you demo access through the same private channel. You can raise a concern or ask to see, correct or remove your information. The operator may need to verify your identity before reviewing your request and replying privately.',
+          'Contact the site operator privately. If you received a team login, you can also contact the person who provided it. You can raise a concern or ask to see, correct or remove your information. The operator may need to verify your identity before reviewing your request and replying privately.',
           'If you shared real data by mistake, report where and when it happened as soon as possible. Do not send passwords, recovery codes or copies of financial records.',
         ],
       },
@@ -72,13 +73,13 @@ export const documents: Record<LegalPath, LegalDocument> = {
     title: 'Terms of Use',
     updated: '2026-12-28',
     summary:
-      'PortView is a personal project for exploring a fictional fund. These terms apply when you use the demo.',
+      'PortView is a personal project for exploring a fictional fund. These terms cover the public demo, personal portfolios and team accounts.',
     sections: [
       {
         id: 'access',
         heading: 'Using your account',
         paragraphs: [
-          'Use only the account and permissions provided to you. Keep personal sign-in details and recovery codes private. Sign out on shared devices and tell the person who provided access if you suspect someone else has used your account.',
+          'Register with an email address you control or use an account provided to you. Keep personal sign-in details and recovery codes private. Sign out on shared devices and tell the site operator if you suspect someone else has used your account.',
         ],
       },
       {
@@ -86,7 +87,7 @@ export const documents: Record<LegalPath, LegalDocument> = {
         heading: 'What you can share',
         paragraphs: [
           'Use sample data and only upload material you have permission to share. Keep real portfolio records, personal details and confidential information out of imports, notes, research and assistant conversations.',
-          'Changes to the shared portfolio affect other users. Check previews before confirming an import, correction or rollback.',
+          'On a team account, changes to the shared portfolio affect other team members. Check previews before confirming an import, correction or rollback.',
         ],
       },
       {
@@ -116,7 +117,7 @@ export const documents: Record<LegalPath, LegalDocument> = {
         id: 'simulation',
         heading: 'A simulated portfolio',
         paragraphs: [
-          'The fund is fictional. Recording a trade, deposit or withdrawal changes the demo ledger only. PortView cannot place an order, move money or connect to your brokerage account.',
+          'The fund is fictional. Recording a trade, deposit or withdrawal changes only the records in your PortView portfolio. PortView cannot place an order, move money or connect to your brokerage account.',
         ],
       },
       {

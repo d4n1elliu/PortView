@@ -9,13 +9,14 @@ from scripts.seed_users import (
     password_variable,
 )
 
-PASSWORDS = {password_variable(role): f"demo password for {role.value}" for role in Role}
+DEMO_ROLES = {Role.OPERATIONS, Role.PORTFOLIO_MANAGER, Role.ANALYST}
+PASSWORDS = {password_variable(role): f"demo password for {role.value}" for role in DEMO_ROLES}
 
 
-def test_one_account_is_built_for_each_role():
+def test_only_team_roles_are_seeded():
     users = build_demo_users(PASSWORDS)
 
-    assert sorted(user["role"] for user in users) == sorted(role.value for role in Role)
+    assert sorted(user["role"] for user in users) == sorted(role.value for role in DEMO_ROLES)
 
 
 def test_each_account_gets_its_own_password():
@@ -61,7 +62,7 @@ def test_every_missing_password_is_reported_at_once():
     with pytest.raises(SeedError) as error:
         build_demo_users({})
 
-    for role in Role:
+    for role in DEMO_ROLES:
         assert password_variable(role) in str(error.value)
 
 

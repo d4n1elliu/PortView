@@ -8,6 +8,7 @@ from app.domain.pricing import price_status
 from app.models import PriceAlert, PriceAlertEmail, User
 from app.modules.watchlist import repository
 from app.modules.watchlist.schemas import AlertEmailSettings, AlertPage, PriceAlertRead, PriceTarget
+from app.portfolio_scope import owner_for, portfolio_for
 from app.services import users
 from app.services.splits import active_splits, by_ticker, price_in_units
 
@@ -18,7 +19,7 @@ def record_price_alerts(db: Session, today: date, previous_dates: dict[int, date
         return
 
     ids = {entry.security_id for entry, _ in entries}
-    splits = by_ticker(active_splits(db, ids))
+    portfolios = {}
     first = today
     while price_status(first - timedelta(days=1), today) == "current":
         first -= timedelta(days=1)
@@ -26,8 +27,12 @@ def record_price_alerts(db: Session, today: date, previous_dates: dict[int, date
     for price in repository.prices_between(db, ids, first, today):
         prices[price.security_id].append(price)
 
-    for entry, email_enabled in entries:
-        changes = splits.get(entry.security.ticker, [])
+    for entry, user in entries:
+        owner = owner_for(user)
+        if owner not in portfolios:
+            with portfolio_for(db, user):
+                portfolios[owner] = by_ticker(active_splits(db, ids))
+        changes = portfolios[owner].get(entry.security.ticker, [])
         if entry.split_ids != [split.id for split in changes]:
             continue
         target = PriceTarget(direction=entry.direction, price=entry.target_price)
@@ -55,7 +60,7 @@ def record_price_alerts(db: Session, today: date, previous_dates: dict[int, date
                     target_price=target.price,
                 )
                 db.add(alert)
-                if email_enabled:
+                if user.price_alert_emails:
                     db.add(PriceAlertEmail(alert=alert))
             entry.was_reached = reached
             entry.checked_through = price.price_date

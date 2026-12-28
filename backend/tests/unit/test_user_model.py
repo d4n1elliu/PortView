@@ -20,7 +20,7 @@ def test_table_accepts_every_role():
 
 
 def test_migration_accepts_every_role():
-    migration = next(MIGRATIONS.glob("*_create_users_table.py")).read_text()
+    migration = next(MIGRATIONS.glob("*_add_personal_portfolios.py")).read_text()
 
     for role in Role:
         assert f"'{role.value}'" in migration

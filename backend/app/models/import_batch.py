@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 from app.models.common import CreatedAtMixin, one_of
+from app.portfolio_scope import PortfolioRecord
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -22,15 +23,17 @@ class ImportKind(StrEnum):
     INCOME = "income"
 
 
-class ImportBatch(CreatedAtMixin, Base):
+class ImportBatch(PortfolioRecord, CreatedAtMixin, Base):
     __tablename__ = "import_batches"
 
     __table_args__ = (
         CheckConstraint(one_of("kind", ImportKind), name="kind_valid"),
         Index(
             "uq_active_import_file",
+            "portfolio_owner_id",
             "file_hash",
             unique=True,
+            postgresql_nulls_not_distinct=True,
             postgresql_where=text("rolled_back_at IS NULL"),
         ),
     )
@@ -43,7 +46,7 @@ class ImportBatch(CreatedAtMixin, Base):
     row_count: Mapped[int] = mapped_column(Integer)
     imported_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
 
-    imported_by: Mapped[User] = relationship()
+    imported_by: Mapped[User] = relationship(foreign_keys=[imported_by_id])
 
     def __repr__(self) -> str:
         return f"<ImportBatch {self.file_name}: {self.row_count} rows>"

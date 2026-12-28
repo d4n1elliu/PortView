@@ -111,6 +111,7 @@ def no_real_ai_models(monkeypatch):
 @pytest.fixture
 def client_with_session(monkeypatch):
     from fastapi.testclient import TestClient
+    from sqlalchemy.orm import Session
 
     from app.database import get_db
     from app.main import app
@@ -123,6 +124,8 @@ def client_with_session(monkeypatch):
 
     def make_client(session, signed_in_as=None):
         limiter = LoginLimiter()
+        if session is None:
+            session = Session()
         app.dependency_overrides[get_db] = lambda: session
         app.dependency_overrides[get_login_limiter] = lambda: limiter
         if signed_in_as is not None:

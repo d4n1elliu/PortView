@@ -90,7 +90,9 @@ def send(
         if not accepted:
             log_event(
                 "email_delivery_failed",
-                level=logging.ERROR if job == "password_reset" else logging.WARNING,
+                level=logging.ERROR
+                if job in {"password_reset", "registration"}
+                else logging.WARNING,
                 error=error,
                 job=job,
             )

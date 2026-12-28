@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { requestPasswordReset } from '../api/auth'
 import { ApiError, messageFrom } from '../api/client'
@@ -9,6 +9,7 @@ import Button from '../components/ui/Button'
 import PasswordField from '../components/ui/PasswordField'
 import TextField from '../components/ui/TextField'
 import { MIN_PASSWORD_LENGTH } from '../config'
+import { useEmailLink } from '../hooks/useEmailLink'
 import AuthLayout from '../layouts/AuthLayout'
 import { useAuth } from '../lib/auth'
 import { newPasswordProblem } from '../lib/passwords'
@@ -88,28 +89,9 @@ export function ForgotPasswordPage() {
   )
 }
 
-function tokenFrom(hash: string) {
-  const token = new URLSearchParams(hash.slice(1)).get('token') ?? ''
-  return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : ''
-}
-
 export function ResetPasswordPage() {
-  const { hash } = useLocation()
-  const navigate = useNavigate()
-  const [token, setToken] = useState(() => tokenFrom(hash))
-
-  useEffect(() => {
-    // Keep the token out of browser history.
-    if (hash) void navigate(ROUTES.resetPassword, { replace: true })
-  }, [hash, navigate])
-
-  // Remount the form when another link opens in the same tab.
-  if (hash) {
-    const next = tokenFrom(hash)
-    if (token !== next) setToken(next)
-    return null
-  }
-  return <ResetForm token={token} />
+  const { token, clearing } = useEmailLink()
+  return clearing ? null : <ResetForm token={token ?? ''} />
 }
 
 function ResetForm({ token }: { token: string }) {

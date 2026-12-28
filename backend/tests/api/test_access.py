@@ -104,8 +104,15 @@ def test_ai_endpoints_are_not_found_while_the_ai_features_are_off(client_with_us
     assert response.json() == {"detail": "The AI features are not turned on."}
 
 
-@pytest.mark.parametrize("role", list(Role))
-def test_every_role_can_read_its_ai_usage(client_with_users, monkeypatch, role):
+def test_self_service_accounts_cannot_access_shared_research(client_with_users, monkeypatch):
+    monkeypatch.setattr("app.routes.dependencies.AI_ENABLED", True)
+    client = client_signed_in_as(client_with_users, Role.PERSONAL)
+    assert client.get("/ai/usage").status_code == 404
+    assert client.get("/auth/me").json()["ai_enabled"] is False
+
+
+@pytest.mark.parametrize("role", [Role.ANALYST, Role.PORTFOLIO_MANAGER, Role.OPERATIONS])
+def test_team_roles_can_read_their_ai_usage(client_with_users, monkeypatch, role):
     monkeypatch.setattr("app.routes.dependencies.AI_ENABLED", True)
 
     response = client_signed_in_as(client_with_users, role).get("/ai/usage")

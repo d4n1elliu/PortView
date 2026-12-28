@@ -16,7 +16,9 @@ interface Slice {
   ticker?: string
 }
 
-function positions(holdings: ValuedHolding[]): Slice[] {
+type Position = Pick<ValuedHolding, 'ticker' | 'market_value'>
+
+function positions(holdings: Position[]): Slice[] {
   const ranked = holdings.toSorted((a, b) => Number(b.market_value) - Number(a.market_value))
   const limit = ranked.length > colours.length ? colours.length - 1 : ranked.length
   const rows: Slice[] = ranked.slice(0, limit).map((holding, index) => ({
@@ -37,13 +39,20 @@ function positions(holdings: ValuedHolding[]): Slice[] {
 }
 
 interface Props {
-  holdings: ValuedHolding[]
+  holdings: Position[]
+  linkTickers?: boolean
   currency: string
   cash: number
   total: number
 }
 
-export default function PortfolioMix({ holdings, currency, cash, total }: Props) {
+export default function PortfolioMix({
+  holdings,
+  currency,
+  cash,
+  total,
+  linkTickers = true,
+}: Props) {
   const [view, setView] = useState<(typeof views)[number]>('Assets')
   const invested = sumMoney(holdings.map((item) => item.market_value))
   const rows: Slice[] =
@@ -53,7 +62,7 @@ export default function PortfolioMix({ holdings, currency, cash, total }: Props)
   rows.push({ name: 'Cash', amount: cash, colour: 'text-teal-600' })
 
   return (
-    <div className="flex min-w-0 flex-col justify-center gap-4 px-4 py-4 sm:px-7 sm:py-5">
+    <div className="@container/mix flex min-w-0 flex-col justify-center gap-4 px-4 py-4 sm:px-7 sm:py-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold min-[23rem]:text-base">Portfolio mix</h2>
         <ViewSwitch
@@ -63,8 +72,8 @@ export default function PortfolioMix({ holdings, currency, cash, total }: Props)
           onChange={setView}
         />
       </div>
-      <div className="flex items-center gap-4 sm:gap-8">
-        <div className="relative grid size-24 shrink-0 place-items-center sm:size-36">
+      <div className="flex flex-wrap items-center justify-center gap-4 @min-[28rem]/mix:gap-8">
+        <div className="relative grid aspect-square w-24 max-w-full shrink-0 place-items-center @min-[28rem]/mix:w-36">
           <svg
             aria-hidden="true"
             viewBox="0 0 120 120"
@@ -90,29 +99,29 @@ export default function PortfolioMix({ holdings, currency, cash, total }: Props)
             })}
           </svg>
           <div className="text-center">
-            <div className="text-base font-semibold tracking-tight sm:text-2xl">
+            <div className="text-base font-semibold tracking-tight @min-[28rem]/mix:text-2xl">
               {formatPercent(invested / total)}
             </div>
             <div className="text-xs text-slate-600">Invested</div>
           </div>
         </div>
         <ul
-          className="min-w-0 flex-1 divide-y divide-slate-100 text-sm tabular-nums"
+          className="min-w-[min(8.5rem,100%)] flex-1 divide-y divide-slate-100 text-sm tabular-nums"
           aria-label={currency + ' share of portfolio value'}
         >
           {rows.map((row) => (
             <li
               key={row.colour}
-              className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 py-2 wrap-anywhere sm:grid-cols-[auto_1fr_auto_4rem]"
+              className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 py-2 wrap-anywhere @min-[28rem]/mix:grid-cols-[auto_1fr_auto_4rem]"
             >
               <span
                 aria-hidden="true"
                 className={'size-2.5 rounded-full bg-current ' + row.colour}
               />
               <span className="font-medium">
-                {row.ticker ? <TickerLink ticker={row.ticker} /> : row.name}
+                {linkTickers && row.ticker ? <TickerLink ticker={row.ticker} /> : row.name}
               </span>{' '}
-              <span className="text-right font-semibold max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:text-left">
+              <span className="text-right font-semibold @max-[28rem]/mix:col-span-2 @max-[28rem]/mix:col-start-2 @max-[28rem]/mix:row-start-2 @max-[28rem]/mix:text-left">
                 {formatCurrency(row.amount, currency)}
               </span>{' '}
               <span className="text-right text-slate-600">{formatPercent(row.amount / total)}</span>

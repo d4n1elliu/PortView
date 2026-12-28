@@ -8,10 +8,14 @@ from factories import make_user
 
 class FakeSession:
     def __init__(self, trades=(), prices=(), users=()):
+        self.info = {}
         self.trades = trades
         self.prices = prices
         self.users = users
         self.user_sessions = []
+
+    def in_transaction(self):
+        return False
 
     def add(self, row):
         if isinstance(row, UserSession):

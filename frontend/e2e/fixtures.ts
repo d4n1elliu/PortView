@@ -3,7 +3,12 @@ import { randomUUID } from 'node:crypto'
 import { expect, test as base, type Page } from '@playwright/test'
 
 type SignIn = (account?: 'operations' | 'pm' | 'analyst', password?: string) => Promise<void>
-type Stack = { url: string; password: string; inbox: () => string; backendLogs: () => string }
+type Stack = {
+  url: string
+  password: string
+  inbox: (type?: 'reset' | 'signup') => string
+  backendLogs: () => string
+}
 
 type Portfolio = 'standard' | 'empty' | 'review' | 'research' | 'history' | 'catalogue'
 
@@ -44,7 +49,8 @@ export const test = base.extend<
         await provide({
           url: 'http://localhost:' + port,
           password,
-          inbox: () => compose('exec', '-T', 'backend', 'cat', '/tmp/reset-email'),
+          inbox: (type = 'reset') =>
+            compose('exec', '-T', 'backend', 'cat', '/tmp/' + type + '-email'),
           backendLogs: () =>
             compose('logs', '--no-log-prefix', '--no-color', '--tail', '100', 'backend'),
         })

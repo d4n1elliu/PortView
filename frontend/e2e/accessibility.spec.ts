@@ -118,11 +118,15 @@ test('the open menu and trade filters fit mobile, tablet and desktop layouts', a
 }) => {
   await page.goto('/trades')
   await signIn()
-  await expect(page.getByRole('table', { name: 'Trade records' })).toBeVisible()
+  await page.getByRole('button', { name: 'Filters and sort' }).click()
   const menu = page.getByRole('button', { name: 'Menu' })
   const nav = page.getByRole('navigation', { name: 'Main' })
   for (const width of [320, 768, 1280]) {
     await page.setViewportSize({ width, height: 740 })
+    const layout = width < 1280 ? 'list' : 'table'
+    await expect(page.getByRole(layout, { name: 'Trade records' })).toBeVisible()
+    await expect(page.getByLabel('From', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('To', { exact: true })).toBeVisible()
     if (width < 1280) await menu.click()
     await expect(nav.getByRole('link', { name: 'Trades' })).toBeVisible()
     await expectNoHorizontalOverflow(page.locator('html'))

@@ -241,26 +241,11 @@ export interface ConversationDetail extends Conversation {
   turns: StoredTurn[]
 }
 
-export type TradeSide = 'BUY' | 'SELL'
-
-export type TradeSortKey = 'trade_date' | 'ticker' | 'side' | 'quantity' | 'price' | 'fees'
-
-export interface Trade {
-  revision: number
-  voided_at: string | null
-  id: number
-  /** Date only, as "YYYY-MM-DD". */
-  trade_date: string
-  ticker: string
-  security_name: string
-  currency: string
-  side: TradeSide
-  // Decimals arrive as text such as "45.250000" to keep their precision.
-  quantity: string
-  price: string
-  fees: string
-  created_at: string
-}
+export type TradeSide = components['schemas']['TradeSide']
+export type TradeSortKey = components['schemas']['TradeSort']
+export type Trade = components['schemas']['TradeRead']
+export type TradePage = components['schemas']['TradePage']
+export type TradeRecord = components['schemas']['TradeRecord']
 
 export type TradeFields = Pick<
   Trade,

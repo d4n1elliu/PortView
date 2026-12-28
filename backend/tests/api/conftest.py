@@ -33,6 +33,7 @@ class FakeSession:
     def execute(self, statement):
         result = Mock()
         result.all.return_value = []
+        result.mappings.return_value = []
         return result
 
     def scalar(self, statement):

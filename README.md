@@ -14,7 +14,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Saved views.** Save personal filters, dates and sort order for Holdings and Trades, then reopen them on any device.
 - **Personal dashboard.** Choose which charts to see, change their order and pin up to four saved views for quick access on any device.
 - **Security catalogue.** Search securities, check price coverage and review archived tickers. Operations can add ASX securities, edit their details and archive or restore unused entries.
-- **Trades.** Record a single buy or sell, preview CSV imports and review possible duplicates. Operations can correct or void individual trades and roll back imports.
+- **Trades.** Review buys, sells and fees by currency in a table or on cards. Operations can record trades, preview CSV imports, check duplicates, correct or void individual trades and roll back imports.
 - **Cash.** Record transfers individually or import and export them as CSV. Review duplicates and projected cash balances by currency before confirming. Trace individual entries and roll back a file from import history.
 - **Money-weighted returns.** See how the timing and size of transfers affect your return and compare it with the time-weighted return including cash.
 - **Income.** Record dividends and distributions individually or import and export them as CSV. Preview duplicates and net income by currency, compare monthly receipts with the previous year and see each holding's yield on cost.
@@ -83,7 +83,13 @@ flowchart LR
 
 **Positions come from the ledger.** PortView replays trades and active splits using weighted average cost and decimal arithmetic. It keeps the original trade quantities, prices and fees intact.
 
-**Stock splits and consolidations.** In **Corporate actions**, Operations can select **Record split**, enter the effective date and the issuer’s ratio, then preview the position before and after the change. A 2-for-1 split turns 100 units at an average cost of $40 into 200 at $20. A 1-for-5 consolidation turns 100 units into 20. Total cost, realised profit and cash flow stay unchanged. Splits apply before trades on the effective date. Import trades in the units used at execution.
+**Trade ledger.** Open **Trades → Ledger** and filter by ticker, side or an inclusive date range. The summary covers all matching active trades, including other pages. It shows the first and last trade dates, the number of securities and the split between buys and sells. Trade value is quantity multiplied by execution price, rounded to cents for each trade. Purchases, sales and fees appear separately for each currency.
+
+Choose **Table** to sort by a column heading or **Cards** to use the sort menu. On phones, expand **Trade values** for the currency breakdown and **Filters and sort** for the controls. Switching to **Import history**, **Corporate actions** or **Audit history** keeps the ledger filters and sort order.
+
+The authenticated `GET /trades` response includes `gross` on each trade and an `activity` summary grouped by currency. Use `sort=gross` to order the ledger or CSV export by trade value before fees. Sorting compares the recorded amounts without currency conversion. The CSV columns stay the same.
+
+**Stock splits and consolidations.** In **Trades → Corporate actions**, Operations can select **Record split**, enter the effective date and the issuer’s ratio, then preview the position before and after the change. A 2-for-1 split turns 100 units at an average cost of $40 into 200 at $20. A 1-for-5 consolidation turns 100 units into 20. Total cost, realised profit and cash flow stay unchanged. Splits apply before trades on the effective date. Import trades in the units used at execution.
 
 **Historical prices.** New Yahoo closes carry the date through which they reflect splits. For older rows without that information, check the price source before confirming. Choose **Original prices** for closes in the old units, **Already adjusted for this split** for closes in the new units, or **Adjusted from a date** for a mix where the later rows were adjusted. Enter the first adjusted closing date in that last case. PortView uses the units held on each valuation date and shows charts and benchmark prices in current units.
 
@@ -93,7 +99,7 @@ flowchart LR
 
 **Sales are checked in trade date order.** On the same date, saved trades come first, followed by new entries in submission or CSV row order. A sale must have enough units after splits and leave enough for later sales. A rejected sale blocks the entire CSV import or individual entry.
 
-**Import review.** On Trades, choose a CSV and select **Preview trades**. The preview checks the trade date, ticker, side, quantity, unit price and fees against existing trades and earlier rows. Matches are skipped by default. Select a match only for a separate execution, then choose **Update preview**. Review the totals and confirm. PortView rechecks the selected trades and saves them together. If the ledger changed, preview again. A file already linked to an active import cannot be imported twice.
+**Import review.** In **Trades → Import CSV**, choose a file and select **Preview trades**. The preview checks the trade date, ticker, side, quantity, unit price and fees against existing trades and earlier rows. Matches are skipped by default. Select a match only for a separate execution, then choose **Update preview**. Review the totals and confirm. PortView rechecks the selected trades and saves them together. If the ledger changed, preview again. A file already linked to an active import cannot be imported twice.
 
 **Corrections, voids and rollbacks.** Operations can select **Correct** or **Void** on any active trade and enter a reason. Voided trades leave active calculations and exports. Their details remain in audit history and imported rows are marked **Voided** in the batch review. Select a filename in **Import history** to roll back the remaining active rows with a reason. Only a full rollback releases the file for reimport. PortView rejects changes that create or increase a shortfall in units or leave a payment without a preceding purchase.
 
@@ -154,7 +160,7 @@ PortView uses the latest stored close available on each date, adjusted for split
 
 The authenticated, read-only `GET /portfolio/value-history` endpoint accepts `currency` (default `AUD`) and `period` (`1m`, `3m`, `ytd`, `1y` or the default `inception`). It rebuilds the series from active records through today's market date.
 
-**Audit history.** Trades shows the actor, timestamp, reason where required and details for manual entries, imports, corrections, rollbacks, payments, transfers, voids, splits, reversals and allocation targets recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments, transfers or corporate actions.
+**Audit history.** Open **Trades → Audit history** to see the actor, timestamp, reason where required and details for manual entries, imports, corrections, rollbacks, payments, transfers, voids, splits, reversals and allocation targets recorded since this feature was installed. Earlier imports retain their original batch history. All signed-in users can read the audit history. Only Operations can change trades, payments, transfers or corporate actions.
 
 **Prices are stored, not fetched live.** A job saves each security's closing price from Yahoo Finance on weekdays. The pages only read stored prices, so they keep working if Yahoo is unavailable.
 
@@ -227,10 +233,10 @@ Choose **Columns** to select fields for both layouts. Security stays visible. Hi
 
 ### Personal saved views
 
-Filter and sort the table on **Holdings** or **Trades**, then select **Saved views → Save current view**. Give the view a unique name of up to 60 characters and select **Save view**. Each personal account can store 20 views across both pages. Shared demo accounts can still filter and sort the tables.
+Filter and sort the records on **Holdings** or **Trades**, then select **Saved views → Save current view**. Give the view a unique name of up to 60 characters and select **Save view**. Each personal account can store 20 views across both pages. Shared demo accounts can still filter and sort the tables.
 
 - **Holdings** remembers your column choices, ticker or name search, sector, asset class, closed positions setting and **As at** date. Leave the date blank to see the latest positions. The layout adapts to the screen when you reopen a view.
-- **Trades** remembers the ticker, side and date range. A saved view opens on the first page. CSV exports use the current filters and sort order across all matching trades.
+- **Trades** remembers the ticker, side, date range and sort order. A saved view opens on the first page. CSV exports use the current filters and sort order across all matching trades.
 
 Open a view from **Saved views** on either page, a dashboard pin, global search or a browser bookmark. The link contains only the view ID and requires the same account. Each visit loads the latest records for the selected dates. Saving or deleting a view leaves the portfolio unchanged.
 
@@ -257,7 +263,7 @@ Charts appear when the underlying data is available. A drawdown link temporarily
 Choose **Open setup guide** on the dashboard. The guide opens the first unfinished step. It reads the shared portfolio and never adds, edits or imports records for you.
 
 1. **Opening cash** checks for deposits in each traded currency and flags earlier cash shortfalls. In **Cash**, compare transfers with your broker statement. Operations can use **Record transfer → Deposit** for a missing deposit or **Import CSV** for several transfers.
-2. **Trade history** includes closed positions and flags sales that exceed the units held. Operations can use **Record trade** or **Preview trades** to check a CSV for duplicates before confirming the import.
+2. **Trade history** includes closed positions and flags sales that exceed the units held. Operations can use **Record trade** for a single execution or **Import CSV → Preview trades** to check a file for duplicates before confirming the import.
 3. **Market prices** checks open positions for stale or missing closes. See **Holdings → Market data** for affected tickers and dates. The guide reads stored prices. **Refresh checks** does not request new prices from the provider.
 
 Use **Back to setup guide** after each task to recheck the portfolio. Analysts and portfolio managers can review the records and ask Operations for changes. Passing these checks does not guarantee that every transaction matches your statement.
@@ -543,6 +549,7 @@ portview/
 │       │   ├── onboarding/  Welcome prompt and portfolio setup checks
 │       │   ├── savedViews/  Personal filters, sorting and bookmarks
 │       │   ├── search/   Global search, quick links and ticker actions
+│       │   ├── trades/   Ledger filters, activity by currency, table and cards
 │       │   └── watchlist/  Watchlist, alert history and email preferences
 │       ├── hooks/        Shared hooks
 │       ├── layouts/      PageLayout, AuthLayout and header navigation
@@ -708,6 +715,8 @@ Run `npm --prefix frontend run test:e2e -- dashboard-layout.spec.ts` to check ch
 Run `npm --prefix frontend run test:e2e -- watchlist.spec.ts` to check target editing, daily changes, sorting, responsive layouts, keyboard focus and the email settings link.
 
 Run `npm --prefix frontend run test:e2e -- allocation.spec.ts allocation-prices.spec.ts` to check mobile and desktop allocation views, whole-unit projections, price scenarios, stale price warnings and preview permissions.
+
+Run `npm --prefix frontend run test:e2e -- trades.spec.ts ledger.spec.ts` to check the mobile ledger, filtered CSV exports, audit links, dialog focus, duplicate detection and rollback.
 
 Run `npm --prefix frontend run test:e2e -- first-portfolio.spec.ts onboarding.spec.ts` to check the guide, permissions, dismissal and keyboard navigation. The phone walkthrough starts its own empty portfolio with a current test price and records a deposit, buy and sale through the forms.
 

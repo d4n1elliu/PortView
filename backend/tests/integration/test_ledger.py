@@ -159,7 +159,8 @@ def test_void_manual_trade_retains_audit_but_leaves_active_calculations(operatio
     assert client.post(path + "/void", json=reason).status_code == 204
     assert client.post(path + "/void", json=reason).status_code == 409
     assert client.post(path + "/correct", json=change(updated, price="30")).status_code == 409
-    assert client.get("/trades").json()["total"] == 0
+    after_void = client.get("/trades").json()
+    assert after_void["total"] == 0 and after_void["activity"] == []
     assert len(client.get("/trades/export").text.splitlines()) == 1
     assert client.get("/cash/balances").json() == []
     assert client.get("/holdings?include_closed=true").json() == []
@@ -215,6 +216,8 @@ def test_correct_and_rollback_keep_an_audit_trail(operations, db, save):
     assert client.post(correct, json=change(trade, trade_date="2999-01-01")).status_code == 422
     updated = client.post(correct, json=change(trade, ticker="CBA", quantity="12", fees="3")).json()
     assert updated["revision"] == 2 and updated["ticker"] == "CBA"
+    activity = client.get("/trades?ticker=CBA").json()["activity"][0]
+    assert activity["purchases"] == "240.00" and activity["fees"] == "3.00"
     assert client.post(correct, json=change(trade, price="40")).status_code == 409
     assert client.post(path + "/rollback", json=reason).status_code == 409
     assert client.get("/holdings").json()[0]["cost_basis"] == "243.00"
@@ -224,7 +227,8 @@ def test_correct_and_rollback_keep_an_audit_trail(operations, db, save):
     assert client.post(path + "/rollback", json=reason).json()["rolled_back_at"]
     assert client.post(path + "/rollback", json=reason).status_code == 409
     assert client.post(correct, json=change(updated, price="40")).status_code == 409
-    assert client.get("/trades").json()["total"] == 0
+    after_rollback = client.get("/trades").json()
+    assert after_rollback["total"] == 0 and after_rollback["activity"] == []
     assert len(client.get("/trades/export").text.splitlines()) == 1
     assert client.get("/holdings?include_closed=true").json() == []
     assert client.get("/portfolio/history").json() == []

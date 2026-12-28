@@ -22,7 +22,7 @@ from app.routes.errors import IMPORT_ERROR_RESPONSES
 from app.schemas.common import ImportResult, Page
 from app.schemas.import_batch import ImportBatchRead
 from app.schemas.ledger import Change, ConfirmTrade, Correction, EntryPreview, EventRead, TradeInput
-from app.schemas.trade import TradeRead
+from app.schemas.trade import TradePage, TradeRead
 from app.schemas.trade_preview import TradePreview
 from app.services import import_batches as import_batches_service
 from app.services import ledger
@@ -60,15 +60,14 @@ def trade_query(
     )
 
 
-@router.get("", response_model=Page[TradeRead])
+@router.get("", response_model=TradePage)
 def list_trades(
     query: TradeQuery = Depends(trade_query),
     page: PageParams = Depends(page_params),
     db: Session = Depends(get_db),
 ):
-    """List the trades that match the filters. Newest first unless another order is asked for."""
-    trades, total = trades_service.list_trades(db, query, limit=page.limit, offset=page.offset)
-    return page_of([TradeRead.from_trade(trade) for trade in trades], total, page)
+    """List one page of trades and totals by currency across all matching executions."""
+    return trades_service.trade_page(db, query, limit=page.limit, offset=page.offset)
 
 
 @router.post("/preview", response_model=EntryPreview, dependencies=[Depends(operations)])

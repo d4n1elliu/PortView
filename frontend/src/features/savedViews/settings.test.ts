@@ -77,4 +77,12 @@ describe('saved view settings', () => {
     expect(isModified({ ...initial, side: 'BUY' }, initial)).toBe(true)
     expect(describeView({ page: 'trades' })).toBe('All tickers · Buys and sells · Date descending')
   })
+
+  it('restores trade value sorting in saved views and exports', () => {
+    const view: TradesView = { ...tradesView(tradeQuery()), sort: 'gross', direction: 'descending' }
+    const restored = tradesView(tradeQuery(view))
+    expect(isModified(restored, view)).toBe(false)
+    expect(describeView(restored)).toContain('Trade value descending')
+    expect(tradeQueryString(tradeQuery(restored))).toBe('sort=gross&order=desc')
+  })
 })

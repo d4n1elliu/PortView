@@ -1,11 +1,13 @@
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
 from app.domain.trades import TradeSide, TradeSort
 from app.models import ImportBatch, Security, Trade
+from app.schemas.trade import TradeActivity, TradePage, TradeRecord
 
 
 def active_trade():
@@ -28,12 +30,15 @@ def first_purchase_dates(db: Session, security_ids: set[int]) -> dict[int, date]
     return dict(db.execute(query).all())
 
 
+# Round each execution before summing so totals match the displayed values.
+_GROSS = func.round(Trade.quantity * Trade.price, 2)
 _SORT_COLUMNS = {
     TradeSort.TRADE_DATE: Trade.trade_date,
     TradeSort.TICKER: Security.ticker,
     TradeSort.SIDE: Trade.side,
     TradeSort.QUANTITY: Trade.quantity,
     TradeSort.PRICE: Trade.price,
+    TradeSort.GROSS: _GROSS,
     TradeSort.FEES: Trade.fees,
 }
 
@@ -79,6 +84,36 @@ def list_trades(db: Session, query: TradeQuery, limit: int, offset: int) -> tupl
     return list(db.scalars(page)), total
 
 
+def trade_page(db: Session, query: TradeQuery, limit: int, offset: int) -> TradePage:
+    matching = _matching(query)
+    buy = Trade.side == TradeSide.BUY
+    sell = Trade.side == TradeSide.SELL
+    totals = (
+        matching.with_only_columns(
+            Security.currency,
+            func.count(Trade.security_id.distinct()).label("securities"),
+            func.min(Trade.trade_date).label("first_date"),
+            func.max(Trade.trade_date).label("last_date"),
+            func.count().filter(buy).label("buys"),
+            func.count().filter(sell).label("sells"),
+            func.coalesce(func.sum(_GROSS).filter(buy), Decimal("0.00")).label("purchases"),
+            func.coalesce(func.sum(_GROSS).filter(sell), Decimal("0.00")).label("sales"),
+            func.sum(Trade.fees).label("fees"),
+        )
+        .group_by(Security.currency)
+        .order_by(Security.currency)
+    )
+    activity = [TradeActivity.model_validate(row) for row in db.execute(totals).mappings()]
+    page = _ordered(matching, query).limit(limit).offset(offset)
+    return TradePage(
+        items=[TradeRecord.from_trade(trade) for trade in db.scalars(page)],
+        total=sum(group.buys + group.sells for group in activity),
+        limit=limit,
+        offset=offset,
+        activity=activity,
+    )
+
+
 def list_all_trades(db: Session, query: TradeQuery) -> list[Trade]:
     """Return every matching trade, with its security, in the order asked for."""
     return list(db.scalars(_ordered(_matching(query), query)))
@@ -88,7 +123,7 @@ def _matching(query: TradeQuery) -> Select:
     statement = (
         select(Trade)
         .where(active_trade())
-        .join(Trade.security)
+        .join_from(Trade, Trade.security)
         .options(contains_eager(Trade.security))
     )
     if query.ticker is not None:

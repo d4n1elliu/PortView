@@ -2095,12 +2095,6 @@ export interface components {
             offset: number;
             total: number;
         };
-        Page_TradeRead_: {
-            items: components["schemas"]["TradeRead"][];
-            limit: number;
-            offset: number;
-            total: number;
-        };
         PasskeyChange: {
             recovery_codes: string[];
         };
@@ -2561,6 +2555,17 @@ export interface components {
             pending_income: string;
             periods: components["schemas"]["PeriodReturnRead"][];
         };
+        TradeActivity: {
+            buys: number;
+            currency: string;
+            fees: string;
+            first_date: string;
+            last_date: string;
+            purchases: string;
+            sales: string;
+            securities: number;
+            sells: number;
+        };
         TradeInput: {
             fees?: string;
             price: string;
@@ -2568,6 +2573,13 @@ export interface components {
             side: string;
             ticker: string;
             trade_date: string;
+        };
+        TradePage: {
+            activity: components["schemas"]["TradeActivity"][];
+            items: components["schemas"]["TradeRecord"][];
+            limit: number;
+            offset: number;
+            total: number;
         };
         TradePreview: {
             buys: number;
@@ -2593,8 +2605,23 @@ export interface components {
             trade_date: string;
             voided_at: string | null;
         };
+        TradeRecord: {
+            created_at: string;
+            currency: string;
+            fees: string;
+            readonly gross: string;
+            id: number;
+            price: string;
+            quantity: string;
+            revision: number;
+            security_name: string;
+            side: components["schemas"]["TradeSide"];
+            ticker: string;
+            trade_date: string;
+            voided_at: string | null;
+        };
         TradeSide: "BUY" | "SELL";
-        TradeSort: "trade_date" | "ticker" | "side" | "quantity" | "price" | "fees";
+        TradeSort: "trade_date" | "ticker" | "side" | "quantity" | "price" | "gross" | "fees";
         TradesView: {
             date_from?: string | null;
             date_to?: string | null;
@@ -5725,7 +5752,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_TradeRead_"];
+                    "application/json": components["schemas"]["TradePage"];
                 };
             };
             422: {

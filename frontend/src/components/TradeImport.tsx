@@ -3,14 +3,9 @@ import { messageFrom } from '../api/client'
 import { rowErrorsFrom } from '../api/imports'
 import { TRADE_CSV_COLUMNS, importTrades, previewTrades } from '../api/trades'
 import type { ImportRowError, PreviewRow, TradePreview } from '../api/types'
-import {
-  formatCount,
-  formatCurrency,
-  formatDate,
-  formatQuantity,
-  UNIT_PRICE_DECIMALS,
-} from '../lib/format'
+import { formatCount, formatCurrency, formatDate, formatQuantity } from '../lib/format'
 import { FILE_INPUT, MUTED_TEXT } from '../lib/styles'
+import { formatTradePrice } from '../lib/trades'
 import ImportErrors from './ImportErrors'
 import Alert from './ui/Alert'
 import Button from './ui/Button'
@@ -25,7 +20,7 @@ function duplicate(row: PreviewRow) {
 
 interface Props {
   tickers: string[]
-  onImported: () => void
+  onImported: (message: string) => void
 }
 
 function TradeImport({ tickers, onImported }: Props) {
@@ -35,7 +30,6 @@ function TradeImport({ tickers, onImported }: Props) {
   const [pending, setPending] = useState<number[]>()
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<{ message: string; errors: ImportRowError[] }>()
-  const [success, setSuccess] = useState('')
   const [matchesOnly, setMatchesOnly] = useState(false)
   const [offset, setOffset] = useState(0)
   const matches = preview?.rows.filter(duplicate) ?? []
@@ -49,7 +43,6 @@ function TradeImport({ tickers, onImported }: Props) {
     setPreview(undefined)
     setPending(undefined)
     setFailure(undefined)
-    setSuccess('')
     setOffset(0)
     setMatchesOnly(false)
     if (!next && input.current) input.current.value = ''
@@ -63,10 +56,9 @@ function TradeImport({ tickers, onImported }: Props) {
       if (confirm && preview) {
         const { imported } = await importTrades(file, keep, preview.review)
         reset()
-        setSuccess(
+        onImported(
           'Imported ' + formatCount(imported, 'trade', 'trades') + ' from ' + file.name + '.',
         )
-        onImported()
       } else {
         setPreview(await previewTrades(file, keep))
         setPending(undefined)
@@ -121,7 +113,7 @@ function TradeImport({ tickers, onImported }: Props) {
     {
       header: 'Price',
       align: 'right',
-      render: (r) => formatCurrency(r.trade.price, r.currency, UNIT_PRICE_DECIMALS),
+      render: (r) => formatTradePrice(r.trade.price, r.currency),
     },
     { header: 'Fees', align: 'right', render: (r) => formatCurrency(r.trade.fees, r.currency) },
   ]
@@ -163,7 +155,6 @@ function TradeImport({ tickers, onImported }: Props) {
             <ImportErrors errors={failure.errors} />
           </Alert>
         )}
-        {success && <Alert variant="success">{success}</Alert>}
         {matches.length > 0 && (
           <Alert variant="warning">
             <p>

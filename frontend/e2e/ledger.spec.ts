@@ -19,6 +19,7 @@ test('Operations can skip duplicate trades, review the import and roll it back',
     ),
   }
   async function preview() {
+    await page.getByRole('button', { name: 'Import CSV' }).click()
     await page.getByLabel('CSV file').setInputFiles(file)
     await page.getByRole('button', { name: 'Preview trades' }).click()
   }
@@ -31,12 +32,18 @@ test('Operations can skip duplicate trades, review the import and roll it back',
   await expect(page.getByText('1 buy · 0 sells · 2 skipped')).toBeVisible()
   await page.getByRole('button', { name: 'Confirm import (1)' }).click()
   await expect(page.getByText('Imported 1 trade from daily-trades.csv.')).toBeVisible()
+  await expect(page.getByLabel('CSV file')).toBeHidden()
+  const activity = page.getByRole('region', { name: 'Trade activity' })
+  await expect(activity.getByText('2 buys')).toBeVisible()
+  await expect(activity.getByText('$600.00')).toBeVisible()
   await page.reload()
   const imported = page.getByRole('link', { name: 'CBA', exact: true })
   await expect(imported).toHaveCount(1)
   await preview()
   await expect(page.getByRole('alert')).toContainText('This file was already imported')
 
+  await page.getByRole('button', { name: 'Close import' }).click()
+  await page.getByRole('button', { name: 'Import history' }).click()
   await page.getByRole('button', { name: /daily-trades\.csv/ }).click()
   const review = page.getByRole('dialog', { name: /Review import/ })
   await expect(review.getByRole('link', { name: 'CBA' })).toBeVisible()
@@ -46,6 +53,8 @@ test('Operations can skip duplicate trades, review the import and roll it back',
   await page.reload()
   await expect(page.getByRole('link', { name: 'BHP', exact: true })).toBeVisible()
   await expect(imported).toHaveCount(0)
+  await expect(activity.getByText('$400.00')).toBeVisible()
+  await page.getByRole('button', { name: 'Audit history' }).click()
   await page.getByText(/Rolled back batch #/).click()
   await expect(page.getByText('Wrong broker statement')).toBeVisible()
 })

@@ -3,8 +3,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { Trade, User } from '../api/types'
+import type { TradePage, TradeRecord, User } from '../api/types'
 import { AuthContext } from '../lib/auth'
+import { formatCurrency } from '../lib/format'
 import TradesPage from './TradesPage'
 
 afterEach(() => {
@@ -12,7 +13,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const trade: Trade = {
+const trade: TradeRecord = {
   id: 7,
   revision: 2,
   voided_at: null,
@@ -23,6 +24,7 @@ const trade: Trade = {
   side: 'BUY',
   quantity: '10',
   price: '20',
+  gross: '200.00',
   fees: '2.50',
   created_at: '2026-02-02T00:00:00Z',
 }
@@ -34,7 +36,12 @@ const impact = {
   review: 'first',
 }
 
-function show(operations = true, rows: Trade[] = [], path = '/trades') {
+function show(
+  operations = true,
+  rows: TradeRecord[] = [],
+  path = '/trades',
+  activity: TradePage['activity'] = [],
+) {
   const user: User = {
     name: 'Test',
     email: 'user@example.com',
@@ -45,13 +52,17 @@ function show(operations = true, rows: Trade[] = [], path = '/trades') {
   const preview = vi.fn(async () => Response.json(impact))
   const save = vi.fn(async (_url: string, _body: unknown) => Response.json(trade, { status: 201 }))
   const list = vi.fn(() => rows)
+  const records = vi.fn(async (_url: string): Promise<TradePage> => {
+    const items = list()
+    return { items, activity, total: items.length, limit: 25, offset: 0 }
+  })
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     if (url.endsWith('/securities'))
       return Response.json([{ ticker: 'BHP', name: 'BHP Group', currency: 'AUD' }])
     if (url.endsWith('/trades/preview')) return preview()
     if (init.method === 'POST') return save(url, JSON.parse(String(init.body)))
-    const items = url.includes('/trades?') ? list() : []
-    return Response.json({ items, total: items.length, limit: 25, offset: 0 })
+    if (url.includes('/trades?')) return Response.json(await records(url))
+    return Response.json({ items: [], total: 0, limit: 25, offset: 0 })
   })
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
@@ -73,7 +84,7 @@ function show(operations = true, rows: Trade[] = [], path = '/trades') {
       </AuthContext>
     </MemoryRouter>,
   )
-  return { preview, save, list }
+  return { preview, save, list, records }
 }
 
 async function enterTrade() {
@@ -214,7 +225,139 @@ it('voids one trade with its revision and a nonempty reason', async () => {
 it('hides all trade writes from read-only users', async () => {
   show(false, [trade])
   expect(await screen.findByText('BHP Group')).toBeTruthy()
+  expect(screen.getByText('Read only')).toBeTruthy()
+  expect(screen.queryByText('Import CSV')).toBeNull()
+  expect(screen.queryByText('Export CSV')).toBeNull()
   expect(screen.queryByText('Record trade')).toBeNull()
   expect(screen.queryByText('Correct')).toBeNull()
   expect(screen.queryByText('Void')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Cards' }))
+  expect(screen.getByRole('list', { name: 'Trade records' })).toBeTruthy()
+  expect(screen.queryByText('Correct')).toBeNull()
+  expect(screen.queryByText('Void')).toBeNull()
+})
+
+it('separates currencies, fees and execution prices in the summary, table and cards', async () => {
+  const sale: TradeRecord = {
+    ...trade,
+    id: 8,
+    ticker: 'AAPL',
+    security_name: 'Apple Inc.',
+    trade_date: '2026-02-04',
+    side: 'SELL',
+    currency: 'USD',
+    price: '18.321456',
+    gross: '183.21',
+    fees: '1.00',
+  }
+  show(true, [sale, trade], '/trades', [
+    {
+      currency: 'AUD',
+      securities: 1,
+      first_date: trade.trade_date,
+      last_date: trade.trade_date,
+      buys: 1,
+      sells: 0,
+      purchases: trade.gross,
+      sales: '0.00',
+      fees: trade.fees,
+    },
+    {
+      currency: 'USD',
+      securities: 1,
+      first_date: sale.trade_date,
+      last_date: sale.trade_date,
+      buys: 0,
+      sells: 1,
+      purchases: '0.00',
+      sales: sale.gross,
+      fees: sale.fees,
+    },
+  ])
+  const activity = within(await screen.findByRole('region', { name: 'Trade activity' }))
+  expect(activity.getByText('2 trades')).toBeTruthy()
+  expect(activity.getByText('2 securities')).toBeTruthy()
+  expect(activity.getByText('02 Feb 2026 – 04 Feb 2026')).toBeTruthy()
+  expect(activity.getByText('1 buy')).toBeTruthy()
+  expect(activity.getByText('1 sell')).toBeTruthy()
+  const aud = within(activity.getByRole('group', { name: 'AUD' }))
+  expect(aud.getByText('$200.00')).toBeTruthy()
+  expect(aud.getByText('$2.50')).toBeTruthy()
+  const usd = activity.getByRole('group', { name: 'USD' })
+  expect(usd.textContent).toContain(formatCurrency(sale.gross, 'USD'))
+  expect(usd.textContent).toContain(formatCurrency(sale.fees, 'USD'))
+  expect(usd.textContent).not.toContain('$200.00')
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }))
+  const table = screen.getByRole('table', { name: 'Trade records' })
+  expect(table.textContent).toContain(formatCurrency(sale.price, 'USD', 6))
+  fireEvent.click(screen.getByRole('button', { name: 'Cards' }))
+  const cards = screen.getByRole('list', { name: 'Trade records' })
+  expect(cards.textContent).toContain(formatCurrency(sale.price, 'USD', 6))
+  expect(cards.textContent).toContain(formatCurrency(sale.gross, 'USD'))
+  expect(within(cards).getByRole('button', { name: 'Correct AAPL trade 8' })).toBeTruthy()
+})
+
+it('retains the selected sort and filters when opening audit history and returning', async () => {
+  const { records } = show(true, [trade])
+  await screen.findByText('BHP Group')
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }))
+  fireEvent.change(screen.getByLabelText('Ticker'), { target: { value: 'BHP' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Trade value' }))
+  await waitFor(() =>
+    expect(records).toHaveBeenLastCalledWith(
+      expect.stringContaining('ticker=BHP&sort=gross&order=asc&limit=25&offset=0'),
+    ),
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Audit history' }))
+  await screen.findByText('No changes recorded yet.')
+  expect(screen.queryByText('BHP Group')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Ledger' }))
+  expect(screen.getByDisplayValue('BHP')).toBeTruthy()
+  expect(screen.getByRole('columnheader', { name: 'Trade value' }).getAttribute('aria-sort')).toBe(
+    'ascending',
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Cards' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Sort descending' }))
+  await waitFor(() =>
+    expect(records).toHaveBeenLastCalledWith(
+      expect.stringContaining('ticker=BHP&sort=gross&order=desc'),
+    ),
+  )
+})
+
+it('keeps the filter on failure and retries without offering stale trade actions', async () => {
+  const { records } = show(true, [trade])
+  await screen.findByText('BHP Group')
+  records.mockRejectedValueOnce(new Error('Ledger unavailable.'))
+  fireEvent.change(screen.getByLabelText('Side'), { target: { value: 'BUY' } })
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  expect(screen.queryByText('Correct')).toBeNull()
+  expect(screen.getByDisplayValue('BUY')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText('BHP Group')).toBeTruthy()
+  expect(records).toHaveBeenLastCalledWith(expect.stringContaining('side=BUY'))
+})
+
+it('keeps sort focus and blocks changes to stale records while a request is in flight', async () => {
+  const { records } = show(true, [trade])
+  await screen.findByText('BHP Group')
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }))
+  let resolve!: (page: TradePage) => void
+  records.mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done
+    }),
+  )
+  const sort = screen.getByRole('button', { name: 'Trade value' })
+  const correct = screen.getByRole('button', { name: 'Correct BHP trade 7' })
+  const voidTrade = screen.getByRole('button', { name: 'Void BHP trade 7' })
+  sort.focus()
+  fireEvent.click(sort)
+  expect(screen.getByText('Updating…')).toBeTruthy()
+  expect(correct.hasAttribute('disabled')).toBe(true)
+  expect(voidTrade.hasAttribute('disabled')).toBe(true)
+  await act(async () => resolve({ items: [trade], total: 1, limit: 25, offset: 0, activity: [] }))
+  expect(document.activeElement).toBe(sort)
+  expect(correct.hasAttribute('disabled')).toBe(false)
+  expect(voidTrade.hasAttribute('disabled')).toBe(false)
 })

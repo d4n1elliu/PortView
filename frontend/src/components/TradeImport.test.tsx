@@ -63,7 +63,7 @@ it('skips matches until reviewed and sends the updated selection on confirmation
   const confirm = await screen.findByText('Confirm import (1)')
   expect(onImported).not.toHaveBeenCalled()
   fireEvent.click(confirm)
-  expect(await screen.findByText('Imported 1 trade from test.csv.')).toBeTruthy()
+  await vi.waitFor(() => expect(onImported).toHaveBeenCalledWith('Imported 1 trade from test.csv.'))
   expect(fetch.mock.calls[2][1].body.get('review')).toBe('updated')
   expect(fetch.mock.calls[2][1].body.get('keep')).toBe('2')
   expect(onImported).toHaveBeenCalledOnce()

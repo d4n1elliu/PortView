@@ -23,6 +23,7 @@ class TradeSort(StrEnum):
     SIDE = "side"
     QUANTITY = "quantity"
     PRICE = "price"
+    GROSS = "gross"
     FEES = "fees"
 
 

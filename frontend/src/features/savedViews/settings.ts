@@ -20,6 +20,7 @@ const columns: Record<HoldingSort | TradesView['sort'], string> = {
   trade_date: 'Date',
   side: 'Side',
   price: 'Price',
+  gross: 'Trade value',
   fees: 'Fees',
 }
 

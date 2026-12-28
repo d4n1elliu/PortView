@@ -3880,37 +3880,6 @@
         "title": "Page[SplitRead]",
         "type": "object"
       },
-      "Page_TradeRead_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/TradeRead"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "limit": {
-            "title": "Limit",
-            "type": "integer"
-          },
-          "offset": {
-            "title": "Offset",
-            "type": "integer"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "items",
-          "total",
-          "limit",
-          "offset"
-        ],
-        "title": "Page[TradeRead]",
-        "type": "object"
-      },
       "PasskeyChange": {
         "properties": {
           "recovery_codes": {
@@ -6824,6 +6793,61 @@
         "title": "TotalReturnRead",
         "type": "object"
       },
+      "TradeActivity": {
+        "properties": {
+          "buys": {
+            "title": "Buys",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "fees": {
+            "title": "Fees",
+            "type": "string"
+          },
+          "first_date": {
+            "format": "date",
+            "title": "First Date",
+            "type": "string"
+          },
+          "last_date": {
+            "format": "date",
+            "title": "Last Date",
+            "type": "string"
+          },
+          "purchases": {
+            "title": "Purchases",
+            "type": "string"
+          },
+          "sales": {
+            "title": "Sales",
+            "type": "string"
+          },
+          "securities": {
+            "title": "Securities",
+            "type": "integer"
+          },
+          "sells": {
+            "title": "Sells",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "securities",
+          "first_date",
+          "last_date",
+          "buys",
+          "sells",
+          "purchases",
+          "sales",
+          "fees"
+        ],
+        "title": "TradeActivity",
+        "type": "object"
+      },
       "TradeInput": {
         "additionalProperties": false,
         "properties": {
@@ -6867,6 +6891,45 @@
           "price"
         ],
         "title": "TradeInput",
+        "type": "object"
+      },
+      "TradePage": {
+        "properties": {
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/TradeActivity"
+            },
+            "title": "Activity",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TradeRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "activity"
+        ],
+        "title": "TradePage",
         "type": "object"
       },
       "TradePreview": {
@@ -6994,6 +7057,89 @@
         "title": "TradeRead",
         "type": "object"
       },
+      "TradeRecord": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "fees": {
+            "title": "Fees",
+            "type": "string"
+          },
+          "gross": {
+            "readOnly": true,
+            "title": "Gross",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "security_name": {
+            "title": "Security Name",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/TradeSide"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "trade_date": {
+            "format": "date",
+            "title": "Trade Date",
+            "type": "string"
+          },
+          "voided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided At"
+          }
+        },
+        "required": [
+          "revision",
+          "voided_at",
+          "id",
+          "trade_date",
+          "ticker",
+          "security_name",
+          "currency",
+          "side",
+          "quantity",
+          "price",
+          "fees",
+          "created_at",
+          "gross"
+        ],
+        "title": "TradeRecord",
+        "type": "object"
+      },
       "TradeSide": {
         "description": "The two directions a trade can have.\n\nUse these instead of typing \"BUY\" or \"SELL\" by hand, for example\nTrade(side=TradeSide.BUY). Each member is also a plain string.",
         "enum": [
@@ -7011,6 +7157,7 @@
           "side",
           "quantity",
           "price",
+          "gross",
           "fees"
         ],
         "title": "TradeSort",
@@ -13670,7 +13817,7 @@
     },
     "/trades": {
       "get": {
-        "description": "List the trades that match the filters. Newest first unless another order is asked for.",
+        "description": "List one page of trades and totals by currency across all matching executions.",
         "operationId": "list_trades_trades_get",
         "parameters": [
           {
@@ -13819,7 +13966,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_TradeRead_"
+                  "$ref": "#/components/schemas/TradePage"
                 }
               }
             },

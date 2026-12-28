@@ -9,6 +9,7 @@ import type {
   Page,
   Trade,
   TradeFields,
+  TradePage,
   TradePreview,
   TradeSortKey,
 } from './types'
@@ -46,8 +47,8 @@ export function listTrades(
   query: TradeQuery,
   page: PageParams,
   signal?: AbortSignal,
-): Promise<Page<Trade>> {
-  return request<Page<Trade>>(`/trades?${tradeQueryString(query, page)}`, { signal })
+): Promise<TradePage> {
+  return request<TradePage>(`/trades?${tradeQueryString(query, page)}`, { signal })
 }
 
 export function exportTrades(query: TradeQuery): Promise<Blob> {

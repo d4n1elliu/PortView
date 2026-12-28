@@ -1,10 +1,12 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Self
 
-from pydantic import BaseModel
+from pydantic import BaseModel, computed_field
 
 from app.domain.trades import TradeSide
 from app.models import Trade
+from app.schemas.common import CENTS, Page, round_decimal
 
 
 class TradeRead(BaseModel):
@@ -27,7 +29,7 @@ class TradeRead(BaseModel):
     created_at: datetime
 
     @classmethod
-    def from_trade(cls, trade: Trade) -> "TradeRead":
+    def from_trade(cls, trade: Trade) -> Self:
         """Build the response from a Trade whose security has been loaded."""
         return cls(
             revision=trade.revision,
@@ -43,3 +45,26 @@ class TradeRead(BaseModel):
             fees=trade.fees,
             created_at=trade.created_at,
         )
+
+
+class TradeRecord(TradeRead):
+    @computed_field
+    @property
+    def gross(self) -> Decimal:
+        return round_decimal(self.quantity * self.price, CENTS)
+
+
+class TradeActivity(BaseModel):
+    currency: str
+    securities: int
+    first_date: date
+    last_date: date
+    buys: int
+    sells: int
+    purchases: Decimal
+    sales: Decimal
+    fees: Decimal
+
+
+class TradePage(Page[TradeRecord]):
+    activity: list[TradeActivity]

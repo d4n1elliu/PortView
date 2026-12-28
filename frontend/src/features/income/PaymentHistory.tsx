@@ -108,7 +108,7 @@ export default function PaymentHistory({ income, securities, onVoid }: Props) {
           </div>
         )}
         {page && page.total > 0 && (
-          <div className={isRefreshing ? 'opacity-60' : undefined}>
+          <>
             {page.items.length ? (
               <PaymentRecords
                 income={income}
@@ -132,7 +132,7 @@ export default function PaymentHistory({ income, securities, onVoid }: Props) {
                 onChange={changePage}
               />
             </div>
-          </div>
+          </>
         )}
       </section>
     </>

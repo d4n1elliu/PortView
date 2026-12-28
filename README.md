@@ -38,7 +38,7 @@ PortView is a full-stack portfolio analytics application modelled on the interna
 - **Active sessions.** Check which browsers are signed in and end other sessions from Account.
 - **Security activity.** Review the last 90 days of sign-ins and account changes. With SMTP configured, PortView emails you when you sign in from an unfamiliar browser.
 - **AI assistant.** Ask questions about the portfolio in plain English. Answers stream in, show which tools were used, and conversations are saved.
-- **Research.** Upload research notes as PDF, Markdown or text. The assistant searches them and cites the passages it uses.
+- **[Research library](#research-library).** Search PDF, Markdown and text files, filter by security or date and share a link to a specific passage.
 
 ## Tech stack
 
@@ -499,11 +499,21 @@ The authenticated endpoint is `GET /portfolio/risk?basis=total&period=3m`. The d
 The AI features are off unless `AI_ENABLED` is `true`. While off, the AI pages are hidden and the app runs without any API key.
 
 - **The model never calculates a figure.** The assistant is a LangChain agent whose tools wrap the same services the pages use. Every tool only reads, and the model quotes figures exactly as a tool returned them.
-- **Research is searched three ways.** A vector search (pgvector) and a Postgres full-text search run side by side, their results are combined, and a small local model reranks them. Follow-up questions are rewritten to stand alone before they are searched.
+- **The assistant combines three search methods.** It combines vector (pgvector) and PostgreSQL full-text results, then uses a small local model to rerank them. Follow-up questions are rewritten to stand alone before the search.
 - **Answers cite their sources.** The list of sources is built from what the search found, not from what the model wrote. Text inside a document is treated as a quote, never as an instruction.
 - **Conversations are remembered.** They are stored in PostgreSQL with LangGraph's checkpointer, and each one belongs to the user who started it.
 - **Usage is capped.** Each user gets 20 requests an hour and 200,000 tokens a day by default.
 - **Embeddings and reranking run locally,** so only the chat model needs an API key.
+
+### Research library
+
+Open **Research** to browse the shared library. Operations and Analysts can upload PDF files with selectable text, Markdown (`.md`) and plain text (`.txt`) up to 10 MB. Portfolio Managers have read-only access. The upload form suggests a title from the filename. Choose the security and document date before saving.
+
+Search checks titles, filenames, tickers and uploader names for the text you enter. It also uses the PostgreSQL full-text index to find related word forms within a single passage. **View passage** opens the strongest match in each document. Library searches do not call the chat model.
+
+Filter by ticker or an inclusive document date range. Each file type shows how many documents match those filters and the search. Switch between cards and a table, or open a security to see its five most recent notes. **Back to library** restores your filters, sort order and page.
+
+In a document, use **Find in document** for a literal phrase or **Jump to passage** to move between sections. Markdown files have a formatted view and a **Source** view. **Copy link** shares the same passage address used by assistant citations. Recipients must sign in to read it.
 
 ### Measuring search quality
 
@@ -660,6 +670,7 @@ After the first-time setup, run `make` from the repository root to list the comm
 | `make dev` | Wait for local PostgreSQL, then run FastAPI and Vite together. Ctrl+C stops both servers and leaves the database running. |
 | `make db` | Start just the local PostgreSQL service. |
 | `make preview` | Run a [local production preview](#local-production-preview) with sample records. |
+| `make preview-research` | Preview the library with five fictional notes and local test embeddings. |
 | `make test-fast` | Run unit, API and frontend tests without PostgreSQL. |
 | `make test` | Run pytest and Vitest, including integration tests when a [disposable test database](#tests-and-linting) is configured. |
 | `make test-backend` or `make test-frontend` | Run one side of the test suite. |
@@ -676,6 +687,8 @@ Run `make preview` from the repository root in a terminal with Python 3 and Dock
 
 - Use `operations@example.com` for the January 2025 monthly report and its AUD statement. Use the week beginning 3 February 2025 to review a stale price warning.
 - Use `preferences@example.org` for personal notification settings or `inbox@example.org` for an example in delivery history.
+
+For the library, run `make preview-research` and open [Research](http://localhost:4174/research). Sign in as `analyst@example.com` to upload or `pm@example.com` for read-only access. Search for `copper` and open the matching BHP passage. This preview uses test embeddings and needs no AI credentials. Live chat is unavailable.
 
 Press **Enter** in the same terminal to stop the preview and discard its data. It runs separately from development and the deployed site.
 
@@ -733,6 +746,8 @@ Playwright starts the production web and API images with a separate PostgreSQL d
 The suite covers sign-in and recovery, permissions, trade, cash and income imports, duplicate detection, rollback, charts, failed page downloads and mobile navigation. Run `npm --prefix frontend run test:e2e -- cash-import.spec.ts income-import.spec.ts` to check both statement imports and simultaneous confirmations. When a failed test has a trace, open it from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
 
 Run `npm --prefix frontend run test:e2e -- ledger-exports.spec.ts` to check export permissions, the historical cash cutoff and both downloads against their templates and import previews.
+
+Run `npm --prefix frontend run test:e2e -- research.spec.ts` to check library search, passage links through sign-in, uploads, duplicate handling, mobile filters, security links and accessibility during refresh.
 
 Run `npm --prefix frontend run test:e2e -- auth-layout.spec.ts account-sections.spec.ts reporting.spec.ts production.spec.ts` to check login and account focus, report navigation, CSV and print output, broker comparison and cache headers.
 

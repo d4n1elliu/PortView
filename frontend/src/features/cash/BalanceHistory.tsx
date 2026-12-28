@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 import ChartFigures from '../../components/ui/ChartFigures'
 import type { Column } from '../../components/ui/DataTable'
@@ -93,7 +93,7 @@ function DailyBalances({ cash, report, onReview, label }: Props & { label: strin
     ? points.findIndex((point) => point.date === selected && point.entries > 0)
     : -1
   const previousAction = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!cash.isRefreshing) previousAction.current?.focus()
   }, [cash.isRefreshing])
 

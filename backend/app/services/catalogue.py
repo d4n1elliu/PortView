@@ -4,7 +4,6 @@ from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import BENCHMARK_TICKER
-from app.domain.pricing import price_status
 from app.models import (
     AllocationPlan,
     IncomePayment,
@@ -22,23 +21,29 @@ from app.schemas.security import CatalogueEntry, EditSecurity, NewSecurity, Secu
 from app.services.inserts import insert_missing
 from app.services.ledger_errors import InvalidEntry, LedgerConflict, MissingEntry
 from app.services.market_time import market_today
-from app.services.prices import latest_price_dates
+from app.services.prices import latest_prices, price_snapshot
+from app.services.splits import active_splits, by_ticker
 
 
 def catalogue(db: Session) -> list[CatalogueEntry]:
     today = market_today()
-    dates = latest_price_dates(db, today)
-    return [
-        CatalogueEntry(
-            **SecurityRead.model_validate(row).model_dump(),
-            revision=row.revision,
-            archived_at=row.archived_at,
-            benchmark=row.ticker == BENCHMARK_TICKER,
-            price_date=dates.get(row.id),
-            price_status=price_status(dates.get(row.id), today),
+    latest = latest_prices(db, today)
+    splits = by_ticker(active_splits(db))
+    entries = []
+    for row in db.scalars(select(Security).order_by(Security.ticker)):
+        quote = price_snapshot(latest.get(row.ticker), None, today, splits.get(row.ticker, []))
+        entries.append(
+            CatalogueEntry(
+                **SecurityRead.model_validate(row).model_dump(),
+                revision=row.revision,
+                archived_at=row.archived_at,
+                benchmark=row.ticker == BENCHMARK_TICKER,
+                close=quote.close,
+                price_date=quote.price_date,
+                price_status=quote.status,
+            )
         )
-        for row in db.scalars(select(Security).order_by(Security.ticker))
-    ]
+    return entries
 
 
 def _snapshot(row: Security) -> dict:

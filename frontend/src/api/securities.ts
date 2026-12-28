@@ -1,13 +1,8 @@
 import { postJson, request } from './client'
+import type { components } from './generated/schema'
 import type { Security, SecurityHistory } from './types'
 
-export interface CatalogueEntry extends Security {
-  revision: number
-  archived_at: string | null
-  price_date: string | null
-  price_status: 'current' | 'stale' | 'missing'
-  benchmark: boolean
-}
+export type CatalogueEntry = components['schemas']['CatalogueEntry']
 
 export type CatalogueAction =
   { type: 'add' } | { type: 'edit' | 'archive' | 'restore'; row: CatalogueEntry }

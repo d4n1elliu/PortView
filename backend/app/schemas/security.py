@@ -54,6 +54,7 @@ class SecurityRead(BaseModel):
 class CatalogueEntry(SecurityRead):
     revision: int
     archived_at: datetime.datetime | None
+    close: Decimal | None
     price_date: datetime.date | None
     price_status: PriceStatus
     benchmark: bool

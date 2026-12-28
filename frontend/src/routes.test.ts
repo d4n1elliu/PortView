@@ -3,6 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { ROUTES, pagesFor, researchDocumentPath, returnPage, securityPath } from './routes'
 
 describe('returnPage', () => {
+  it('restores catalogue filters through sign-in without unrelated redirect parameters', () => {
+    expect(
+      returnPage({
+        from: '/securities',
+        search: '?q=bhp.ax&status=review&layout=cards&next=//other',
+      }),
+    ).toEqual({
+      path: '/securities?q=bhp.ax&status=review&layout=cards',
+      label: 'Security catalogue',
+    })
+  })
+
   it('restores a ticker without carrying unrelated query parameters or paths', () => {
     expect(returnPage({ from: '/securities/bhp', search: '?next=//other', hash: '#test' })).toEqual(
       {

@@ -317,7 +317,11 @@ Choose **Back to data quality** after reviewing a record, or **Recheck** on the 
 
 ### Security catalogue
 
-Open **Security catalogue** from Trades, Holdings or Watchlist. Search by ticker, name, sector or asset class. **Missing or stale prices** shows active securities that need a price update, including securities you have never held.
+Open **Security catalogue** from Trades, Holdings or Watchlist. Search by ticker (with or without `.AX`), name, sector or asset class. Use the sector and asset class filters to narrow the list. The coverage counts follow those filters and the search across all pages. Archived listings are counted separately and excluded from the current price percentage.
+
+Select a coverage count to filter by status. Choose **View → Missing or stale prices** to review both kinds of price gaps together. **Latest close** uses the same split adjustments as the price history. A price more than three weekdays old is **Stale**. A dash means there is no stored value for that field. **Refresh** reloads stored data without contacting the price provider.
+
+Use a table heading or **Sort by** in Cards to order all results before paging through 25 at a time. On a phone, open **Filters and sort** to change the order or filters. Open a ticker for its price history, then choose **Back to catalogue** to return to the same filters, layout and page.
 
 1. As Operations, select **Add security**. Verify the ASX listing and AUD currency before saving. Enter the ticker with or without `.AX`, the security name, sector and asset class. PortView checks format and duplicates. It does not verify listings live.
 2. Select **Record trade** or **Manage on watchlist** to open the corresponding form with this ticker selected. The next scheduled weekday refresh requests prices. Until a close arrives, the catalogue shows **Missing**. Check the refresh log if this persists.

@@ -1,11 +1,11 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import Mock
 
 import pytest
 
 from app.domain.pricing import DailyClose
-from app.models import Role
+from app.models import Role, StockSplit
 from app.services.market_time import market_today
 from app.services.price_refresh import refresh_prices
 from factories import buy, closes, make_security, make_user, sign_in
@@ -57,7 +57,7 @@ def test_add_normalises_provider_code_and_makes_security_available(client):
     assert client.get(PATH).json() == [security]
     (row,) = entries(client)
     assert row["revision"] == 1 and row["archived_at"] is None
-    assert row["price_status"] == "missing" and row["price_date"] is None
+    assert row["price_status"] == "missing" and row["price_date"] is None and row["close"] is None
     assert client.get("/holdings").json() == []
     assert client.get("/holdings/ABC").json()["quantity"] == "0"
     trade = {
@@ -73,6 +73,32 @@ def test_add_normalises_provider_code_and_makes_security_available(client):
     (event,) = client.get("/trades/events").json()["items"]
     assert event["action"] == "add_security" and event["actor"] == "Test operations"
     assert event["after"]["ticker"] == "ABC" and event["before"] is None
+
+
+def test_catalogue_shows_split_adjusted_closes_through_the_market_date(client, save, monkeypatch):
+    today = date(2026, 11, 10)
+    yesterday = today - timedelta(days=1)
+    tomorrow = today + timedelta(days=1)
+    monkeypatch.setattr("app.services.catalogue.market_today", lambda: today)
+    bhp, cba, tls = save(*(make_security(ticker) for ticker in ["BHP", "CBA", "TLS"]))
+    save(
+        *closes(bhp, {yesterday: "41", tomorrow: "80"}),
+        *closes(cba, {yesterday: "101.123456"}),
+        *closes(tls, {tomorrow: "4"}),
+        StockSplit(
+            security=bhp,
+            effective_date=today,
+            new_units=2,
+            old_units=1,
+            recorded_by_id=1,
+        ),
+    )
+
+    first, other, future = entries(client)
+    assert first["price_date"] == yesterday.isoformat() and first["price_status"] == "current"
+    assert Decimal(first["close"]) == Decimal("20.5")
+    assert other["close"] == "101.123456"
+    assert future["price_status"] == "missing" and future["close"] is None
 
 
 def test_bad_catalogue_entries_leave_no_records(client):
@@ -126,6 +152,7 @@ def test_archiving_excludes_ticker_from_writes_and_refresh_until_restored(client
     assert client.post(path + "/archive", json=CHANGE).status_code == 200
     (archived,) = entries(client)
     assert archived["archived_at"] and archived["revision"] == 2
+    assert archived["price_date"] == past.isoformat() and Decimal(archived["close"]) == 31
     assert client.get(PATH).json() == []
     assert client.post(PATH, json=NEW).status_code == 409
     assert client.post(path + "/restore", json=CHANGE).status_code == 409
@@ -152,6 +179,7 @@ def test_archiving_excludes_ticker_from_writes_and_refresh_until_restored(client
     (restored,) = entries(client)
     assert restored["id"] == security.id and restored["revision"] == 3
     assert restored["price_status"] == "current" and restored["archived_at"] is None
+    assert Decimal(restored["close"]) == 35
     events = client.get("/trades/events").json()["items"]
     assert [e["action"] for e in events] == ["restore_security", "archive_security"]
     assert events[0]["before"] == events[1]["after"]

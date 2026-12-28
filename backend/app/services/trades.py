@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, contains_eager, joinedload
 
 from app.domain.trades import TradeSide, TradeSort
 from app.models import ImportBatch, Security, Trade
+from app.schemas.security import TradeMarker
 from app.schemas.trade import TradeActivity, TradePage, TradeRecord
 
 
@@ -15,6 +16,23 @@ def active_trade():
     return Trade.voided_at.is_(None) & (
         Trade.import_batch_id.is_(None) | Trade.import_batch_id.not_in(archived)
     )
+
+
+def trade_markers(db: Session, security_id: int, as_of: date) -> list[TradeMarker]:
+    query = (
+        select(
+            Trade.trade_date,
+            Trade.side,
+            func.count().label("count"),
+            func.sum(Trade.quantity).label("quantity"),
+            func.min(Trade.price).label("min_price"),
+            func.max(Trade.price).label("max_price"),
+        )
+        .where(Trade.security_id == security_id, Trade.trade_date <= as_of, active_trade())
+        .group_by(Trade.trade_date, Trade.side)
+        .order_by(Trade.trade_date, Trade.side)
+    )
+    return [TradeMarker.model_validate(row) for row in db.execute(query).mappings()]
 
 
 def first_purchase_dates(db: Session, security_ids: set[int]) -> dict[int, date]:

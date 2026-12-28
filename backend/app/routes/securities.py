@@ -5,11 +5,21 @@ from app.database import get_db
 from app.domain.permissions import Permission
 from app.models import Security, User
 from app.routes.dependencies import get_security, require_permission
+from app.schemas.common import FRACTION_PLACES, round_optional
 from app.schemas.ledger import Change
-from app.schemas.security import CatalogueEntry, EditSecurity, NewSecurity, PriceRead, SecurityRead
+from app.schemas.security import (
+    CatalogueEntry,
+    EditSecurity,
+    NewSecurity,
+    PriceRead,
+    SecurityHistory,
+    SecurityRead,
+)
 from app.services import catalogue as catalogue_service
 from app.services import prices as prices_service
 from app.services import securities as securities_service
+from app.services.market_time import market_today
+from app.services.trades import trade_markers
 
 router = APIRouter(prefix="/securities", tags=["securities"])
 operations = require_permission(Permission.MANAGE_SECURITIES)
@@ -57,3 +67,19 @@ def list_security_prices(security: Security = Depends(get_security), db: Session
     """List the closing prices of one security, oldest first."""
     prices = prices_service.list_prices_of_security(db, security.id)
     return [PriceRead.from_price(price) for price in prices]
+
+
+@router.get("/{ticker}/history")
+def security_history(
+    security: Security = Depends(get_security), db: Session = Depends(get_db)
+) -> SecurityHistory:
+    """Split-adjusted closes and daily buy and sell events through the market date."""
+    today = market_today()
+    prices, quote = prices_service.price_history(db, security.id, today)
+    return SecurityHistory(
+        prices=[PriceRead.from_price(price) for price in prices],
+        events=trade_markers(db, security.id, today),
+        price_status=quote.status,
+        previous_price_date=quote.previous_price_date,
+        day_change=round_optional(quote.day_change, FRACTION_PLACES),
+    )

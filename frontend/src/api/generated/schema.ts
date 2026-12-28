@@ -1232,6 +1232,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/securities/{ticker}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["security_history_securities__ticker__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/securities/{ticker}/prices": {
         parameters: {
             query?: never;
@@ -2497,6 +2513,13 @@ export interface components {
             new_browser: boolean;
             sessions_ended: number;
         };
+        SecurityHistory: {
+            day_change: string | null;
+            events: components["schemas"]["TradeMarker"][];
+            previous_price_date: string | null;
+            price_status: "current" | "stale" | "missing";
+            prices: components["schemas"]["PriceRead"][];
+        };
         SecurityNotification: {
             category: "security";
             client_label: string;
@@ -2649,6 +2672,14 @@ export interface components {
             quantity: string;
             side: string;
             ticker: string;
+            trade_date: string;
+        };
+        TradeMarker: {
+            count: number;
+            max_price: string;
+            min_price: string;
+            quantity: string;
+            side: components["schemas"]["TradeSide"];
             trade_date: string;
         };
         TradePage: {
@@ -5808,6 +5839,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SecurityRead"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    security_history_securities__ticker__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: {
+                session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityHistory"];
                 };
             };
             422: {

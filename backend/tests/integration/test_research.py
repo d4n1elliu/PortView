@@ -132,9 +132,13 @@ def library(client, **filters):
     return response.json()
 
 
-def test_search_links_to_the_first_matching_passage_only_once(signed_in):
+def test_search_links_to_the_strongest_matching_passage_only_once(signed_in):
     client = signed_in(Role.ANALYST)
-    content = "Markets were steady. " * 55 + "Copper shipments accelerated. " * 90
+    content = (
+        "Markets were steady. " * 41
+        + "\n\n## Copper shipments\n\n"
+        + "Copper shipments accelerated. " * 25
+    )
     document = upload(client, content=content.encode()).json()
     upload(client, "other.txt", b"Copper production fell.")
 
@@ -143,8 +147,9 @@ def test_search_links_to_the_first_matching_passage_only_once(signed_in):
     assert page["total"] == 1
     item = page["items"][0]
     chunks = client.get(f"/research/documents/{document['id']}").json()["chunks"]
-    first = next(chunk for chunk in chunks if "Copper shipments" in chunk["text"])
-    assert item["match_position"] == first["position"] > 1
+    assert "Copper shipments" in chunks[0]["text"]
+    assert item["match_position"] == 2
+    assert "accelerated" in item["excerpt"]
     assert "Copper shipments" in item["excerpt"]
     assert "<b>" not in item["excerpt"]
     assert {key: item[key] for key in document} == document

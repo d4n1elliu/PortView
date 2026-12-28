@@ -1,4 +1,5 @@
 from sqlalchemy import Select, and_, func, null, or_, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from app.models import ResearchChunk, ResearchDocument, Security, User
@@ -31,13 +32,14 @@ def _matches(query: LibraryQuery) -> Select:
     if not term:
         return statement.add_columns(null().label("match_position"))
 
-    # Adjacent passages can overlap. Return each document once, at its first match.
+    # Overlapping passages can repeat a heading. Prefer the strongest match, then the earliest.
+    words = func.plainto_tsquery(TEXT_SEARCH_LANGUAGE, term)
+    rank = func.ts_rank_cd(ResearchChunk.search_vector, words)
     passages = (
-        select(ResearchChunk.document_id, func.min(ResearchChunk.position).label("match_position"))
-        .where(
-            ResearchChunk.search_vector.op("@@")(func.plainto_tsquery(TEXT_SEARCH_LANGUAGE, term))
-        )
-        .group_by(ResearchChunk.document_id)
+        select(ResearchChunk.document_id, ResearchChunk.position.label("match_position"))
+        .where(ResearchChunk.search_vector.op("@@")(words))
+        .ext(distinct_on(ResearchChunk.document_id))
+        .order_by(ResearchChunk.document_id, rank.desc(), ResearchChunk.position)
         .subquery()
     )
     return (

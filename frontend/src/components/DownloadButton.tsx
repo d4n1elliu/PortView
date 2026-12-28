@@ -8,9 +8,10 @@ interface DownloadButtonProps {
   label: string
   fileName: string
   download: () => Promise<Blob>
+  disabled?: boolean
 }
 
-function DownloadButton({ label, fileName, download }: DownloadButtonProps) {
+function DownloadButton({ label, fileName, download, disabled }: DownloadButtonProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -33,7 +34,7 @@ function DownloadButton({ label, fileName, download }: DownloadButtonProps) {
           {error}
         </p>
       )}
-      <Button variant="secondary" disabled={busy} onClick={handleClick}>
+      <Button variant="secondary" disabled={busy || disabled} onClick={handleClick}>
         {busy ? 'Preparing…' : label}
       </Button>
     </div>

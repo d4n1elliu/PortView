@@ -4,14 +4,29 @@ import type { Statement } from '../api/statement'
 import { LOCALE } from '../config'
 
 type Closing = Pick<Statement, 'date_to' | 'currency' | 'closing' | 'positions'>
-type Status = 'Match' | 'Different' | 'Broker only' | 'PortView only' | 'Check ledger'
+
+export const COMPARISON_STATUSES = [
+  'Different',
+  'Broker only',
+  'PortView only',
+  'Check ledger',
+  'Match',
+] as const
+type Status = (typeof COMPARISON_STATUSES)[number]
 
 export interface ComparisonRow {
   ticker: string | null
+  name?: string
   portfolio: bigint | null
   broker: bigint
   difference: bigint | null
   status: Status
+}
+
+export interface ComparisonFilters {
+  query: string
+  status: 'all' | 'review' | Status
+  balance: 'all' | 'positions' | 'cash'
 }
 
 const MAX_ROWS = 5000
@@ -27,15 +42,23 @@ function amount(text: string, places: number, error: string): bigint {
   return BigInt(whole + fraction.padEnd(places, '0'))
 }
 
-export function displayAmount(value: bigint | null, cash: boolean, signed = false) {
-  if (value === null) return '—'
+function decimal(value: bigint, cash: boolean, grouped = false) {
   const places = cash ? CASH_PLACES : UNIT_PLACES
-  const sign = value < 0n ? '-' : signed && value > 0n ? '+' : ''
+  const sign = value < 0n ? '-' : ''
   const digits = (value < 0n ? -value : value).toString().padStart(places + 1, '0')
-  const whole = BigInt(digits.slice(0, -places)).toLocaleString(LOCALE)
+  const whole = digits.slice(0, -places)
   const fraction = digits.slice(-places)
   const decimals = cash ? fraction : fraction.replace(/0+$/, '')
-  return sign + whole + (decimals ? '.' + decimals : '')
+  return (
+    sign +
+    (grouped ? BigInt(whole).toLocaleString(LOCALE) : whole) +
+    (decimals ? '.' + decimals : '')
+  )
+}
+
+export function displayAmount(value: bigint | null, cash: boolean, signed = false) {
+  if (value === null) return '—'
+  return (signed && value > 0n ? '+' : '') + decimal(value, cash, true)
 }
 
 function readRows(text: string) {
@@ -145,7 +168,7 @@ export function reconcile(
         : amount(holding?.closing.quantity ?? '0', UNIT_PLACES, 'Check the statement quantity.')
       const broker = positions.get(ticker) ?? 0n
       if (local === 0n && broker === 0n) continue
-      rows.push(compare(ticker, local, broker))
+      rows.push({ ...compare(ticker, local, broker), name: holding?.name })
     }
   }
   return rows.sort(
@@ -153,4 +176,53 @@ export function reconcile(
       Number(a.status === 'Match') - Number(b.status === 'Match') ||
       (a.ticker ?? '').localeCompare(b.ticker ?? ''),
   )
+}
+
+export function filterBalances(
+  rows: ComparisonRow[],
+  currency: string,
+  { query, status, balance }: ComparisonFilters,
+) {
+  const term = query.trim().toUpperCase()
+  const symbol = currency === 'AUD' ? term.replace(/^(.+)\.AX$/, '$1') : term
+  return rows.filter((row) => {
+    const kind = row.ticker === null ? 'cash' : 'positions'
+    if (balance !== 'all' && balance !== kind) return false
+    if (status === 'review' && row.status === 'Match') return false
+    if (status !== 'all' && status !== 'review' && status !== row.status) return false
+    if (!term) return true
+    if (row.ticker === null) return ('CASH ' + currency).includes(term)
+    return row.ticker.includes(symbol) || row.name?.toUpperCase().includes(term)
+  })
+}
+
+function csvText(value: string) {
+  const formula = /^\s*[=+@＝＋－＠-]/.test(value)
+  if (!formula && !/[",\r\n]/.test(value)) return value
+  return '"' + (formula ? '\t' : '') + value.replaceAll('"', '""') + '"'
+}
+
+export function differencesCsv(
+  { date_to, currency }: Pick<Closing, 'date_to' | 'currency'>,
+  rows: ComparisonRow[],
+) {
+  const lines = ['as_of,currency,balance_type,ticker,name,portview,broker,difference,status']
+  for (const row of rows) {
+    if (row.status === 'Match') continue
+    const cash = row.ticker === null
+    lines.push(
+      [
+        csvText(date_to),
+        csvText(currency),
+        cash ? 'cash' : 'units',
+        csvText(row.ticker ?? ''),
+        csvText(row.name ?? ''),
+        row.portfolio === null ? '' : decimal(row.portfolio, cash),
+        decimal(row.broker, cash),
+        row.difference === null ? '' : decimal(row.difference, cash),
+        row.status,
+      ].join(','),
+    )
+  }
+  return lines.join('\r\n') + '\r\n'
 }

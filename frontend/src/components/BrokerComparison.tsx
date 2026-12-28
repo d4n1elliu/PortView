@@ -1,162 +1,13 @@
 import { useRef, useState } from 'react'
-import { Link } from 'react-router'
 
 import type { Statement } from '../api/statement'
-import { PAGE_SIZE } from '../config'
+import BrokerResults from '../features/reports/BrokerResults'
 import { saveFile } from '../lib/download'
-import { formatCount, formatDate, formatRange } from '../lib/format'
-import { brokerPositions, displayAmount, reconcile } from '../lib/reconciliation'
-import type { ComparisonRow } from '../lib/reconciliation'
-import { FILE_INPUT, MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
-import { ROUTES } from '../routes'
+import { formatDate } from '../lib/format'
+import { brokerPositions, reconcile, type ComparisonRow } from '../lib/reconciliation'
+import { FILE_INPUT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
 import Alert from './ui/Alert'
-import Badge from './ui/Badge'
 import Button from './ui/Button'
-import Checkbox from './ui/Checkbox'
-import Pagination from './ui/Pagination'
-
-function Results({
-  rows,
-  currency,
-  hasFile,
-}: {
-  rows: ComparisonRow[]
-  currency: string
-  hasFile: boolean
-}) {
-  const [reviewOnly, setReviewOnly] = useState(false)
-  const [offset, setOffset] = useState(0)
-  const issues = rows.filter((row) => row.status !== 'Match')
-  const blocked = issues.filter((row) => row.status === 'Check ledger').length
-  const shown = reviewOnly ? issues : rows
-  const page = shown.slice(offset, offset + PAGE_SIZE)
-
-  if (!rows.length)
-    return <Alert variant="info">Neither source has an open position. Cash was not compared.</Alert>
-
-  return (
-    <div className="space-y-3 border-t border-slate-200 pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p
-          role="status"
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold tabular-nums"
-        >
-          <span className="text-emerald-700">{rows.length - issues.length} matched</span>
-          <span className={issues.length > blocked ? 'text-amber-800' : 'text-slate-500'}>
-            {formatCount(issues.length - blocked, 'difference', 'differences')}
-          </span>
-          {blocked > 0 && <span className="text-red-700">{blocked} unverified</span>}
-        </p>
-        {issues.length > 0 && rows.length > issues.length && (
-          <Checkbox
-            label="Needs review only"
-            checked={reviewOnly}
-            onChange={(value) => {
-              setOffset(0)
-              setReviewOnly(value)
-            }}
-          />
-        )}
-      </div>
-      {blocked > 0 && (
-        <Alert variant="warning">
-          PortView cannot verify oversold positions or cash affected by ledger errors. Check the
-          statement warnings below.
-        </Alert>
-      )}
-      <p className={MUTED_TEXT}>
-        Difference is broker minus PortView.{' '}
-        {hasFile
-          ? 'Positions are in units. A missing position counts as zero.'
-          : 'Only cash was compared.'}{' '}
-        {!rows.some((row) => row.ticker === null) && 'Cash was not compared.'}
-      </p>
-      <table
-        aria-label="Closing balance comparison"
-        className="block w-full text-left tabular-nums sm:table"
-      >
-        <thead className="hidden text-xs text-slate-500 sm:table-header-group">
-          <tr>
-            <th scope="col" className="pb-2 font-medium">
-              Balance
-            </th>
-            {['PortView', 'Broker', 'Difference', 'Status'].map((label) => (
-              <th key={label} scope="col" className="pb-2 text-right font-medium">
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="block border-y border-slate-200 divide-y divide-slate-100 sm:table-row-group">
-          {page.map((row) => (
-            <tr
-              key={row.ticker ?? 'cash'}
-              className="grid grid-cols-3 items-start gap-2 py-3 sm:table-row"
-            >
-              <th scope="row" className="font-semibold wrap-anywhere sm:py-3">
-                {row.ticker ?? 'Cash (' + currency + ')'}
-              </th>
-              {(
-                [
-                  ['PortView', row.portfolio],
-                  ['Broker', row.broker],
-                  ['Difference', row.difference],
-                ] as const
-              ).map(([label, value]) => (
-                <td
-                  className="row-start-2 align-top wrap-anywhere sm:py-3 sm:pl-2 sm:text-right"
-                  key={label}
-                >
-                  <span className="block text-xs text-slate-500 sm:hidden">{label}</span>
-                  {displayAmount(value, row.ticker === null, label === 'Difference')}
-                </td>
-              ))}
-              <td className="col-span-2 col-start-2 row-start-1 text-right whitespace-nowrap sm:py-3 sm:pl-2">
-                <Badge
-                  tone={
-                    row.status === 'Match'
-                      ? 'positive'
-                      : row.status === 'Check ledger'
-                        ? 'negative'
-                        : 'warning'
-                  }
-                >
-                  {row.status}
-                </Badge>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {shown.length > PAGE_SIZE && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className={MUTED_TEXT}>{formatRange(offset, page.length, shown.length)}</p>
-          <Pagination
-            offset={offset}
-            pageSize={PAGE_SIZE}
-            total={shown.length}
-            onChange={setOffset}
-          />
-        </div>
-      )}
-      {issues.length > 0 && (
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          {issues.some((row) => row.ticker !== null) && (
-            <Link className={TEXT_LINK} to={ROUTES.trades} target="_blank" rel="noreferrer">
-              Review trades
-            </Link>
-          )}
-          {issues.some((row) => row.ticker === null) && (
-            <Link className={TEXT_LINK} to={ROUTES.cash} target="_blank" rel="noreferrer">
-              Review cash
-            </Link>
-          )}
-          <span className={MUTED_TEXT}>Opens in a new tab</span>
-        </div>
-      )}
-    </div>
-  )
-}
 
 function template() {
   saveFile(
@@ -165,7 +16,12 @@ function template() {
   )
 }
 
-export default function BrokerComparison({ report }: { report: Statement }) {
+interface Props {
+  report: Statement
+  canExport: boolean
+}
+
+export default function BrokerComparison({ report, canExport }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File>()
   const [cash, setCash] = useState('')
@@ -202,18 +58,18 @@ export default function BrokerComparison({ report }: { report: Statement }) {
   return (
     <section
       aria-label="Broker reconciliation"
-      className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 text-sm print:hidden sm:p-6"
+      className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm sm:p-6 print:hidden"
     >
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Broker reconciliation</h2>
-          <span className="font-medium text-teal-700">
+          <span className="rounded-md bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800">
             {report.currency} · {formatDate(report.date_to)}
           </span>
         </div>
         <p className="mt-1 text-slate-600">
-          Choose all closing positions, enter closing cash or check both. Your data stays in this
-          tab. The ledger stays unchanged.
+          Load all closing positions, enter closing cash or check both. PortView compares them in
+          this tab without uploading your file or changing the ledger.
         </p>
       </div>
       <form
@@ -224,8 +80,8 @@ export default function BrokerComparison({ report }: { report: Statement }) {
           if (!busy && (file || cash.trim())) void compare()
         }}
       >
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-0 grow font-medium">
+        <div className="grid grid-cols-[1fr_auto] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_12rem] lg:grid-cols-[minmax(0,1fr)_12rem_auto_auto]">
+          <label className="min-w-0 font-medium max-sm:col-span-2">
             Broker positions CSV
             <input
               ref={fileInput}
@@ -239,7 +95,7 @@ export default function BrokerComparison({ report }: { report: Statement }) {
               }}
             />
           </label>
-          <label className="w-full font-medium sm:w-48">
+          <label className="min-w-0 font-medium max-sm:col-span-2">
             Broker cash ({report.currency})
             <input
               className={TEXT_INPUT + ' mt-1 font-normal'}
@@ -262,7 +118,7 @@ export default function BrokerComparison({ report }: { report: Statement }) {
         </div>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <details className="max-w-2xl text-slate-600">
-            <summary className="cursor-pointer font-medium">CSV format and limits</summary>
+            <summary className="cursor-pointer py-1.5 font-medium">CSV format and limits</summary>
             <p className="mt-2">
               Include every open position, with one row per ticker and up to six decimal places for
               units. If you omit currency or date, check that the file matches the statement.
@@ -274,13 +130,13 @@ export default function BrokerComparison({ report }: { report: Statement }) {
               UTF-8 CSV · Up to 1 MB and 5,000 rows. You can also use a PortView positions export.
             </p>
           </details>
-          <button type="button" className={TEXT_LINK} onClick={template}>
+          <button type="button" className={TEXT_LINK + ' py-1.5'} onClick={template}>
             Download CSV template
           </button>
         </div>
       </form>
       {error && <Alert variant="error">{error}</Alert>}
-      {rows && <Results rows={rows} currency={report.currency} hasFile={!!file} />}
+      {rows && <BrokerResults rows={rows} report={report} hasFile={!!file} canExport={canExport} />}
     </section>
   )
 }

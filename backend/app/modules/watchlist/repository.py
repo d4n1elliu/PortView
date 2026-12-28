@@ -3,7 +3,7 @@ from datetime import date
 
 from sqlalchemy import Row, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session, contains_eager
+from sqlalchemy.orm import Session, contains_eager, load_only
 
 from app.models import Price, PriceAlert, PriceAlertEmail, Security, User, WatchlistEntry
 
@@ -34,13 +34,16 @@ def entries_for_user(db: Session, user_id: int) -> list[WatchlistEntry]:
     return list(db.scalars(query))
 
 
-def lock_active_targets(db: Session) -> Sequence[Row[WatchlistEntry, bool]]:
+def lock_active_targets(db: Session) -> Sequence[Row[WatchlistEntry, User]]:
     # Serialise new deliveries with opt-outs and concurrent refreshes.
     query = (
-        select(WatchlistEntry, User.price_alert_emails)
+        select(WatchlistEntry, User)
         .join(WatchlistEntry.security)
         .join(User, User.id == WatchlistEntry.user_id)
-        .options(contains_eager(WatchlistEntry.security))
+        .options(
+            contains_eager(WatchlistEntry.security),
+            load_only(User.id, User.role, User.price_alert_emails),
+        )
         .where(WatchlistEntry.target_price.is_not(None), User.is_active)
         .order_by(WatchlistEntry.user_id, WatchlistEntry.security_id)
         .with_for_update(of=(WatchlistEntry, User))

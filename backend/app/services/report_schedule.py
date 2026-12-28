@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app import config
 from app.models import DeliveryStatus, ReportDelivery, ReportSubscription, User
 from app.observability import log_event
+from app.portfolio_scope import portfolio_for
 from app.schemas.report import DeliveryHistory, DeliverySchedule, ReportPreference, ReportSettings
 from app.services import mail, users
 from app.services.ledger_errors import InvalidEntry
@@ -109,7 +110,8 @@ def _deliver(
         return DeliveryStatus.EXPIRED
     start, end = report_period(row.frequency, row.scheduled_for)
     try:
-        report = build_report(db, start, end, row.frequency, settings.origin)
+        with portfolio_for(db, user):
+            report = build_report(db, start, end, row.frequency, settings.origin)
     except (InvalidEntry, ArithmeticError, ValueError) as error:
         log_event(
             "report_generation_failed", level=logging.WARNING, error=error, job="portfolio_report"

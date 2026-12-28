@@ -20,7 +20,7 @@ from app.models.security import Security
 from app.models.security_event import ActivityKind, AuthMethod, SecurityEvent
 from app.models.stock_split import StockSplit
 from app.models.trade import Trade
-from app.models.user import User
+from app.models.user import PendingRegistration, User
 from app.models.user_session import UserSession
 from app.models.watchlist import PriceAlert, PriceAlertEmail, WatchlistEntry
 
@@ -43,6 +43,7 @@ __all__ = [
     "NotificationMute",
     "Passkey",
     "PasskeyChallenge",
+    "PendingRegistration",
     "PortfolioAlert",
     "Price",
     "PriceAlert",

@@ -17,6 +17,7 @@ from app.modules.health_alerts.schemas import (
     HealthPreferenceChange,
     HealthPreferences,
 )
+from app.portfolio_scope import owner_for, portfolio_for
 from app.services import users
 from app.services.portfolio_health import HealthAssessment, portfolio_health
 
@@ -163,14 +164,22 @@ def _reconcile(
 
 
 def record_health_alerts(db: Session, today: date) -> None:
-    ids = [user.id for user in repository.active_users(db) if users.is_personal_account(user)]
-    if not ids:
+    eligible = {
+        user.id: user for user in repository.active_users(db) if users.is_personal_account(user)
+    }
+    if not eligible:
         return
+    ids = list(eligible)
     settings = repository.lock_preferences(db, ids)
-    assessment = portfolio_health(db, as_of=today)
     previous = defaultdict(list)
     for row in repository.open_alerts(db, ids):
         previous[row.user_id].append(row)
-    now = datetime.now(UTC)
+    groups = defaultdict(list)
     for account in settings:
-        _reconcile(db, assessment, account, previous[account.user_id], now)
+        groups[owner_for(eligible[account.user_id])].append(account)
+    now = datetime.now(UTC)
+    for group in groups.values():
+        with portfolio_for(db, eligible[group[0].user_id]):
+            assessment = portfolio_health(db, as_of=today)
+            for account in group:
+                _reconcile(db, assessment, account, previous[account.user_id], now)

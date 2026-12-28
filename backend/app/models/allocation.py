@@ -6,12 +6,19 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 from app.models.common import CreatedAtMixin
 from app.models.user import User
+from app.portfolio_scope import PortfolioRecord
 
 
-class AllocationPlan(CreatedAtMixin, Base):
+class AllocationPlan(PortfolioRecord, CreatedAtMixin, Base):
     __tablename__ = "allocation_plans"
     __table_args__ = (
-        UniqueConstraint("currency", "revision", name="uq_allocation_revision"),
+        UniqueConstraint(
+            "portfolio_owner_id",
+            "currency",
+            "revision",
+            name="uq_allocation_revision",
+            postgresql_nulls_not_distinct=True,
+        ),
         CheckConstraint("revision > 0", name="positive_revision"),
         CheckConstraint("drift_limit_pp > 0 AND drift_limit_pp <= 100", name="drift_range"),
         CheckConstraint(
@@ -27,4 +34,4 @@ class AllocationPlan(CreatedAtMixin, Base):
     drift_limit_pp: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     concentration_limit_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     recorded_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    recorded_by: Mapped[User] = relationship()
+    recorded_by: Mapped[User] = relationship(foreign_keys=[recorded_by_id])

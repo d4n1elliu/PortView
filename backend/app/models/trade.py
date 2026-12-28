@@ -12,13 +12,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 from app.domain.trades import TradeSide
 from app.models.common import CASH_AMOUNT, QUANTITY, UNIT_PRICE, CreatedAtMixin, one_of
+from app.portfolio_scope import PortfolioRecord
 
 if TYPE_CHECKING:
     from app.models.import_batch import ImportBatch
     from app.models.security import Security
 
 
-class Trade(CreatedAtMixin, Base):
+class Trade(PortfolioRecord, CreatedAtMixin, Base):
     __tablename__ = "trades"
     # Rules the database checks on every row, whichever code inserts it.
     __table_args__ = (

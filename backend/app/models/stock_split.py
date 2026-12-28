@@ -7,18 +7,21 @@ from app.database import Base
 from app.models.common import CreatedAtMixin
 from app.models.security import Security
 from app.models.user import User
+from app.portfolio_scope import PortfolioRecord
 
 
-class StockSplit(CreatedAtMixin, Base):
+class StockSplit(PortfolioRecord, CreatedAtMixin, Base):
     __tablename__ = "stock_splits"
     __table_args__ = (
         CheckConstraint("new_units > 0 AND old_units > 0 AND new_units <> old_units", name="ratio"),
         CheckConstraint("legacy_adjusted_from < effective_date", name="legacy_cutoff"),
         Index(
             "uq_active_split_date",
+            "portfolio_owner_id",
             "security_id",
             "effective_date",
             unique=True,
+            postgresql_nulls_not_distinct=True,
             postgresql_where=text("reversed_at IS NULL"),
         ),
     )

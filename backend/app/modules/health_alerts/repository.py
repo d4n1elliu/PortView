@@ -12,7 +12,10 @@ from app.modules.health_alerts.schemas import AlertKind, AlertStatus
 
 def active_users(db: Session) -> Sequence[User]:
     return db.scalars(
-        select(User).options(load_only(User.id, User.email)).where(User.is_active).order_by(User.id)
+        select(User)
+        .options(load_only(User.id, User.email, User.role))
+        .where(User.is_active)
+        .order_by(User.id)
     ).all()
 
 

@@ -1,4 +1,4 @@
-"""Create one demo account for each role.
+"""Create one demo account for each team role.
 
 Run from the backend/ directory, giving each account a password:
     DEMO_PASSWORD_OPERATIONS=... \\

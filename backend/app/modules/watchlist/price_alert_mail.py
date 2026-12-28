@@ -8,6 +8,7 @@ from app.config import MailSettings
 from app.domain.pricing import price_status
 from app.models import PriceAlert, User, WatchlistEntry
 from app.modules.watchlist import repository
+from app.portfolio_scope import portfolio_for
 from app.services import mail, users
 from app.services.market_time import market_today
 from app.services.splits import active_splits, price_in_units
@@ -63,7 +64,8 @@ def _eligible(db: Session, alert: PriceAlert, user: User) -> bool:
     entry = db.get(WatchlistEntry, (user.id, alert.security_id))
     if not entry or entry.target_price != alert.target_price or entry.direction != alert.direction:
         return False
-    splits = active_splits(db, {alert.security_id})
+    with portfolio_for(db, user):
+        splits = active_splits(db, {alert.security_id})
     if entry.split_ids != [split.id for split in splits]:
         return False
     price = repository.price_for_alert(db, alert)

@@ -5,6 +5,7 @@ class Role(StrEnum):
     OPERATIONS = "operations"
     PORTFOLIO_MANAGER = "portfolio_manager"
     ANALYST = "analyst"
+    PERSONAL = "personal"
 
 
 class Permission(StrEnum):
@@ -38,6 +39,15 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         }
     ),
     Role.ANALYST: frozenset({Permission.UPLOAD_RESEARCH}),
+    Role.PERSONAL: frozenset(
+        {
+            Permission.IMPORT_TRADES,
+            Permission.EXPORT_LEDGERS,
+            Permission.EXPORT_STATEMENTS,
+            Permission.EXPORT_TRADES,
+            Permission.MANAGE_TARGETS,
+        }
+    ),
 }
 
 

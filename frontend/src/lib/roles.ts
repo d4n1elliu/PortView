@@ -4,6 +4,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   operations: 'Operations',
   portfolio_manager: 'Portfolio Manager',
   analyst: 'Analyst',
+  personal: 'Personal',
 }
 
 const PERMISSION_LABELS: Record<Permission, string> = {
@@ -21,6 +22,7 @@ export function can(user: User | null, permission: Permission): boolean {
 }
 
 export function allowedActions(user: User): string {
-  const actions = ['View everything', ...user.permissions.map((held) => PERMISSION_LABELS[held])]
+  const viewing = user.role === 'personal' ? 'View your personal portfolio' : 'View everything'
+  const actions = [viewing, ...user.permissions.map((held) => PERMISSION_LABELS[held])]
   return actions.join(', ')
 }

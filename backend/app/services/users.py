@@ -50,7 +50,11 @@ def password_is_locked(user: User) -> bool:
     return user.email in PASSWORD_LOCKED_EMAILS
 
 
-def is_personal_account(user: User) -> bool:
-    return not password_is_locked(user) and all(
-        user.email != account["email"] for account in DEMO_ACCOUNTS
+def reserved_email(email: str) -> bool:
+    return email in PASSWORD_LOCKED_EMAILS or any(
+        email == account["email"] for account in DEMO_ACCOUNTS
     )
+
+
+def is_personal_account(user: User) -> bool:
+    return not reserved_email(user.email)

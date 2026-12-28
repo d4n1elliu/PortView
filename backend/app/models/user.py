@@ -31,3 +31,11 @@ class User(CreatedAtMixin, Base):
 
     def __repr__(self) -> str:
         return f"<User {self.email}>"
+
+
+class PendingRegistration(Base):
+    __tablename__ = "pending_registrations"
+
+    email: Mapped[str] = mapped_column(String(254), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

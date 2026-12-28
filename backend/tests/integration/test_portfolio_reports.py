@@ -16,6 +16,7 @@ from app.models import (
     ReportSubscription,
     Role,
 )
+from app.portfolio_scope import current_owner, portfolio_for
 from app.services.portfolio_report import build_report
 from app.services.report_schedule import deliver_next
 from factories import buy, closes, make_security, make_user, sign_in
@@ -326,6 +327,25 @@ def test_due_mail_only_goes_to_owner_once_and_advances(db, account, subscription
     assert f"{ORIGIN}/dashboard" in message.get_body(("html",)).get_content()
     assert subscription.scheduled_for == DUE + timedelta(days=7)
     assert datetime.fromisoformat(client.get(URL).json()["weekly"]["last_sent_at"]) == DUE
+
+
+def test_scheduled_reports_use_the_recipients_portfolio(db, save, account, subscription):
+    _, team = account
+    personal = save(make_user(Role.PERSONAL, 2))
+    with portfolio_for(db, personal):
+        save(deposit(personal, "AUD", "875"))
+    save(
+        ReportSubscription(
+            user_id=personal.id, frequency="weekly", scheduled_for=DUE, next_attempt_at=DUE
+        )
+    )
+    with patch("app.services.mail.send", return_value=True) as send:
+        for _ in range(2):
+            deliver_next(db, config.portfolio_report_mail(), DUE)
+    reports = {call.args[1]: call.args[3] for call in send.call_args_list}
+    assert "Closing value 300.00" in reports[team.email]
+    assert "Closing value 875.00" in reports[personal.email]
+    assert current_owner(db) is None
 
 
 def test_history_is_private_and_survives_cancelling_a_schedule(db, save, account, subscription):

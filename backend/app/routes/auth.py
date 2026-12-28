@@ -20,15 +20,17 @@ from app.routes.dependencies import (
     get_current_user,
 )
 from app.schemas.user import (
+    CompleteRegistration,
     ForgotPassword,
     LoginRequest,
     PasswordChange,
     PasswordResetAccepted,
+    RegistrationRequest,
     ResetPassword,
     SessionOverview,
     UserRead,
 )
-from app.services import password_recovery
+from app.services import password_recovery, registration
 from app.services import user_sessions as user_sessions_service
 from app.services import users as users_service
 from app.services.login_limiter import LoginLimiter
@@ -227,16 +229,50 @@ def change_password(
     db.commit()
 
 
-def _limit_recovery(request: Request) -> None:
-    # Link requests must not exhaust the reset limit.
+def _limit_links(request: Request, action: str) -> None:
+    # Requests for one type of link must not exhaust the others.
     key = f"{request.url.path}:{client_address(request)}"
     wait = _recovery_limiter.acquire(key, datetime.now(UTC))
     if wait is not None:
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
-            "Too many recovery attempts. Please try again later.",
+            f"Too many {action} attempts. Please try again later.",
             headers={"Retry-After": str(ceil(wait.total_seconds()))},
         )
+
+
+@router.post("/register", status_code=status.HTTP_202_ACCEPTED)
+def request_registration(
+    body: RegistrationRequest, request: Request, tasks: BackgroundTasks
+) -> dict[str, str]:
+    """Send a verification link without disclosing whether an account exists."""
+    _limit_links(request, "registration")
+    settings = mail_settings()
+    if settings is None:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Account creation is unavailable. Please try again later or explore the demo.",
+        )
+    if _email_limiter.acquire(f"signup:{body.email}", datetime.now(UTC)) is None:
+        tasks.add_task(registration.send_link, settings, body.email)
+    return {"detail": "If this email can be registered, a verification link will be sent."}
+
+
+@router.post("/register/complete", status_code=status.HTTP_201_CREATED)
+def complete_registration(
+    body: CompleteRegistration, request: Request, db: Session = Depends(get_db)
+) -> dict[str, str]:
+    """Create a personal account only after the email owner chooses their password."""
+    _limit_links(request, "registration")
+    problem = password_problem(body.password)
+    if problem is not None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
+    if not registration.complete(db, body.token, body.name, body.password):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "This verification link is invalid or has expired. Request a new link.",
+        )
+    return {"detail": "Your account is ready. Sign in to continue."}
 
 
 @router.post(
@@ -244,7 +280,7 @@ def _limit_recovery(request: Request) -> None:
 )
 def forgot_password(body: ForgotPassword, request: Request, tasks: BackgroundTasks):
     """Accept a reset request without disclosing whether the account exists."""
-    _limit_recovery(request)
+    _limit_links(request, "recovery")
     settings = mail_settings()
     if settings is None:
         raise HTTPException(
@@ -266,7 +302,7 @@ def reset_password(
     db: Session = Depends(get_db),
 ):
     """Use a recovery link once and require a fresh sign-in on every device."""
-    _limit_recovery(request)
+    _limit_links(request, "recovery")
     problem = password_problem(body.new_password)
     if problem is not None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)

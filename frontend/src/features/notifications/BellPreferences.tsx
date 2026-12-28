@@ -226,7 +226,7 @@ export default function BellPreferences() {
               </p>
             )}
             <div className="flex flex-wrap items-center gap-3 max-sm:[&>button]:grow">
-              <Button type="submit" className="transition-none!" disabled={!dirty || saving}>
+              <Button type="submit" disabled={!dirty || saving}>
                 {saving ? 'Saving…' : 'Save preferences'}
               </Button>
               {dirty && (

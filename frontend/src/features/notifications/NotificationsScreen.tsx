@@ -89,11 +89,7 @@ function Inbox({ category, unreadOnly }: { category: Category | ''; unreadOnly: 
           >
             Refresh
           </Button>
-          <Button
-            className="transition-none!"
-            disabled={!page?.unread || saving || isRefreshing}
-            onClick={() => update()}
-          >
+          <Button disabled={!page?.unread || saving || isRefreshing} onClick={() => update()}>
             Mark all as read
             {category && <span className="sr-only"> in {categoryLabels[category]}</span>}
           </Button>

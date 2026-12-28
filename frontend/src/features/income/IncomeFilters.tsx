@@ -1,45 +1,14 @@
 import type { Security } from '../../api/types'
-import Button from '../../components/ui/Button'
+import CardSort from '../../components/ui/CardSort'
 import Select from '../../components/ui/Select'
 import { FOCUS_OUTLINE, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
-import type { PaymentFilters, PaymentSort } from './api'
+import type { PaymentFilters } from './api'
 import { PAYMENT_COLUMNS } from './payments'
 import { ALL_PAYMENTS, type Income } from './useIncome'
 
 interface Props {
   income: Income
   securities: Security[]
-}
-
-function CardSort({ income: { sort, sortBy } }: Pick<Props, 'income'>) {
-  const label = sort.direction === 'ascending' ? 'Sort descending' : 'Sort ascending'
-  return (
-    <div className="flex min-w-0 items-end gap-2 max-lg:col-span-2 sm:ml-auto">
-      <label className="flex min-w-0 flex-1 flex-col gap-1">
-        Sort by
-        <select
-          className={TEXT_INPUT + ' sm:w-auto ' + FOCUS_OUTLINE}
-          value={sort.key}
-          onChange={(event) => sortBy(event.target.value as PaymentSort)}
-        >
-          {Object.entries(PAYMENT_COLUMNS).map(([key, name]) => (
-            <option key={key} value={key}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Button
-        variant="secondary"
-        className="size-11 shrink-0 p-0 sm:size-10"
-        aria-label={label}
-        title={label}
-        onClick={() => sortBy(sort.key)}
-      >
-        <span aria-hidden="true">{sort.direction === 'ascending' ? '↑' : '↓'}</span>
-      </Button>
-    </div>
-  )
 }
 
 export default function IncomeFilters({ income, securities }: Props) {
@@ -149,7 +118,9 @@ export default function IncomeFilters({ income, securities }: Props) {
           Clear filters
         </button>
       )}
-      {!analytics && layout === 'Cards' && <CardSort income={income} />}
+      {!analytics && layout === 'Cards' && (
+        <CardSort columns={PAYMENT_COLUMNS} sort={income.sort} onSort={income.sortBy} />
+      )}
     </div>
   )
 }

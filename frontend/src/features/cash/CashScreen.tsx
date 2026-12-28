@@ -1,219 +1,153 @@
-import { useCallback, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 
 import ReviewDialog from '../../components/ReviewDialog'
 import Alert from '../../components/ui/Alert'
-import Button from '../../components/ui/Button'
-import Card from '../../components/ui/Card'
+import Badge from '../../components/ui/Badge'
 import LoadError from '../../components/ui/LoadError'
-import Pagination from '../../components/ui/Pagination'
 import { DEFAULT_CURRENCY } from '../../config'
-import { useApiQuery } from '../../hooks/useApiQuery'
-import { useCurrencyParam } from '../../hooks/useCurrencyParam'
-import { useToday } from '../../hooks/useToday'
 import { useAuth } from '../../lib/auth'
-import { formatCount, formatCurrency, formatDate } from '../../lib/format'
+import { formatCurrency, formatDate } from '../../lib/format'
 import { can } from '../../lib/roles'
-import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import CashRecheck from '../dataQuality/CashRecheck'
-import { reviewTarget } from '../dataQuality/review'
 import LedgerActions, { type LedgerPanel } from '../imports/LedgerActions'
 import LedgerExport from '../imports/LedgerExport'
 import LedgerHistory from '../imports/LedgerHistory'
 import LedgerImport from '../imports/LedgerImport'
-import { listCash, recordTransfer, voidTransfer } from './api'
-import type { CashEntry, CashFilters } from './api'
+import { voidTransfer, type CashEntry } from './api'
+import BalanceHistory from './BalanceHistory'
 import CashActivity from './CashActivity'
 import CashBreakdown from './CashBreakdown'
-
-const allCash = { currency: '', asOf: '', transfersOnly: false }
+import CashControls from './CashControls'
+import NewTransfer from './NewTransfer'
+import { useCash } from './useCash'
 
 export default function CashScreen() {
-  const today = useToday()
-  const { state: origin } = useLocation()
-  const [currency, setCurrency] = useCurrencyParam('')
-  const [asOf, setAsOf] = useState(() => reviewTarget(origin).cashDate ?? '')
-  const [transfersOnly, setTransfersOnly] = useState(false)
-  const [offset, setOffset] = useState(0)
-  const [notice, setNotice] = useState<{ message: string; recheck: boolean }>()
+  const heading = useRef<HTMLHeadingElement>(null)
   const [panel, setPanel] = useState<LedgerPanel>()
   const [voiding, setVoiding] = useState<CashEntry>()
   const { state: auth } = useAuth()
   const user = auth.status === 'signedIn' ? auth.user : null
-  const operations = can(user, 'import_trades')
-  const canExport = can(user, 'export_ledgers')
-  const load = useCallback(
-    (signal: AbortSignal) => listCash({ currency, asOf, transfersOnly }, offset, signal),
-    [currency, asOf, transfersOnly, offset],
-  )
-  const { state, reload } = useApiQuery(load)
-  const data = state.status === 'loaded' ? state.data : undefined
-  const currencies = data?.currencies ?? [currency || DEFAULT_CURRENCY]
-  const balances = data?.balances.filter((b) => !currency || currency === b.currency)
-  const filtered = currency || asOf || transfersOnly
-  const unknownCurrency = data && currency && !data.currencies.includes(currency)
-  const editable = operations && !asOf && !unknownCurrency
+  const cash = useCash()
+  const {
+    view,
+    filters,
+    filter,
+    page,
+    report,
+    currencies,
+    unknownCurrency,
+    isRefreshing,
+    notice,
+    refresh,
+  } = cash
+  const { kind, asOf, dateFrom } = filters
+  const through = report?.as_of ?? page?.as_of
+  const editable = can(user, 'import_trades') && !asOf && !unknownCurrency
+  const canExport = can(user, 'export_ledgers') && !unknownCurrency && view !== 'Import history'
+  const busy = isRefreshing || !through
+  const code = report?.closing.currency ?? filters.currency
+  const transferKind =
+    view === 'Activity' && (kind === 'deposit' || kind === 'withdrawal') ? kind : ''
 
-  function filter(changes: Partial<CashFilters>) {
-    if (changes.currency !== undefined) setCurrency(changes.currency)
-    if (changes.asOf !== undefined) setAsOf(changes.asOf)
-    if (changes.transfersOnly !== undefined) setTransfersOnly(changes.transfersOnly)
-    setOffset(0)
-    setNotice(undefined)
-    setPanel(undefined)
+  useEffect(() => {
+    if (notice?.change === 'void') heading.current?.focus()
+  }, [notice])
+
+  function focusHeading() {
+    heading.current?.focus({ preventScroll: true })
+    heading.current?.scrollIntoView?.({ block: 'start' })
   }
 
-  function refresh(message: string, recheck = false) {
-    setOffset(0)
-    setNotice({ message, recheck })
-    setPanel(undefined)
-    reload()
+  function showActivity(currency: string, date: string, from = '') {
+    filter({ currency, asOf: date, dateFrom: from, kind: '' }, 'Activity')
+    focusHeading()
+  }
+
+  function showHistory(currency: string) {
+    filter({ currency }, 'Balance history')
+    focusHeading()
   }
 
   function batchChanged(message: string) {
-    setCurrency('')
-    setTransfersOnly(false)
-    refresh(message, true)
+    setPanel(undefined)
+    refresh('batch', message)
   }
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-2xl text-sm text-slate-600">
-          Trades include fees on the trade date. Dividends and distributions count on the payment
-          date.{' '}
-          {operations
-            ? 'Record deposits and withdrawals from your statement.'
-            : 'Check deposits and withdrawals against your statement.'}
-        </p>
-        {(!asOf || canExport) && !unknownCurrency && (
-          <LedgerActions
-            editable={editable}
-            canExport={canExport}
-            historical={!!asOf}
-            disabled={!data}
-            panel={panel}
-            recordLabel="Record transfer"
-            onChange={(next) => {
-              if (next === 'import') setNotice(undefined)
-              setPanel(next)
-            }}
-          />
-        )}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 max-sm:mb-4">
+        <h1 ref={heading} tabIndex={-1} className="mr-auto scroll-mt-5 text-2xl font-semibold">
+          Cash
+        </h1>
+        {user && !editable && <Badge tone="neutral">Read only</Badge>}
+        <LedgerActions
+          editable={editable}
+          canExport={canExport}
+          disabled={busy}
+          recordLabel="Record transfer"
+          onChange={(next) => {
+            if (next === 'import') cash.setNotice(undefined)
+            setPanel(next)
+          }}
+        />
       </div>
       {notice && (
         <div className="space-y-2">
           <Alert variant="success">{notice.message}</Alert>
-          {notice.recheck && <CashRecheck key={notice.message} />}
+          {notice.change === 'batch' && <CashRecheck key={notice.message} />}
         </div>
       )}
-      {panel === 'history' && !asOf && (
-        <LedgerHistory ledger="cash" editable={editable && !!data} onRolledBack={batchChanged} />
-      )}
-      <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label>
-          Currency
-          <select
-            value={currency}
-            className={TEXT_INPUT + ' mt-1 block'}
-            onChange={(e) => filter({ currency: e.target.value })}
-          >
-            <option value="">All currencies</option>
-            {unknownCurrency && <option value={currency}>{currency} (unavailable)</option>}
-            {currencies.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          As of
-          <input
-            type="date"
-            max={today}
-            value={asOf}
-            className={TEXT_INPUT + ' mt-1 block'}
-            onChange={(e) => filter({ asOf: e.target.value })}
-          />
-        </label>
-        <label className="flex min-h-10 items-center gap-2">
-          <input
-            type="checkbox"
-            checked={transfersOnly}
-            onChange={(e) => filter({ transfersOnly: e.target.checked })}
-          />
-          Transfers only
-        </label>
-        {filtered && (
-          <Button variant="secondary" onClick={() => filter(allCash)}>
-            Clear filters
-          </Button>
-        )}
-      </div>
+      <CashControls cash={cash} />
       {asOf && (
-        <p className={MUTED_TEXT}>
+        <Alert variant="info">
           Historical view is read-only.{' '}
-          {origin?.fromQuality ? (
-            <button className={TEXT_LINK} type="button" onClick={() => filter({ asOf: '' })}>
-              Show current cash
-            </button>
-          ) : (
-            'Clear the date to return to current cash.'
-          )}
-        </p>
-      )}
-      {state.status === 'loading' && <p className={MUTED_TEXT}>Loading cash…</p>}
-      {state.status === 'error' && <LoadError message={state.message} onRetry={reload} />}
-      {data && (
-        <>
-          {balances?.map((totals) => (
-            <CashBreakdown key={totals.currency} totals={totals} asOf={data.as_of} />
-          ))}
-          <Card
-            title="Cash activity"
-            padded={false}
-            aside={formatCount(data.total, 'entry', 'entries')}
+          <button
+            className={TEXT_LINK}
+            type="button"
+            onClick={() => filter({ asOf: '', dateFrom: '' })}
           >
-            {transfersOnly && (
-              <p className="px-6 pb-3 text-sm text-slate-500">
-                Balances include all activity, including trades and income.
-              </p>
-            )}
-            {data.total === 0 ? (
-              <p className="px-6 pb-6 text-sm text-slate-600">
-                {filtered
-                  ? 'No entries match these filters.'
-                  : operations
-                    ? 'No cash activity yet. Start with your opening deposit, then record or import trades.'
-                    : 'No cash activity yet. Ask Operations to check the opening deposit.'}
-              </p>
-            ) : (
-              <>
-                <CashActivity entries={data.items} onVoid={editable ? setVoiding : undefined} />
-                <Pagination
-                  total={data.total}
-                  offset={offset}
-                  pageSize={data.limit}
-                  onChange={setOffset}
-                />
-              </>
-            )}
-          </Card>
+            Show current cash
+          </button>
+        </Alert>
+      )}
+      {cash.error && <LoadError message={cash.error} onRetry={cash.reload} />}
+      {view === 'Import history' ? (
+        <LedgerHistory ledger="cash" editable={editable && !busy} onRolledBack={batchChanged} />
+      ) : cash.invalidRange ? (
+        <Alert variant="error">{cash.invalidRange}</Alert>
+      ) : view === 'Activity' && page ? (
+        <>
+          <CashBreakdown cash={cash} page={page} onReview={showActivity} onHistory={showHistory} />
+          <CashActivity cash={cash} page={page} onVoid={editable ? setVoiding : undefined} />
         </>
+      ) : report ? (
+        <BalanceHistory cash={cash} report={report} onReview={showActivity} />
+      ) : (
+        !cash.error && (
+          <p role="status" className={MUTED_TEXT}>
+            Loading cash…
+          </p>
+        )
       )}
       <p className={MUTED_TEXT}>
-        Review transfer changes in the{' '}
+        Trades include fees on the trade date. Income counts on the payment date. Review transfer
+        changes in the{' '}
         <Link className={TEXT_LINK} to={ROUTES.trades + '#audit'}>
           audit history
         </Link>
         .
       </p>
-      {panel === 'export' && canExport && data && (
+      {panel === 'export' && canExport && through && (
         <LedgerExport
           ledger="cash"
           currencies={currencies}
-          currency={currency}
-          asOf={data.as_of}
+          currency={code}
+          asOf={through}
+          dateFrom={dateFrom}
+          kind={transferKind}
           onClose={() => setPanel(undefined)}
         />
       )}
@@ -225,87 +159,25 @@ export default function CashScreen() {
           onImported={batchChanged}
         />
       )}
-      {panel === 'record' && editable && (
-        <ReviewDialog
-          title="Record transfer"
-          action="Save transfer"
-          reason={false}
+      {panel === 'record' && editable && through && (
+        <NewTransfer
+          currency={code || DEFAULT_CURRENCY}
+          currencies={currencies}
+          kind={transferKind || 'deposit'}
+          asOf={through}
           onClose={() => setPanel(undefined)}
-          onSave={async (data) => {
-            const transfer = await recordTransfer(data)
-            setCurrency(transfer.currency)
-            refresh('Transfer recorded.')
-          }}
-        >
-          <p className={MUTED_TEXT}>
-            This records an existing transaction. No money will move. Trades and income appear
-            automatically.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label>
-              Transfer type
-              <select className={TEXT_INPUT} name="kind">
-                <option value="deposit">Deposit</option>
-                <option value="withdrawal">Withdrawal</option>
-              </select>
-            </label>
-            <label>
-              Transfer currency
-              <select
-                className={TEXT_INPUT}
-                name="currency"
-                defaultValue={currency || DEFAULT_CURRENCY}
-              >
-                {currencies.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Transfer date
-              <input
-                className={TEXT_INPUT}
-                name="effective_date"
-                type="date"
-                required
-                defaultValue={data?.as_of ?? today}
-                max={data?.as_of ?? today}
-              />
-            </label>
-            <label>
-              Amount
-              <input
-                className={TEXT_INPUT}
-                name="amount"
-                type="number"
-                inputMode="decimal"
-                required
-                min="0.01"
-                step="0.01"
-                max="9999999999999999.99"
-                placeholder="0.00"
-              />
-            </label>
-          </div>
-          <label className="block">
-            Reference (optional)
-            <input
-              className={TEXT_INPUT}
-              name="reference"
-              maxLength={100}
-              placeholder="e.g. Opening deposit"
-            />
-          </label>
-        </ReviewDialog>
+          onSaved={(currency) => refresh('record', 'Transfer recorded.', currency)}
+        />
       )}
-      {voiding && (
+      {voiding && editable && (
         <ReviewDialog
           title="Void transfer"
           action="Confirm void"
+          fixedActions
           onClose={() => setVoiding(undefined)}
           onSave={async (data) => {
-            await voidTransfer(voiding.id, String(data.get('reason')))
-            refresh('Transfer voided. You can now enter a replacement.')
+            await voidTransfer(voiding.id, String(data.get('reason')).trim())
+            refresh('void', 'Transfer voided. You can now enter a replacement.')
           }}
         >
           <Alert variant="warning">
@@ -313,6 +185,7 @@ export default function CashScreen() {
             {formatCurrency(voiding.amount.replace(/^-/, ''), voiding.currency)} on{' '}
             {formatDate(voiding.effective_date)}? The original entry stays in audit history.
           </Alert>
+          {voiding.reference && <p className="wrap-anywhere font-medium">{voiding.reference}</p>}
         </ReviewDialog>
       )}
     </>

@@ -3,7 +3,7 @@ import PageLayout from '../layouts/PageLayout'
 
 export default function CashPage() {
   return (
-    <PageLayout title="Cash">
+    <PageLayout>
       <CashScreen />
     </PageLayout>
   )

@@ -7,10 +7,18 @@ import { AuthContext } from '../lib/auth'
 import { saveFile } from '../lib/download'
 import type { components } from '../api/generated/schema'
 import type { User } from '../api/types'
-import type { CashEntry, CashPage as CashPageData } from '../features/cash/api'
+import type { CashEntry, CashHistory, CashPage as CashPageData } from '../features/cash/api'
 import CashPage from './CashPage'
 
 vi.mock('../lib/download', () => ({ saveFile: vi.fn() }))
+
+const chart = vi.hoisted(() => vi.fn())
+vi.mock('../components/ui/Chart', () => ({
+  default: ({ label, option }: { label: string; option: unknown }) => {
+    chart(option)
+    return <div role="img" aria-label={label} />
+  },
+}))
 
 afterEach(() => {
   cleanup()
@@ -119,8 +127,8 @@ it('shows cash and its sources but hides writes from analysts', async () => {
 it('downloads filtered transfers without changing the cash activity filters', async () => {
   const { fetch } = renderCash(true, page, '/cash?currency=AUD')
   await screen.findByText('Cash activity')
-  fireEvent.click(screen.getByLabelText('Transfers only'))
-  await screen.findByText('Cash activity')
+  fill('Activity type', 'transfers')
+  await screen.findByText('1–2 of 2')
   fireEvent.click(screen.getByText('Export CSV'))
   const dialog = within(screen.getByRole('dialog', { name: 'Export cash transfers' }))
   expect(dialog.getByLabelText('Currency')).toHaveProperty('value', 'AUD')
@@ -143,7 +151,7 @@ it('downloads filtered transfers without changing the cash activity filters', as
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'portview-cash-transfers.csv')
   expect(screen.getByLabelText('Currency')).toHaveProperty('value', 'AUD')
-  expect(screen.getByLabelText('Transfers only')).toHaveProperty('checked', true)
+  expect(screen.getByLabelText('Activity type')).toHaveProperty('value', 'transfers')
 })
 
 it('retains a rejected withdrawal and refreshes the selected currency on save', async () => {
@@ -207,7 +215,7 @@ it('resets pagination and keeps historical views read-only', async () => {
   fireEvent.click(await screen.findByText('Next'))
   await screen.findByText('Cash activity')
   expect(fetch.mock.calls.at(-1)?.[0]).toContain('offset=25')
-  fireEvent.click(screen.getByLabelText('Transfers only'))
+  fill('Activity type', 'transfers')
   await screen.findByText(/Balances include all activity/)
   fill('As of', '2026-02-01')
   await screen.findByText('Cash activity')
@@ -450,4 +458,198 @@ it('keeps a rejected rollback open with the reviewed revision and reason', async
   })
   expect(screen.getByLabelText('Reason for change')).toHaveProperty('value', 'Wrong file')
   expect(screen.queryByText(/Rolled back cash import/)).toBeNull()
+})
+
+const history: CashHistory = {
+  currencies: page.currencies,
+  as_of: '2026-02-02',
+  closing: totals,
+  opening_balance: '100.00',
+  cash_in: '0.00',
+  cash_out: '20.00',
+  net_change: '-20.00',
+  points: [
+    { date: '2026-02-01', balance: '80.00', change: '-20.00', entries: 1 },
+    { date: '2026-02-02', balance: '80.00', change: '0.00', entries: 0 },
+  ],
+}
+
+it('keeps separate currencies and explains why net movement may be incomplete', async () => {
+  const { fetch } = renderCash(true, {
+    ...page,
+    balances: [
+      totals,
+      {
+        ...totals,
+        currency: 'USD',
+        balance: '-120.00',
+        first_shortfall_on: '2026-01-28',
+        oversold: true,
+      },
+    ],
+  })
+  const summary = within(await screen.findByRole('region', { name: 'Cash summary' }))
+  expect(summary.getByText('AUD cash balance')).toBeTruthy()
+  expect(summary.getByText('USD net movement')).toBeTruthy()
+  expect(summary.getByText(/USD cash first fell below zero on 28 Jan 2026/)).toBeTruthy()
+  expect(summary.getByText(/Review USD sales/)).toBeTruthy()
+  expect(summary.getByText('View data quality').getAttribute('href')).toBe(
+    '/portfolio/data-quality',
+  )
+  fireEvent.click(summary.getByText('Review shortfall'))
+  await waitFor(() =>
+    expect(fetch.mock.calls.at(-1)?.[0]).toContain('currency=USD&as_of=2026-01-28'),
+  )
+  expect(screen.getByLabelText('As of')).toHaveProperty('value', '2026-01-28')
+  expect(screen.queryByText('Record transfer')).toBeNull()
+  fireEvent.click(screen.getByText('Show current cash'))
+  expect(screen.getByLabelText('Currency')).toHaveProperty('value', 'USD')
+  expect(screen.getByLabelText('As of')).toHaveProperty('value', '')
+})
+
+it('sorts the complete ledger before paging and keeps the sort across layouts', async () => {
+  const { fetch } = renderCash(true, { ...page, total: 28 })
+  fireEvent.click(await screen.findByRole('button', { name: 'Table' }))
+  fireEvent.click(await screen.findByText('Next'))
+  await waitFor(() => expect(fetch.mock.calls.at(-1)?.[0]).toContain('offset=25'))
+  fireEvent.click(screen.getByRole('button', { name: 'Amount' }))
+  await waitFor(() =>
+    expect(fetch.mock.calls.at(-1)?.[0]).toContain('offset=0&sort=amount&order=asc'),
+  )
+  expect(screen.getByRole('columnheader', { name: 'Amount' }).getAttribute('aria-sort')).toBe(
+    'ascending',
+  )
+  fireEvent.click(screen.getByText('Cards'))
+  expect(screen.getByLabelText('Sort by')).toHaveProperty('value', 'amount')
+  fireEvent.click(screen.getByRole('button', { name: 'Sort descending' }))
+  await waitFor(() => expect(fetch.mock.calls.at(-1)?.[0]).toContain('sort=amount&order=desc'))
+  fill('Sort by', 'balance')
+  await waitFor(() => expect(fetch.mock.calls.at(-1)?.[0]).toContain('sort=balance&order=asc'))
+  const list = within(screen.getByRole('list', { name: 'Cash transactions' }))
+  expect(list.getByText('Balance $80.00')).toBeTruthy()
+  expect(list.getByText('Balance $100.00')).toBeTruthy()
+  expect(list.getAllByText('Void')).toHaveLength(1)
+})
+
+it('keeps date and transfer type filters in the export without exporting other activity', async () => {
+  const { fetch } = renderCash()
+  await screen.findByText('Cash activity')
+  fill('Activity type', 'withdrawal')
+  fill('From date', '2026-01-05')
+  fill('As of', '2026-02-02')
+  await screen.findByText('1–2 of 2')
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain(
+    'as_of=2026-02-02&date_from=2026-01-05&kind=withdrawal',
+  )
+  fireEvent.click(screen.getByText('Export CSV'))
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getByLabelText('From (optional)')).toHaveProperty('value', '2026-01-05')
+  expect(dialog.getByLabelText('To')).toHaveProperty('max', '2026-02-02')
+  expect(dialog.getByLabelText('Transfer type')).toHaveProperty('value', 'withdrawal')
+  fetch.mockResolvedValueOnce(new Response('csv', { headers: { 'Content-Type': 'text/csv' } }))
+  fireEvent.click(dialog.getByText('Download CSV'))
+  await waitFor(() => expect(saveFile).toHaveBeenCalledOnce())
+  const search = new URL(fetch.mock.calls.at(-1)![0], 'http://localhost').searchParams
+  expect(Object.fromEntries(search)).toEqual({
+    date_from: '2026-01-05',
+    date_to: '2026-02-02',
+    kind: 'withdrawal',
+  })
+  expect(screen.getByLabelText('Activity type')).toHaveProperty('value', 'withdrawal')
+})
+
+it('hides stale figures and skips requests for an invalid date range', async () => {
+  const { fetch } = renderCash()
+  await screen.findByText('Cash activity')
+  fill('As of', '2026-01-31')
+  await screen.findByText('1–2 of 2')
+  const count = fetch.mock.calls.length
+  fill('From date', '2026-02-01')
+  expect(screen.getByRole('alert').textContent).toMatch(/start date/)
+  expect(screen.queryByText('Funding')).toBeNull()
+  expect(screen.getByText('Export CSV').closest('button')).toHaveProperty('disabled', true)
+  expect(fetch).toHaveBeenCalledTimes(count)
+  fireEvent.click(screen.getByText('Clear filters'))
+  await screen.findByText('Cash activity')
+  expect(fetch.mock.calls.at(-1)?.[0]).not.toContain('as_of=')
+})
+
+it('includes every source in the closing line and drills into one read-only day', async () => {
+  const { fetch } = renderCash()
+  await screen.findByText('Cash activity')
+  fill('Activity type', 'deposit')
+  fill('From date', '2026-02-01')
+  await screen.findByText('1–2 of 2')
+  fetch.mockResolvedValueOnce(Response.json(history))
+  fireEvent.click(screen.getByText('View AUD history'))
+  await screen.findByRole('img', { name: 'Closing balance by date in AUD' })
+  expect(
+    fetch.mock.calls.filter(([url]) => url.includes('/cash/history')).map(([url]) => url),
+  ).toEqual([expect.stringMatching(/\/cash\/history\?currency=AUD&date_from=2026-02-01$/)])
+  expect(screen.queryByLabelText('Activity type')).toBeNull()
+  expect(screen.getByText('AUD closing balance')).toBeTruthy()
+  expect(screen.getByText('$100.00')).toBeTruthy()
+  expect(chart.mock.calls.at(-1)?.[0].series).toMatchObject([
+    {
+      step: 'end',
+      data: [
+        ['2026-02-01', 80],
+        ['2026-02-02', 80],
+      ],
+    },
+  ])
+  fireEvent.click(screen.getByText('View chart data'))
+  expect(await screen.findByText('Carried forward')).toBeTruthy()
+  expect(screen.getAllByText('View activity')).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'View activity on 01 Feb 2026' }))
+  await screen.findByText('Cash activity')
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain(
+    'currency=AUD&as_of=2026-02-01&date_from=2026-02-01&sort=',
+  )
+  expect(screen.getByLabelText('Activity type')).toHaveProperty('value', '')
+  expect(screen.queryByText('Void')).toBeNull()
+  expect(screen.queryByText('Record transfer')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Cash' }))
+})
+
+it('uses the report end date for presets and only offers activity on days with entries', async () => {
+  const { fetch } = renderCash(false)
+  await screen.findByText('Cash activity')
+  fill('As of', '2026-02-02')
+  await screen.findByText('1–2 of 2')
+  fetch.mockResolvedValueOnce(Response.json(history))
+  fireEvent.click(screen.getByRole('button', { name: 'Balance history' }))
+  await screen.findByText('AUD closing balance')
+  fetch.mockResolvedValueOnce(
+    Response.json({
+      ...history,
+      opening_balance: '80.00',
+      cash_out: '0.00',
+      net_change: '0.00',
+      points: [history.points[1]],
+    }),
+  )
+  fireEvent.click(screen.getByText('30D'))
+  expect(await screen.findByText(/opening amount carries forward/)).toBeTruthy()
+  expect(fetch.mock.calls.at(-1)?.[0]).toContain('as_of=2026-02-02&date_from=2026-01-04')
+  expect(screen.getByText('30D').getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByText('View chart data'))
+  await screen.findByText('Carried forward')
+  expect(screen.queryByText('View activity')).toBeNull()
+  expect(screen.queryByText('Export CSV')).toBeNull()
+})
+
+it('retries a failed history request and does not draw a fictitious zero balance', async () => {
+  const { fetch } = renderCash()
+  await screen.findByText('Cash activity')
+  fetch.mockResolvedValueOnce(Response.json({ detail: 'Unavailable' }, { status: 503 }))
+  fireEvent.click(screen.getByRole('button', { name: 'Balance history' }))
+  const retry = await screen.findByText('Try again')
+  expect(screen.queryByText('Funding')).toBeNull()
+  expect(screen.getByText('Export CSV').closest('button')).toHaveProperty('disabled', true)
+  fetch.mockResolvedValueOnce(Response.json({ ...history, points: [] }))
+  fireEvent.click(retry)
+  await screen.findByText(/No AUD activity through/)
+  expect(chart).not.toHaveBeenCalled()
+  expect(screen.queryByText('AUD closing balance')).toBeNull()
 })

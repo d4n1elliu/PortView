@@ -91,7 +91,10 @@ test('cash history persists transfers and prevents a historical shortfall', asyn
   await page.reload()
   await page.getByLabel('As of').fill('2024-12-31')
   await expect(page.getByText('Through 31 Dec 2024')).toBeVisible()
-  await expect(page.getByText('$374.50', { exact: true })).toBeVisible()
-  await expect(page.getByRole('listitem')).toHaveCount(2)
+  const summary = page.getByRole('region', { name: 'Cash summary' })
+  await expect(summary.getByText('$374.50', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('table', { name: 'Cash transactions' }).locator('tbody tr'),
+  ).toHaveCount(2)
   await expect(record).toHaveCount(0)
 })

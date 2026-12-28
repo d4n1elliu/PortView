@@ -96,8 +96,9 @@ function Checklist({
       details:
         operations && checks.trades.status !== 'complete' ? (
           <>
-            Choose <strong>Record trade</strong> for a single buy or sell. For a CSV, select{' '}
-            <strong>Preview trades</strong> and check duplicates before confirming.{' '}
+            Choose <strong>Record trade</strong> for a single buy or sell. For a file, open{' '}
+            <strong>Import CSV</strong>, choose the file and select <strong>Preview trades</strong>{' '}
+            to check for duplicates before confirming.{' '}
             {can(user, 'manage_securities') && (
               <>
                 Add missing tickers in the{' '}

@@ -20,7 +20,11 @@ test('Operations can skip duplicate trades, review the import and roll it back',
   }
   async function preview() {
     await page.getByRole('button', { name: 'Import CSV' }).click()
-    await page.getByLabel('CSV file').setInputFiles(file)
+    const input = page.getByLabel('CSV file')
+    await expect(input).toHaveAccessibleDescription(
+      /sample data only.*sends your CSV to the server/,
+    )
+    await input.setInputFiles(file)
     await page.getByRole('button', { name: 'Preview trades' }).click()
   }
 

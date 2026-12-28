@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigationType } from 'react-router'
 
 import ActionIcon from '../components/ui/ActionIcon'
 import LazyContent from '../components/ui/LazyContent'
-import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
+import { APP_NAME, APP_TAGLINE } from '../config'
 import NotificationBell from '../features/notifications/NotificationBell'
 import SearchIcon from '../features/search/SearchIcon'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -11,6 +11,7 @@ import { useAuth } from '../lib/auth'
 import { HEADER_LINK } from '../lib/styles'
 import { returnPage, ROUTES } from '../routes'
 import NavBar from './NavBar'
+import SiteFooter from './SiteFooter'
 
 const GlobalSearch = lazy(() => import('../features/search/GlobalSearch'))
 const PAGE_WIDTH = 'mx-auto max-w-7xl'
@@ -120,7 +121,7 @@ function PageLayout({ title, children }: PageLayoutProps) {
         {title && <h1 className="text-2xl font-semibold wrap-anywhere">{title}</h1>}
         {children}
       </main>
-      <footer className="px-4 pb-5 text-center text-xs text-slate-600">{APP_DISCLAIMER}</footer>
+      <SiteFooter />
     </div>
   )
 }

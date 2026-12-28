@@ -116,6 +116,9 @@ test('Operations can validate, upload and search a note without creating duplica
   await upload.press('Enter')
   await save.click()
   await expect(dialog.getByRole('alert')).toContainText('Choose a file')
+  await expect(dialog.getByLabel('Research file')).toHaveAccessibleDescription(
+    /sample documents only.*Anyone on your team.*PDF, Markdown/,
+  )
   await dialog.getByLabel('Research file').setInputFiles(file)
   await expect(dialog.getByLabel('Title')).toHaveValue('site visit notes')
   await dialog.getByLabel('Title').fill(title)

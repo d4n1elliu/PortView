@@ -66,7 +66,11 @@ for (const { pageName, path, unit, row } of ledgers) {
       const templateFile = await template
       const [columns] = parse(await readFile(await templateFile.path()))
       expect(parse(buffer)).toEqual([columns, row])
-      await dialog.getByLabel(pageName + ' CSV file').setInputFiles({
+      const input = dialog.getByLabel(pageName + ' CSV file')
+      await expect(input).toHaveAccessibleDescription(
+        /sample data only.*sends your CSV to the server/,
+      )
+      await input.setInputFiles({
         name: file.suggestedFilename(),
         mimeType: 'text/csv',
         buffer,

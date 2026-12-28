@@ -47,6 +47,16 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
+function expectOnlyLegalNavigation() {
+  const legal = screen.getByRole('navigation', { name: 'Legal' })
+  expect(screen.getAllByRole('navigation')).toEqual([legal])
+  expect(Array.from(legal.querySelectorAll('a'), (link) => link.pathname)).toEqual([
+    '/privacy',
+    '/terms',
+    '/disclaimer',
+  ])
+}
+
 function signIn() {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: user.email } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test password' } })
@@ -58,7 +68,7 @@ describe('Sign in', () => {
     renderAt(ROUTES.income, Response.json(user))
     expect(await screen.findByText('Sign in to view Income.')).toBeTruthy()
     expect(screen.getByRole('banner').textContent).toContain(APP_NAME)
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expectOnlyLegalNavigation()
     expect(screen.queryByRole('button', { name: /Notifications/ })).toBeNull()
 
     signIn()
@@ -70,7 +80,7 @@ describe('Sign in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expectOnlyLegalNavigation()
     expect(screen.queryByText('Sign in to view Income.')).toBeNull()
     expect(screen.queryByRole('button', { name: /Notifications/ })).toBeNull()
   })
@@ -85,7 +95,7 @@ describe('Sign in', () => {
     expect(screen.getByLabelText('Email')).toHaveProperty('value', user.email)
     expect(screen.getByLabelText('Password')).toHaveProperty('value', '')
     expect(document.activeElement).toBe(screen.getByLabelText('Password'))
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expectOnlyLegalNavigation()
   })
 })
 
@@ -102,7 +112,7 @@ describe('Two-factor sign-in', () => {
     signIn()
     await screen.findByRole('heading', { name: 'Verify your sign-in' })
     expect(screen.queryByLabelText('Password')).toBeNull()
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expectOnlyLegalNavigation()
   }
 
   it('waits for verification, keeps a cancelled prompt retryable and restores the requested page', async () => {
@@ -137,6 +147,9 @@ describe('Two-factor sign-in', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Verify code' }))
     expect(await screen.findByText(replacement)).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('target')).toBe(
+      '_blank',
+    )
     expect(verify).toHaveBeenCalledExactlyOnceWith({
       challenge_id: challenge.challenge_id,
       recovery_code: code,
@@ -160,7 +173,7 @@ describe('Two-factor sign-in', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Verification expired.')
     expect(screen.getByLabelText('Password')).toHaveProperty('value', '')
     expect(screen.getByLabelText('Email')).toHaveProperty('value', user.email)
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expectOnlyLegalNavigation()
   })
 
   it('lets the user abandon a challenge without submitting either factor again', async () => {

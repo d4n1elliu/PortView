@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { messageFrom } from '../api/client'
 import { rowErrorsFrom } from '../api/imports'
 import { TRADE_CSV_COLUMNS, importTrades, previewTrades } from '../api/trades'
 import type { ImportRowError, PreviewRow, TradePreview } from '../api/types'
+import { CSV_PREVIEW_NOTICE } from '../config'
 import { formatCount, formatCurrency, formatDate, formatQuantity } from '../lib/format'
 import { FILE_INPUT, MUTED_TEXT } from '../lib/styles'
 import { formatTradePrice } from '../lib/trades'
@@ -24,6 +25,7 @@ interface Props {
 }
 
 function TradeImport({ tickers, onImported }: Props) {
+  const notice = useId()
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File>()
   const [preview, setPreview] = useState<TradePreview>()
@@ -129,11 +131,15 @@ function TradeImport({ tickers, onImported }: Props) {
           <p>Sales must be covered on the trade date. Saved trades come first, then file order.</p>
           {tickers.length > 0 && <p>Known tickers: {tickers.join(', ')}.</p>}
         </details>
+        <p id={notice} className={MUTED_TEXT}>
+          {CSV_PREVIEW_NOTICE}
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <input
             ref={input}
             className={FILE_INPUT}
             aria-label="CSV file"
+            aria-describedby={notice}
             type="file"
             accept=".csv,text/csv"
             disabled={busy}

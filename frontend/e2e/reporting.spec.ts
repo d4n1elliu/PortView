@@ -93,7 +93,11 @@ test('a portfolio manager can export filtered broker differences across pages on
     { length: 26 },
     (_, i) => 'PV' + String(i).padStart(2, '0') + ',1.000003',
   )
-  await panel.getByLabel('Broker positions CSV').setInputFiles({
+  const positions = panel.getByLabel('Broker positions CSV')
+  await expect(positions).toHaveAccessibleDescription(
+    /sample data only.*without uploading your file/,
+  )
+  await positions.setInputFiles({
     name: 'closing-positions.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(['ticker,quantity', 'BHP.AX,10', 'OTHER,2', ...lines].join('\n')),

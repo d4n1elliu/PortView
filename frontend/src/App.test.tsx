@@ -34,7 +34,29 @@ vi.mock('./pages/WatchlistPage', async () => {
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   window.history.replaceState(null, '', '/')
+})
+
+it.each([
+  ['/privacy', 'Privacy Policy', 'Cookies'],
+  ['/terms', 'Terms of Use', 'Using your account'],
+  ['/disclaimer', 'Financial Disclaimer', 'A simulated portfolio'],
+])('serves %s without requesting a session or portfolio data', async (path, title, section) => {
+  window.history.replaceState(null, '', path)
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  render(<App />)
+
+  const heading = await screen.findByRole('heading', { name: title, level: 1 })
+  expect(document.activeElement).toBe(heading)
+  expect(document.title).toBe(title + ' | PortView')
+  expect(screen.getByRole('heading', { name: section, level: 2 })).toBeTruthy()
+  expect(screen.getByRole('link', { current: 'page' }).getAttribute('href')).toBe(path)
+  expect(screen.getByText(/Last updated/).querySelector('time')?.dateTime).toMatch(
+    /^\d{4}-\d\d-\d\d$/,
+  )
+  expect(fetch).not.toHaveBeenCalled()
 })
 
 function visit(path: string, signedIn = true) {

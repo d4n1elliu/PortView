@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { messageFrom } from '../../api/client'
 import { rowErrorsFrom } from '../../api/imports'
@@ -7,6 +7,7 @@ import ImportErrors from '../../components/ImportErrors'
 import ReviewDialog from '../../components/ReviewDialog'
 import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
+import { CSV_PREVIEW_NOTICE } from '../../config'
 import { formatCount, formatCurrency } from '../../lib/format'
 import { ACTION_BUTTON, FILE_INPUT, MUTED_TEXT } from '../../lib/styles'
 import { confirmFile, previewFile, type Preview } from './api'
@@ -59,6 +60,7 @@ function Impact({ preview }: { preview: Preview }) {
 }
 
 export default function LedgerImport({ ledger, currencies, onClose, onImported }: Props) {
+  const notice = useId()
   const { name, unit, list, template, help, columns, matches: matchRule } = ledgerLabels[ledger]
   const plural = unit + 's'
   const [file, setFile] = useState<File>()
@@ -174,8 +176,12 @@ export default function LedgerImport({ ledger, currencies, onClose, onImported }
               <p className="wrap-anywhere">Available currencies · {currencies.join(', ')}</p>
             )}
           </div>
+          <p id={notice} className={MUTED_TEXT}>
+            {CSV_PREVIEW_NOTICE}
+          </p>
           <input
             type="file"
+            aria-describedby={notice}
             aria-label={name + ' CSV file'}
             className={FILE_INPUT}
             accept=".csv,text/csv"

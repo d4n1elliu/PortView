@@ -74,6 +74,40 @@ test('Operations can record a distribution, filter and export it, then void it',
   await expect(table.getByRole('row', { name: /BHP.*15\.00/ })).toBeVisible()
 })
 
+test('income payments stay readable while a sort is pending', async ({ page, signIn }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/income')
+  await signIn('analyst')
+  const cards = page.getByRole('list', { name: 'Income payments' })
+  const history = page.locator('section').filter({ has: cards })
+  await expect(cards.getByText('AUD $15.00')).toBeVisible()
+  await page.getByRole('button', { name: /Filters and sort/ }).click()
+
+  let resume!: () => void
+  const hold = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  await page.route(
+    '**/api/income?**',
+    async (route) => {
+      await hold
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  try {
+    await page.getByLabel('Sort by').selectOption('amount')
+    await expect(history).toHaveAttribute('aria-busy', 'true')
+    await expect(history.getByText('Updating…')).toBeVisible()
+    await expect(cards.getByText('AUD $15.00')).toBeVisible()
+    await checkAccessibility(page)
+  } finally {
+    resume()
+  }
+  await expect(history).toHaveAttribute('aria-busy', 'false')
+  await expect(history.getByText('Updating…')).toHaveCount(0)
+})
+
 test('mobile analysts can trace a chart back to its payments and change layouts', async ({
   page,
   signIn,

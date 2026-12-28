@@ -9,7 +9,7 @@ import SearchInput from '../../components/ui/SearchInput'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import { formatCount, formatDate, formatDateTime } from '../../lib/format'
 import { chunkAnchor } from '../../lib/research'
-import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT, TEXT_INPUT } from '../../lib/styles'
 import { FileIcon } from './FileFormat'
 import PassageLink from './PassageLink'
 import PassageText from './PassageText'
@@ -185,7 +185,7 @@ export default function ResearchDocumentView({ document, highlightedPosition }: 
                       to={'#' + chunkAnchor(chunk.position)}
                       replace
                       state={state}
-                      className={TEXT_LINK + ' inline-flex min-h-10 items-center rounded'}
+                      className={ACTION_BUTTON}
                     >
                       Passage {chunk.position}
                     </Link>

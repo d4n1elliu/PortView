@@ -6,7 +6,7 @@ import { LOCALE } from '../config'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCount, formatDate, formatRange } from '../lib/format'
 import { reportOutcomes } from '../lib/reportOutcomes'
-import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT } from '../lib/styles'
 import { reportPath, REPORT_SETTINGS } from '../routes'
 import Badge from './ui/Badge'
 import Button from './ui/Button'
@@ -64,13 +64,12 @@ export default function ReportHistory() {
                   Return to first page
                 </Button>
               ) : (
-                <p>
-                  No deliveries recorded yet. Check your{' '}
-                  <Link to={REPORT_SETTINGS} className={TEXT_LINK}>
-                    report schedules
-                  </Link>{' '}
-                  in Account.
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p>No deliveries recorded yet.</p>
+                  <Link to={REPORT_SETTINGS} className={ACTION_BUTTON}>
+                    Report schedules
+                  </Link>
+                </div>
               )}
             </div>
           ) : (

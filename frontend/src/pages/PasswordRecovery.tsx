@@ -12,7 +12,7 @@ import { MIN_PASSWORD_LENGTH } from '../config'
 import AuthLayout from '../layouts/AuthLayout'
 import { useAuth } from '../lib/auth'
 import { newPasswordProblem } from '../lib/passwords'
-import { TEXT_LINK } from '../lib/styles'
+import { HEADER_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
 
 function RecoveryCard({ title, children }: { title: string; children: ReactNode }) {
@@ -20,10 +20,7 @@ function RecoveryCard({ title, children }: { title: string; children: ReactNode 
     <AuthLayout title={title}>
       <div className="space-y-4 text-sm text-slate-700">
         {children}
-        <Link
-          to={ROUTES.login}
-          className={`inline-flex min-h-11 items-center gap-2 rounded underline-offset-4 ${TEXT_LINK}`}
-        >
+        <Link to={ROUTES.login} className={HEADER_LINK + ' w-full'}>
           Back to sign in
         </Link>
       </div>
@@ -64,7 +61,7 @@ export function ForgotPasswordPage() {
           </p>
           <button
             type="button"
-            className={`block min-h-11 rounded underline-offset-4 ${TEXT_LINK}`}
+            className={HEADER_LINK + ' w-full'}
             onClick={() => setStatus('idle')}
           >
             Request another link
@@ -161,10 +158,7 @@ function ResetForm({ token }: { token: string }) {
             'This link is incomplete. Open the link in your email again or request a new one.'}
         </Alert>
         <p>
-          <Link
-            to={ROUTES.forgotPassword}
-            className={TEXT_LINK + ' inline-flex min-h-11 items-center rounded underline-offset-4'}
-          >
+          <Link to={ROUTES.forgotPassword} className={HEADER_LINK + ' w-full'}>
             Request a new link
           </Link>
         </p>

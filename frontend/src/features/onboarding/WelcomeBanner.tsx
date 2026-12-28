@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import ActionIcon from '../../components/ui/ActionIcon'
 import { APP_NAME } from '../../config'
 import { useAuth } from '../../lib/auth'
 import { can } from '../../lib/roles'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import DismissWelcome from './DismissWelcome'
 
@@ -19,12 +20,16 @@ function WelcomeBanner({ personal }: { personal: boolean }) {
 
   if (dismissed) {
     return (
-      <p role="status" className={MUTED_TEXT} tabIndex={-1} ref={focusNotice}>
-        Reopen{' '}
-        <Link className={TEXT_LINK} to={ROUTES.gettingStarted}>
+      <p
+        role="status"
+        className={MUTED_TEXT + ' flex flex-wrap items-center gap-2'}
+        tabIndex={-1}
+        ref={focusNotice}
+      >
+        Reopen the guide from Account or search at any time.
+        <Link className={ACTION_BUTTON} to={ROUTES.gettingStarted}>
           Getting started
-        </Link>{' '}
-        from Account or search at any time.
+        </Link>
       </p>
     )
   }
@@ -67,7 +72,7 @@ function WelcomeBanner({ personal }: { personal: boolean }) {
           to={ROUTES.gettingStarted}
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 sm:min-h-10"
         >
-          Open setup guide <span aria-hidden="true">→</span>
+          Open setup guide <ActionIcon name="right" />
         </Link>
         <DismissWelcome
           label={personal ? 'Dismiss' : 'Dismiss for this session'}

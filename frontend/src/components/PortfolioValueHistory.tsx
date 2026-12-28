@@ -11,7 +11,7 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import { CHART_COLOURS } from '../lib/chartStyle'
 import { formatCompactCurrency, formatCurrency, formatDate, NO_VALUE } from '../lib/format'
 import { PERIOD_LABELS } from '../lib/performance'
-import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
+import { ACTION_BUTTON, FOCUS_OUTLINE, MUTED_TEXT, TEXT_INPUT } from '../lib/styles'
 import { ROUTES } from '../routes'
 import Alert from './ui/Alert'
 import Card from './ui/Card'
@@ -95,7 +95,7 @@ function ValueBreakdown({ history }: { history: History }) {
     <Link
       to={ROUTES.dataQuality}
       state={{ currency, category: 'Prices', returnsOnly: true }}
-      className={TEXT_LINK}
+      className={ACTION_BUTTON}
     >
       Review current price issues
     </Link>
@@ -137,35 +137,37 @@ function ValueBreakdown({ history }: { history: History }) {
       {cash_incomplete_from && (
         <Alert variant="warning">
           Cash and totals are unavailable from {formatDate(cash_incomplete_from)}. Check for missing
-          deposits or sales beyond the units held.{' '}
-          <Link to={ROUTES.cash} className={TEXT_LINK}>
-            Review cash activity
-          </Link>
-          {' or '}
-          <Link
-            to={ROUTES.dataQuality}
-            state={{ currency, returnsOnly: true }}
-            className={TEXT_LINK}
-          >
-            check data quality
-          </Link>
-          .
+          deposits or sales beyond the units held.
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Link to={ROUTES.cash} className={ACTION_BUTTON}>
+              Review cash activity
+            </Link>
+            <Link
+              to={ROUTES.dataQuality}
+              state={{ currency, returnsOnly: true }}
+              className={ACTION_BUTTON}
+            >
+              Check data quality
+            </Link>
+          </div>
         </Alert>
       )}
       {(points.some((p) => p.holdings === null) ||
         (opening_value === null && !cash_incomplete_from)) && (
         <Alert variant="warning">
-          Missing prices leave gaps in holdings and total value.{' '}
-          <Link to={ROUTES.holdings} className={TEXT_LINK}>
-            Review holdings
-          </Link>
-          {last.holdings === null && priceReview && <> or {priceReview}</>}
+          Missing prices leave gaps in holdings and total value.
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Link to={ROUTES.holdings} className={ACTION_BUTTON}>
+              Review holdings
+            </Link>
+            {last.holdings === null && priceReview}
+          </div>
         </Alert>
       )}
       {points.some((p) => p.stale) && (
-        <p className={MUTED_TEXT}>
+        <p className={MUTED_TEXT + ' flex flex-wrap items-center gap-2'}>
           Some valuations use stale closes. See the marked dates in the table.
-          {last.stale && last.holdings !== null && <> {priceReview}</>}
+          {last.stale && last.holdings !== null && priceReview}
         </p>
       )}
       {history.returns && <ReturnComparison returns={history.returns} currency={currency} />}

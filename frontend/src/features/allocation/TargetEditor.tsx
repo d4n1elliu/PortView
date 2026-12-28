@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { previewTargets, type AllocationReport } from '../../api/allocation'
 import ReviewDialog from '../../components/ReviewDialog'
 import TrashIcon from '../../components/ui/TrashIcon'
-import { TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, TEXT_INPUT } from '../../lib/styles'
 import { percent } from './weights'
 
 interface Props {
@@ -111,7 +111,7 @@ export default function TargetEditor({ report, onPreview, onClose }: Props) {
         {targets.length > 0 && rows.every((row) => row.weight_pct !== null) && (
           <button
             type="button"
-            className={TEXT_LINK + ' scroll-mt-36 py-1 text-xs'}
+            className={ACTION_BUTTON + ' scroll-mt-36'}
             onClick={() =>
               setTargets(
                 targets.map(({ ticker }) => ({ ticker, percent: current.get(ticker) ?? '0' })),

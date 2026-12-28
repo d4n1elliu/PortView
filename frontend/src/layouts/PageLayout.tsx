@@ -1,12 +1,13 @@
 import { lazy, useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router'
 
+import ActionIcon from '../components/ui/ActionIcon'
 import LazyContent from '../components/ui/LazyContent'
 import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
 import NotificationBell from '../features/notifications/NotificationBell'
 import SearchIcon from '../features/search/SearchIcon'
 import { useAuth } from '../lib/auth'
-import { TEXT_LINK } from '../lib/styles'
+import { HEADER_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
 import NavBar from './NavBar'
 
@@ -105,20 +106,13 @@ function PageLayout({ title, children }: PageLayoutProps) {
         className={`${PAGE_WIDTH} w-full min-w-0 flex-1 space-y-5 px-4 py-5 focus-visible:-outline-offset-2 motion-safe:animate-page-in sm:space-y-6 sm:px-8 sm:py-7`}
       >
         {signedIn && origin?.fromSetup === true && (
-          <Link
-            to={ROUTES.gettingStarted}
-            className={TEXT_LINK + ' inline-flex items-center gap-2 text-sm'}
-          >
-            <span aria-hidden="true">←</span> Back to setup guide
+          <Link to={ROUTES.gettingStarted} className={HEADER_LINK}>
+            <ActionIcon name="left" /> Back to setup guide
           </Link>
         )}
         {signedIn && origin?.fromQuality && (
-          <Link
-            to={ROUTES.dataQuality}
-            state={origin.fromQuality}
-            className={TEXT_LINK + ' inline-flex items-center gap-2 text-sm'}
-          >
-            <span aria-hidden="true">←</span> Back to data quality
+          <Link to={ROUTES.dataQuality} state={origin.fromQuality} className={HEADER_LINK}>
+            <ActionIcon name="left" /> Back to data quality
           </Link>
         )}
         {title && <h1 className="text-2xl font-semibold wrap-anywhere">{title}</h1>}

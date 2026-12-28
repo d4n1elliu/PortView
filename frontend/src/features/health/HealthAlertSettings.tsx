@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router'
 import Card from '../../components/ui/Card'
 import LoadError from '../../components/ui/LoadError'
 import { useApiQuery } from '../../hooks/useApiQuery'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import HealthSettingsForm from './HealthSettingsForm'
 import { getHealthPreferences } from './api'
@@ -27,7 +27,7 @@ export default function HealthAlertSettings({ email }: { email: string }) {
         title="Portfolio health alerts"
         aside={
           state.status === 'loaded' && (
-            <Link className={TEXT_LINK} to={ROUTES.healthAlerts}>
+            <Link className={ACTION_BUTTON} to={ROUTES.healthAlerts}>
               Health alert history
             </Link>
           )

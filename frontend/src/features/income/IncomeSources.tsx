@@ -1,13 +1,14 @@
 import { useState } from 'react'
 
 import TickerLink from '../../components/TickerLink'
+import ActionIcon from '../../components/ui/ActionIcon'
 import Card from '../../components/ui/Card'
 import DataTable, { type Column } from '../../components/ui/DataTable'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import { LOCALE } from '../../config'
 import { LAYOUTS, useTableLayout } from '../../hooks/useTableLayout'
 import { formatCurrency, formatDate, formatPercent } from '../../lib/format'
-import { FOCUS_OUTLINE, MUTED_TEXT } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT } from '../../lib/styles'
 import type { HoldingIncome, IncomeComparison, SectorIncome } from './api'
 
 const yieldFormat = new Intl.NumberFormat(LOCALE, {
@@ -58,14 +59,11 @@ export default function IncomeSources({ comparison, asOf, onShowPayments }: Prop
     return (
       <button
         type="button"
-        className={
-          'min-h-11 rounded text-sm font-medium text-blue-800 hover:underline sm:min-h-9 ' +
-          FOCUS_OUTLINE
-        }
+        className={ACTION_BUTTON}
         aria-label={'View payments for ' + row.ticker}
         onClick={() => onShowPayments(row.ticker)}
       >
-        View payments <span aria-hidden="true">→</span>
+        View payments <ActionIcon name="right" />
       </button>
     )
   }

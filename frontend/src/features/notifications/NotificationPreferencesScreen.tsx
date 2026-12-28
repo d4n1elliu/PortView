@@ -4,11 +4,11 @@ import { Link } from 'react-router'
 import LazyContent from '../../components/ui/LazyContent'
 import PageHeader from '../../layouts/PageHeader'
 import {
+  ACTION_BUTTON,
   FOCUS_OUTLINE,
-  MUTED_TEXT,
-  TEXT_LINK,
   HEADER_LINK,
   HEADER_SHORTCUT,
+  MUTED_TEXT,
   SUMMARY_BACKGROUND,
 } from '../../lib/styles'
 import { ROUTES } from '../../routes'
@@ -88,12 +88,11 @@ export default function NotificationPreferencesScreen({ email }: { email: string
                   </p>
                 }
                 error={
-                  <p role="alert" className={MUTED_TEXT}>
-                    Couldn’t load email preferences. Open{' '}
-                    <Link to={ROUTES.account} className={TEXT_LINK}>
+                  <p role="alert" className={MUTED_TEXT + ' flex flex-wrap items-center gap-2'}>
+                    Couldn’t load email preferences. Try again from your account.
+                    <Link to={ROUTES.account} className={ACTION_BUTTON}>
                       Account
-                    </Link>{' '}
-                    to try again.
+                    </Link>
                   </p>
                 }
               >

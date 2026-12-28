@@ -1,3 +1,4 @@
+import ActionIcon from '../../components/ui/ActionIcon'
 import Button from '../../components/ui/Button'
 
 export type LedgerPanel = 'import' | 'record' | 'export'
@@ -11,7 +12,7 @@ interface Props {
   onChange: (next: LedgerPanel) => void
 }
 
-const action = 'inline-flex items-center justify-center gap-2 transition-none! max-sm:px-2'
+const action = 'transition-none! max-sm:px-2'
 
 export default function LedgerActions({
   editable,
@@ -36,18 +37,7 @@ export default function LedgerActions({
           aria-haspopup="dialog"
           onClick={(event) => openPanel(event.currentTarget, 'export')}
         >
-          <svg
-            aria-hidden="true"
-            className="size-4"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M10 2v11m-4-4 4 4 4-4M3 13v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" />
-          </svg>
+          <ActionIcon name="download" />
           Export CSV
         </Button>
       )}
@@ -60,18 +50,7 @@ export default function LedgerActions({
             disabled={disabled}
             onClick={(event) => openPanel(event.currentTarget, 'import')}
           >
-            <svg
-              aria-hidden="true"
-              className="size-4"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M10 13V2m-4 4 4-4 4 4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
-            </svg>
+            <ActionIcon name="upload" />
             Import CSV
           </Button>
           <Button
@@ -85,17 +64,7 @@ export default function LedgerActions({
               if (!disabled) openPanel(event.currentTarget, 'record')
             }}
           >
-            <svg
-              aria-hidden="true"
-              className="size-4"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            >
-              <path d="M10 3v14M3 10h14" />
-            </svg>
+            <ActionIcon name="add" />
             {recordLabel}
           </Button>
         </div>

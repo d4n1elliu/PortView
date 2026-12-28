@@ -1,7 +1,7 @@
 import type { Security } from '../../api/types'
 import CardSort from '../../components/ui/CardSort'
 import Select from '../../components/ui/Select'
-import { FOCUS_OUTLINE, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { FOCUS_OUTLINE, HEADER_LINK, TEXT_INPUT } from '../../lib/styles'
 import type { PaymentFilters } from './api'
 import { PAYMENT_COLUMNS } from './payments'
 import { ALL_PAYMENTS, type Income } from './useIncome'
@@ -106,9 +106,7 @@ export default function IncomeFilters({ income, securities }: Props) {
       )}
       {active && (
         <button
-          className={
-            TEXT_LINK + ' min-h-11 px-1 max-sm:col-start-2 max-sm:justify-self-end sm:min-h-10'
-          }
+          className={HEADER_LINK + ' max-sm:col-start-2 max-sm:justify-self-end'}
           type="button"
           onClick={() => {
             filter(analytics ? { ...filters, ticker: '', year: '' } : ALL_PAYMENTS)

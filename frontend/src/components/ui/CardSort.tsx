@@ -1,6 +1,23 @@
-import type { SortBy } from '../../lib/sorting'
+import type { SortBy, SortDirection } from '../../lib/sorting'
 import { FOCUS_OUTLINE, TEXT_INPUT } from '../../lib/styles'
+import ActionIcon from './ActionIcon'
 import Button from './Button'
+
+export function SortDirectionButton({
+  direction,
+  onClick,
+}: {
+  direction: SortDirection
+  onClick: () => void
+}) {
+  const ascending = direction === 'ascending'
+  const label = ascending ? 'Sort descending' : 'Sort ascending'
+  return (
+    <Button variant="secondary" iconOnly aria-label={label} title={label} onClick={onClick}>
+      <ActionIcon name={ascending ? 'up' : 'down'} />
+    </Button>
+  )
+}
 
 interface Props<Key extends string> {
   sort: SortBy<Key>
@@ -9,7 +26,6 @@ interface Props<Key extends string> {
 }
 
 export default function CardSort<Key extends string>({ sort, columns, onSort }: Props<Key>) {
-  const label = sort.direction === 'ascending' ? 'Sort descending' : 'Sort ascending'
   return (
     <div className="flex min-w-0 items-end gap-2 max-lg:col-span-2 sm:ml-auto">
       <label className="flex min-w-0 flex-1 flex-col gap-1">
@@ -26,15 +42,7 @@ export default function CardSort<Key extends string>({ sort, columns, onSort }: 
           ))}
         </select>
       </label>
-      <Button
-        variant="secondary"
-        className="size-11 shrink-0 p-0 sm:size-10"
-        aria-label={label}
-        title={label}
-        onClick={() => onSort(sort.key)}
-      >
-        <span aria-hidden="true">{sort.direction === 'ascending' ? '↑' : '↓'}</span>
-      </Button>
+      <SortDirectionButton direction={sort.direction} onClick={() => onSort(sort.key)} />
     </div>
   )
 }

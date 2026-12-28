@@ -2,10 +2,11 @@ import { Link } from 'react-router'
 
 import type { Holding } from '../../api/types'
 import ValuationSummary from '../../components/ValuationSummary'
+import ActionIcon from '../../components/ui/ActionIcon'
 import Alert from '../../components/ui/Alert'
 import { formatCurrency, formatDate, NO_VALUE } from '../../lib/format'
 import { sumMoney } from '../../lib/holdings'
-import { TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, INVERSE_ACTION_BUTTON } from '../../lib/styles'
 import {
   priceCoverage,
   summariseProfit,
@@ -32,7 +33,7 @@ function CurrencySummary({ cash, coverage, multiple }: CurrencyProps) {
         {first_shortfall_on
           ? 'Check for missing deposits on or before ' + formatDate(first_shortfall_on) + '.'
           : 'Check sales that exceeded the units held.'}{' '}
-        <Link to={cashPath} className={TEXT_LINK}>
+        <Link to={cashPath} className={ACTION_BUTTON}>
           Review cash
         </Link>
       </Alert>
@@ -78,11 +79,9 @@ function CurrencySummary({ cash, coverage, multiple }: CurrencyProps) {
               ) : (
                 <span className="text-slate-300">{coverage.dates}</span>
               )}
-              <Link
-                to={cashPath}
-                className="flex items-center gap-1 rounded font-medium text-blue-200 hover:underline focus-visible:outline-white"
-              >
-                View cash activity<span aria-hidden="true">→</span>
+              <Link to={cashPath} className={INVERSE_ACTION_BUTTON}>
+                View cash activity
+                <ActionIcon name="right" />
               </Link>
             </div>
             <div className="border-t border-white/20 pt-4 [&_dt]:text-slate-300">{balances}</div>
@@ -103,7 +102,7 @@ function CurrencySummary({ cash, coverage, multiple }: CurrencyProps) {
             </dd>
           </dl>
           {balances}
-          <Link to={cashPath} className={TEXT_LINK}>
+          <Link to={cashPath} className={ACTION_BUTTON}>
             View cash activity
           </Link>
           {value === null && (

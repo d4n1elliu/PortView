@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { getReportPreview } from '../api/reports'
 import type { ReportFrequency, ReportPreview, ReportSection } from '../api/reports'
+import ActionIcon from '../components/ui/ActionIcon'
 import Alert from '../components/ui/Alert'
 import Button from '../components/ui/Button'
 import DateInput from '../components/ui/DateInput'
@@ -14,7 +15,7 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import PageLayout from '../layouts/PageLayout'
 import { parseDate, toIsoDate } from '../lib/dates'
 import { formatCurrency, formatDate } from '../lib/format'
-import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
+import { ACTION_BUTTON, HEADER_LINK, MUTED_TEXT } from '../lib/styles'
 import { reportPath, statementPath } from '../routes'
 
 function adjacent(day: string, step: -1 | 1) {
@@ -33,14 +34,18 @@ function PeriodControls({ report }: { report: ReportPreview }) {
     <div className="flex flex-wrap items-end justify-between gap-3 print:hidden sm:items-center">
       <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:grow max-sm:[&>button]:px-2">
         <Button variant="secondary" onClick={() => jump(adjacent(report.date_from, -1))}>
-          Previous <span className="max-sm:sr-only">{unit}</span>
+          <span>
+            Previous <span className="max-sm:sr-only">{unit}</span>
+          </span>
         </Button>
         <Button
           variant="secondary"
           disabled={latest}
           onClick={() => jump(adjacent(report.date_to, 1))}
         >
-          Next <span className="max-sm:sr-only">{unit}</span>
+          <span>
+            Next <span className="max-sm:sr-only">{unit}</span>
+          </span>
         </Button>
         {!latest && (
           <Button variant="secondary" onClick={() => jump()}>
@@ -95,9 +100,9 @@ function CurrencySummary({ section, report }: { section: ReportSection; report: 
           <h3 className="text-lg font-semibold">{section.currency} portfolio</h3>
           <Link
             to={statementPath({ ...report, currency: section.currency })}
-            className="inline-flex min-h-10 items-center gap-2 rounded-md font-medium text-blue-700 hover:underline print:hidden"
+            className={HEADER_LINK + ' print:hidden'}
           >
-            View {section.currency} statement <span aria-hidden="true">→</span>
+            View {section.currency} statement <ActionIcon name="right" />
           </Link>
         </div>
         {section.warnings.length > 0 && (
@@ -168,7 +173,7 @@ function Preview({ frequency, on }: { frequency: ReportFrequency; on: string | n
       <div className="space-y-3">
         <LoadError message={state.message} onRetry={reload} />
         {on && (
-          <Link className={TEXT_LINK + ' text-sm'} to={reportPath(frequency)}>
+          <Link className={ACTION_BUTTON} to={reportPath(frequency)}>
             View latest report
           </Link>
         )}

@@ -20,7 +20,7 @@ export default function ColumnPicker({ hidden, sort, onApply }: Props) {
       <Button
         variant="secondary"
         aria-haspopup="dialog"
-        className="inline-flex items-center justify-center gap-2 px-3 text-slate-800"
+        className="px-3"
         onClick={() => setDraft(hidden)}
       >
         <svg

@@ -2,10 +2,11 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import type { User } from '../../api/types'
+import ActionIcon from '../../components/ui/ActionIcon'
 import Badge from '../../components/ui/Badge'
 import { formatCurrency, formatDate, formatQuantity } from '../../lib/format'
 import { can } from '../../lib/roles'
-import { HEADER_LINK, TEXT_LINK } from '../../lib/styles'
+import { HEADER_LINK } from '../../lib/styles'
 import { ROUTES, securityPath } from '../../routes'
 import type { QualityIssue } from './api'
 import { issueTypes, type Review, type ReviewLink } from './review'
@@ -198,16 +199,16 @@ export default function IssueRow({ issue, user, review }: Props) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:flex-col md:items-end md:max-lg:col-start-2 md:max-lg:row-span-2 md:max-lg:row-start-1">
         <Link
           id={'review-' + review.reviewed}
-          className={HEADER_LINK + ' text-center max-sm:w-full'}
+          className={HEADER_LINK + ' max-sm:w-full'}
           to={action.path}
           state={{ fromQuality: review, ...action.target } satisfies ReviewLink}
         >
-          {action.label} <span aria-hidden="true">→</span>
+          {action.label} <ActionIcon name="right" />
         </Link>
         {secondary && (
           <Link
             id={'secondary-' + review.reviewed}
-            className={TEXT_LINK + ' py-2 text-center max-sm:min-h-11 max-sm:w-full'}
+            className={HEADER_LINK + ' max-sm:w-full'}
             to={secondary.path}
             state={
               {

@@ -4,7 +4,6 @@ import type { User } from '../api/types'
 import Button from '../components/ui/Button'
 import { useAuth } from '../lib/auth'
 import { ROLE_LABELS } from '../lib/roles'
-import { NAME_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
 
 function AccountStatus({ user }: { user: User }) {
@@ -14,7 +13,7 @@ function AccountStatus({ user }: { user: User }) {
     <div className="flex items-center justify-between gap-3 max-xl:mt-2 max-xl:border-t max-xl:border-slate-200 max-xl:px-2 max-xl:pt-3">
       <Link
         to={ROUTES.account}
-        className={`${NAME_LINK} flex min-w-0 items-center gap-2 text-sm leading-tight max-xl:min-h-11 xl:max-w-40 xl:text-right`}
+        className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-sm leading-tight font-medium hover:bg-slate-100 max-xl:min-h-11 xl:max-w-40 xl:text-right"
       >
         <span className="min-w-0 wrap-anywhere xl:truncate" title={user.name}>
           <span className="sr-only">Account for</span> {user.name}{' '}

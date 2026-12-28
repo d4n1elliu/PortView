@@ -6,7 +6,7 @@ import Button from '../../components/ui/Button'
 import LoadError from '../../components/ui/LoadError'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatCount, formatDate, formatQuantity } from '../../lib/format'
-import { FOCUS_OUTLINE, MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, FOCUS_OUTLINE, HEADER_LINK, MUTED_TEXT } from '../../lib/styles'
 import { HEALTH_SETTINGS, ROUTES } from '../../routes'
 import HealthSettingsForm from './HealthSettingsForm'
 import { getPortfolioHealth } from './api'
@@ -103,26 +103,12 @@ export default function PortfolioHealth({ onRefresh }: { onRefresh: () => void }
               </Badge>
             )}
           </div>
-          <p
-            className={
-              MUTED_TEXT + ' mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 max-sm:text-xs'
-            }
-          >
-            <span>
-              {report.has_activity
-                ? 'As of ' + formatDate(report.as_of)
-                : 'Checks start with your first trade or cash entry.'}
-              {unavailable.length > 0 &&
-                ' · ' + formatCount(unavailable.length, 'check', 'checks') + ' unavailable'}
-            </span>
-            <Link className={TEXT_LINK} to={ROUTES.dataQuality}>
-              Data quality
-            </Link>
-            {preferences.can_manage && (
-              <Link className={TEXT_LINK} to={ROUTES.healthAlerts}>
-                Health alert history
-              </Link>
-            )}
+          <p className={MUTED_TEXT + ' mt-1 max-sm:text-xs'}>
+            {report.has_activity
+              ? 'As of ' + formatDate(report.as_of)
+              : 'Checks start with your first trade or cash entry.'}
+            {unavailable.length > 0 &&
+              ' · ' + formatCount(unavailable.length, 'check', 'checks') + ' unavailable'}
           </p>
         </div>
         {issues.length > 0 && (
@@ -135,36 +121,45 @@ export default function PortfolioHealth({ onRefresh }: { onRefresh: () => void }
             }}
           />
         )}
-        {report.has_activity && (
-          <Button
-            variant="secondary"
-            className="w-full sm:w-auto"
-            aria-expanded={expanded}
-            onClick={() => {
-              setExpanded(!expanded)
-              setFilter('All')
-            }}
-          >
-            {expanded ? 'Hide details' : issues.length ? 'View alerts' : 'View checks'}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>*]:grow">
+          <Link className={HEADER_LINK} to={ROUTES.dataQuality}>
+            Data quality
+          </Link>
+          {preferences.can_manage && (
+            <Link className={HEADER_LINK} to={ROUTES.healthAlerts}>
+              Health alert history
+            </Link>
+          )}
+          {report.has_activity && (
+            <Button
+              variant="secondary"
+              aria-expanded={expanded}
+              onClick={() => {
+                setExpanded(!expanded)
+                setFilter('All')
+              }}
+            >
+              {expanded ? 'Hide details' : issues.length ? 'View alerts' : 'View checks'}
+            </Button>
+          )}
+        </div>
       </div>
       {expanded && report.has_activity && (
         <div className="border-t border-slate-200 px-5 pb-5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 aria-live="polite" className="font-semibold">
                 {filter === 'All' ? 'All alerts' : filter + ' alerts'} ({visible.length})
               </h3>
               {filter !== 'All' && (
-                <button type="button" className={TEXT_LINK} onClick={() => setFilter('All')}>
+                <button type="button" className={ACTION_BUTTON} onClick={() => setFilter('All')}>
                   Show all
                 </button>
               )}
             </div>
             <button
               type="button"
-              className={TEXT_LINK + ' text-xs sm:text-sm'}
+              className={ACTION_BUTTON}
               onClick={() => {
                 setFilter('All')
                 setAppliedLimit(null)
@@ -189,7 +184,7 @@ export default function PortfolioHealth({ onRefresh }: { onRefresh: () => void }
                     <p className="font-medium">{title}</p>
                     <p className="mt-0.5 text-slate-600">{detail}</p>
                   </div>
-                  <Link className={TEXT_LINK} to={path}>
+                  <Link className={ACTION_BUTTON} to={path}>
                     {action}
                   </Link>
                 </li>
@@ -221,7 +216,7 @@ export default function PortfolioHealth({ onRefresh }: { onRefresh: () => void }
                 </p>
               )}
               {preferences.can_manage && (
-                <Link className={TEXT_LINK + ' inline-block mt-2'} to={HEALTH_SETTINGS}>
+                <Link className={ACTION_BUTTON + ' mt-2'} to={HEALTH_SETTINGS}>
                   Manage health alert emails
                 </Link>
               )}

@@ -1,22 +1,33 @@
 import type { ComponentPropsWithRef } from 'react'
 
-import { COLOUR_TRANSITION } from '../../lib/styles'
-
-const BASE =
-  'min-h-10 max-w-full rounded-lg px-4 py-2 text-sm font-medium max-sm:min-h-11 disabled:cursor-not-allowed'
+import { BUTTON_BASE, SECONDARY_BUTTON } from '../../lib/styles'
 
 const VARIANTS = {
   primary:
     'bg-slate-900 text-white hover:bg-slate-700 active:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-600',
-  secondary: `border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 disabled:text-slate-500 disabled:hover:bg-white ${COLOUR_TRANSITION}`,
+  secondary: SECONDARY_BUTTON,
 }
 
 interface ButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: keyof typeof VARIANTS
+  iconOnly?: boolean
 }
 
-function Button({ variant = 'primary', type = 'button', className = '', ...rest }: ButtonProps) {
-  return <button type={type} className={`${BASE} ${VARIANTS[variant]} ${className}`} {...rest} />
+function Button({
+  variant = 'primary',
+  type = 'button',
+  iconOnly,
+  className = '',
+  ...rest
+}: ButtonProps) {
+  const size = iconOnly ? 'size-11 shrink-0 sm:size-10' : 'min-h-10 px-4 py-2 max-sm:min-h-11'
+  return (
+    <button
+      type={type}
+      className={`${BUTTON_BASE} ${size} ${VARIANTS[variant]} ${className}`}
+      {...rest}
+    />
+  )
 }
 
 export default Button

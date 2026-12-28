@@ -8,7 +8,7 @@ import Button from '../../components/ui/Button'
 import { APP_NAME } from '../../config'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatCount } from '../../lib/format'
-import { FOCUS_OUTLINE, MUTED_TEXT } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT } from '../../lib/styles'
 import { listSavedViews } from '../savedViews/api'
 import ResultIcon from './ResultIcon'
 import SearchIcon from './SearchIcon'
@@ -112,7 +112,7 @@ export default function SearchPanel({ user, onClose }: { user: User; onClose: ()
           <button
             type="button"
             aria-label="Clear search"
-            className={`h-11 min-w-11 rounded-md text-sm font-medium text-blue-700 hover:underline ${FOCUS_OUTLINE}`}
+            className={ACTION_BUTTON}
             onClick={() => {
               search('')
               input.current?.focus()

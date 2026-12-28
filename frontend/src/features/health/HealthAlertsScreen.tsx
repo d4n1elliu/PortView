@@ -9,12 +9,12 @@ import { useApiQuery } from '../../hooks/useApiQuery'
 import PageHeader from '../../layouts/PageHeader'
 import { formatDate } from '../../lib/format'
 import {
+  ACTION_BUTTON,
   FOCUS_OUTLINE,
   HEADER_LINK,
   HEADER_SHORTCUT,
   MUTED_TEXT,
   TEXT_INPUT,
-  TEXT_LINK,
 } from '../../lib/styles'
 import { HEALTH_SETTINGS, ROUTES } from '../../routes'
 import HistoryCard from '../alerts/HistoryCard'
@@ -45,7 +45,7 @@ function HealthRow({ item }: { item: HistoryAlert }) {
       category="health"
       action={
         !resolved && (
-          <Link className={TEXT_LINK + ' inline-block py-1'} to={path}>
+          <Link className={ACTION_BUTTON} to={path}>
             {action}
           </Link>
         )

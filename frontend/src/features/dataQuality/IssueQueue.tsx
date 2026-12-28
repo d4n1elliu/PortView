@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import type { User } from '../../api/types'
 import Pagination from '../../components/ui/Pagination'
 import { formatCount, formatRange } from '../../lib/format'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { HEADER_LINK, MUTED_TEXT } from '../../lib/styles'
 import IssueControls from './IssueControls'
 import IssueRow from './IssueRow'
 import { CLEAR_FILTERS, PAGE_SIZE, type issueResults, type View } from './issues'
@@ -86,11 +86,7 @@ export default function IssueQueue({ user, currencies, view, results, update }: 
       ) : (
         <div className="flex flex-wrap items-center justify-center gap-x-3 border-t border-slate-200 p-5 text-sm">
           <p>No issues match these filters.</p>
-          <button
-            type="button"
-            className={TEXT_LINK + ' min-h-11'}
-            onClick={() => moveTo(CLEAR_FILTERS)}
-          >
+          <button type="button" className={HEADER_LINK} onClick={() => moveTo(CLEAR_FILTERS)}>
             Show all issues
           </button>
         </div>

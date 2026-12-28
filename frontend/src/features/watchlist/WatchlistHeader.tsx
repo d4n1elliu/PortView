@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 
+import ActionIcon from '../../components/ui/ActionIcon'
 import Button from '../../components/ui/Button'
 import { ROUTES } from '../../routes'
 
@@ -17,10 +18,10 @@ export default function WatchlistHeader({ unread = 0, refreshing, onRefresh, onA
       {onRefresh && (
         <>
           <div className="flex flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full max-sm:justify-between">
-            <div className="inline-flex items-center rounded-md border border-slate-300 bg-white text-sm font-medium">
+            <div className="inline-flex min-h-11 rounded-lg border border-slate-300 bg-white text-sm font-medium sm:min-h-10">
               <Link
                 to={ROUTES.priceAlerts}
-                className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-slate-50 sm:min-h-0"
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50"
               >
                 <svg
                   aria-hidden="true"
@@ -39,50 +40,25 @@ export default function WatchlistHeader({ unread = 0, refreshing, onRefresh, onA
               {unread > 0 && (
                 <Link
                   to={ROUTES.priceAlerts + '?unread=1'}
-                  className="inline-flex min-h-11 items-center rounded-r-md border-l border-blue-200 bg-blue-50 px-2 text-xs font-semibold text-blue-800 hover:bg-blue-100 sm:min-h-9"
+                  className="inline-flex items-center rounded-r-lg border-l border-blue-200 bg-blue-50 px-2 text-xs font-semibold text-blue-800 hover:bg-blue-100"
                 >
                   {unread} unread
                 </Link>
               )}
             </div>
-            <button
-              type="button"
-              className="grid size-11 shrink-0 place-items-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 sm:size-10"
+            <Button
+              variant="secondary"
+              iconOnly
               aria-label={refreshing ? 'Refreshing…' : 'Refresh'}
               title="Refresh"
               disabled={refreshing}
               onClick={onRefresh}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={refreshing ? 'size-4 motion-safe:animate-spin' : 'size-4'}
-              >
-                <path d="M17 2v5h-5M3 18v-5h5M17 7A7.5 7.5 0 0 0 3 8M3 13a7.5 7.5 0 0 0 14-1" />
-              </svg>
-            </button>
+              <ActionIcon name="refresh" className={refreshing ? 'motion-safe:animate-spin' : ''} />
+            </Button>
           </div>
-          <Button
-            className="inline-flex items-center gap-2"
-            disabled={!onAdd || refreshing}
-            aria-haspopup="dialog"
-            onClick={onAdd}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              className="size-4"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            >
-              <path d="M8 2v12M2 8h12" />
-            </svg>
+          <Button disabled={!onAdd || refreshing} aria-haspopup="dialog" onClick={onAdd}>
+            <ActionIcon name="add" />
             Add security
           </Button>
         </>

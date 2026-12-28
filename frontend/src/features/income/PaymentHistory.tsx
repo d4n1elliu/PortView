@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 
 import type { Security } from '../../api/types'
+import ActionIcon from '../../components/ui/ActionIcon'
 import Button from '../../components/ui/Button'
 import LoadError from '../../components/ui/LoadError'
 import Pagination from '../../components/ui/Pagination'
@@ -77,8 +78,9 @@ export default function PaymentHistory({ income, securities, onVoid }: Props) {
             }
           >
             <span className="shrink-0">{layout === 'Cards' ? 'Filters and sort' : 'Filters'}</span>
-            <span className="ml-auto text-right text-xs wrap-anywhere text-slate-600">
-              {filtered || PAYMENT_COLUMNS[key] + (direction === 'descending' ? ' ↓' : ' ↑')}
+            <span className="ml-auto inline-flex items-center gap-1 text-right text-xs wrap-anywhere text-slate-600">
+              {filtered || PAYMENT_COLUMNS[key]}
+              {!filtered && <ActionIcon name={direction === 'descending' ? 'down' : 'up'} />}
             </span>
             <svg
               aria-hidden="true"

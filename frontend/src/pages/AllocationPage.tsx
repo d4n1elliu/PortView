@@ -4,6 +4,8 @@ import { Link } from 'react-router'
 import { getAllocation, saveTargets } from '../api/allocation'
 import type { AllocationReport } from '../api/allocation'
 import { messageFrom } from '../api/client'
+import AuditNote from '../components/AuditNote'
+import ActionIcon from '../components/ui/ActionIcon'
 import Alert from '../components/ui/Alert'
 import ViewSwitch from '../components/ui/ViewSwitch'
 import Button from '../components/ui/Button'
@@ -22,7 +24,7 @@ import { useAuth } from '../lib/auth'
 import { formatDateTime } from '../lib/format'
 import { scenarioBase, type Scenario } from '../lib/priceScenarios'
 import { can } from '../lib/roles'
-import { MUTED_TEXT, TEXT_INPUT, TEXT_LINK } from '../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT, TEXT_INPUT } from '../lib/styles'
 import { ROUTES } from '../routes'
 
 const views = ['Weights & trades', 'Price scenarios'] as const
@@ -91,26 +93,15 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
           ))}
         </select>
         {!preview && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            iconOnly
             aria-label="Refresh"
             title="Refresh"
-            className="grid size-11 shrink-0 place-items-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 sm:size-10"
             onClick={reload}
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="size-4"
-            >
-              <path d="M17 2v5h-5M3 18v-5h5M17 7A7.5 7.5 0 0 0 3 8M3 13a7.5 7.5 0 0 0 14-1" />
-            </svg>
-          </button>
+            <ActionIcon name="refresh" />
+          </Button>
         )}
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>button]:grow">
           {preview && (
@@ -128,7 +119,7 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
           <Button
             variant={preview && canSave ? 'secondary' : 'primary'}
             aria-haspopup="dialog"
-            className="inline-flex items-center justify-center gap-2 transition-none!"
+            className="transition-none!"
             disabled={saving}
             onClick={() => setEditing(true)}
           >
@@ -158,7 +149,7 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
       {error && (
         <Alert variant="error">
           {error}{' '}
-          <button className={TEXT_LINK} onClick={reload}>
+          <button type="button" className={ACTION_BUTTON} onClick={reload}>
             Discard and reload
           </button>
         </Alert>
@@ -180,14 +171,14 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
           {warnings.map((warning) => (
             <p key={warning}>{warning}</p>
           ))}
-          <div className="mt-2 flex flex-wrap gap-4">
-            <Link to={ROUTES.cash} className={TEXT_LINK}>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Link to={ROUTES.cash} className={ACTION_BUTTON}>
               Review cash
             </Link>
-            <Link to={ROUTES.holdings} className={TEXT_LINK}>
+            <Link to={ROUTES.holdings} className={ACTION_BUTTON}>
               Review holdings
             </Link>
-            <Link to={ROUTES.trades} className={TEXT_LINK}>
+            <Link to={ROUTES.trades} className={ACTION_BUTTON}>
               Review trades
             </Link>
           </div>
@@ -195,20 +186,14 @@ function AllocationView({ initial, changeCurrency, reload }: Props) {
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 max-sm:mb-4">
         <ViewSwitch label="Allocation view" options={views} value={view} onChange={setView} />
-        {!preview && (
-          <p className={MUTED_TEXT + ' wrap-anywhere'}>
-            {saved.saved_at ? (
-              <>
-                Saved by {saved.saved_by} · {formatDateTime(saved.saved_at)} ·{' '}
-                <Link to={ROUTES.trades + '#audit'} className={TEXT_LINK}>
-                  Audit history
-                </Link>
-              </>
-            ) : (
-              'No shared targets yet. Preview targets to estimate trades.'
-            )}
-          </p>
-        )}
+        {!preview &&
+          (saved.saved_at ? (
+            <AuditNote>
+              Saved by {saved.saved_by} · {formatDateTime(saved.saved_at)}
+            </AuditNote>
+          ) : (
+            <p className={MUTED_TEXT}>No shared targets yet. Preview targets to estimate trades.</p>
+          ))}
       </div>
       <AllocationBreakdown
         report={report}

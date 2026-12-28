@@ -8,7 +8,7 @@ import ReviewDialog from '../../components/ReviewDialog'
 import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
 import { formatCount, formatCurrency } from '../../lib/format'
-import { FILE_INPUT, MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, FILE_INPUT, MUTED_TEXT } from '../../lib/styles'
 import { confirmFile, previewFile, type Preview } from './api'
 import ImportRows from './ImportRows'
 import { ledgerLabels } from './labels'
@@ -125,7 +125,7 @@ export default function LedgerImport({ ledger, currencies, onClose, onImported }
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="min-w-0 wrap-anywhere">{file.name}</p>
-            <button type="button" className={TEXT_LINK} onClick={() => reset()}>
+            <button type="button" className={ACTION_BUTTON} onClick={() => reset()}>
               Change file
             </button>
           </div>
@@ -166,7 +166,7 @@ export default function LedgerImport({ ledger, currencies, onClose, onImported }
         <>
           <p className={MUTED_TEXT}>{help}</p>
           <div className="space-y-2 rounded-lg bg-slate-50 p-4">
-            <a href={template} download className={TEXT_LINK}>
+            <a href={template} download className={ACTION_BUTTON}>
               Download CSV template
             </a>
             <p>{columns}</p>

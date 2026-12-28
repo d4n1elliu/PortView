@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { FOCUS_OUTLINE, SUMMARY_BACKGROUND, TEXT_LINK } from '../../lib/styles'
+import { FOCUS_OUTLINE, HEADER_LINK, SUMMARY_BACKGROUND } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 import CategoryIcon from '../notifications/CategoryIcon'
 
@@ -69,7 +69,7 @@ export default function HistoryLayout({ view, count, label, filters, onClear, ch
           {onClear && (
             <button
               type="button"
-              className={TEXT_LINK + ' min-h-11 text-left sm:min-h-10 lg:min-h-8'}
+              className={HEADER_LINK}
               onClick={() => {
                 panel.current?.querySelector<HTMLElement>('button, select, input')?.focus()
                 onClear()

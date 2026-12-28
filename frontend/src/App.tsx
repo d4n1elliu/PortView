@@ -9,7 +9,7 @@ import SessionGate from './components/SessionGate'
 import Button from './components/ui/Button'
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import { APP_NAME } from './config'
-import { TEXT_LINK } from './lib/styles'
+import { HEADER_LINK } from './lib/styles'
 import LoginPage from './pages/LoginPage'
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecovery'
 import { HOME, ROUTES } from './routes'
@@ -95,9 +95,9 @@ function AppFailure() {
             Reload the page to try again, or return to your dashboard.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-4 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <Button onClick={() => window.location.reload()}>Reload page</Button>
-          <a href={HOME} className={TEXT_LINK}>
+          <a href={HOME} className={HEADER_LINK}>
             Go to dashboard
           </a>
         </div>

@@ -1,6 +1,7 @@
+import ActionIcon from '../../components/ui/ActionIcon'
 import { formatCurrency, formatDate, formatProfit } from '../../lib/format'
 import { profitColour } from '../../lib/profit'
-import { SUMMARY_BACKGROUND } from '../../lib/styles'
+import { INVERSE_ACTION_BUTTON, SUMMARY_BACKGROUND } from '../../lib/styles'
 import type { CashBalance, CashPage } from './api'
 import CashWarnings, { type ReviewActivity } from './CashWarnings'
 import type { Cash } from './useCash'
@@ -85,26 +86,15 @@ export default function CashBreakdown({ cash, page, onReview, onHistory }: Props
                   {formatCurrency(totals.balance, totals.currency)}
                 </p>
               </div>
-              <div className="border-t border-white/20 pt-1">
+              <div className="border-t border-white/20 pt-3">
                 <button
                   type="button"
                   disabled={isRefreshing}
-                  className="inline-flex min-h-11 items-center gap-2 rounded font-medium text-blue-200 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-9"
+                  className={INVERSE_ACTION_BUTTON}
                   onClick={() => onHistory(totals.currency)}
                 >
                   View {totals.currency} history
-                  <svg
-                    aria-hidden="true"
-                    className="size-4"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M3 10h14m-6-6 6 6-6 6" />
-                  </svg>
+                  <ActionIcon name="right" />
                 </button>
               </div>
             </div>

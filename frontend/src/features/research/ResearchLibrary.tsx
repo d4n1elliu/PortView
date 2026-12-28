@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import type { ResearchDocument } from '../../api/types'
+import ActionIcon from '../../components/ui/ActionIcon'
 import Alert from '../../components/ui/Alert'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
@@ -13,7 +14,7 @@ import { LAYOUTS } from '../../hooks/useTableLayout'
 import { useAuth } from '../../lib/auth'
 import { formatRange } from '../../lib/format'
 import { can } from '../../lib/roles'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
+import { ACTION_BUTTON, MUTED_TEXT, NAME_LINK } from '../../lib/styles'
 import { researchDocumentPath } from '../../routes'
 import { FormatSummary } from './FileFormat'
 import { COLUMNS, librarySearch } from './library'
@@ -60,44 +61,22 @@ export default function ResearchLibrary() {
           disabled={busy || state.status === 'loading' || invalidRange}
           aria-label="Refresh library"
           title="Refresh library"
-          className="grid size-11 place-items-center px-0 sm:size-10"
+          iconOnly
           onClick={reload}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={busy ? 'size-4 motion-safe:animate-spin' : 'size-4'}
-          >
-            <path d="M17 2v5h-5M3 18v-5h5M17 7A7.5 7.5 0 0 0 3 8M3 13a7.5 7.5 0 0 0 14-1" />
-          </svg>
+          <ActionIcon name="refresh" className={busy ? 'motion-safe:animate-spin' : ''} />
         </Button>
         {canUpload && (
           <Button
             aria-haspopup="dialog"
-            className="inline-flex items-center gap-2 max-sm:px-3"
+            className="max-sm:px-3"
             onClick={(event) => {
               event.currentTarget.focus({ preventScroll: true })
               setUploaded(undefined)
               setUploading(true)
             }}
           >
-            <svg
-              aria-hidden="true"
-              className="size-4"
-              fill="none"
-              viewBox="0 0 20 20"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M10 13V2m-5 5 5-5 5 5M3 12v5h14v-5" />
-            </svg>
+            <ActionIcon name="upload" />
             <span>
               Upload<span className="max-sm:sr-only"> research</span>
             </span>
@@ -107,22 +86,17 @@ export default function ResearchLibrary() {
       {uploaded && (
         <Alert variant="success">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="min-w-0 wrap-anywhere">
-              Uploaded{' '}
+            <p className="flex min-w-0 flex-wrap items-center gap-2 wrap-anywhere">
+              Uploaded
               <Link
                 state={{ librarySearch: librarySearch(view) }}
                 to={researchDocumentPath(uploaded.id)}
-                className={TEXT_LINK}
+                className={NAME_LINK}
               >
                 {uploaded.title}
               </Link>
-              .
             </p>
-            <button
-              type="button"
-              className="rounded font-medium underline underline-offset-4"
-              onClick={() => setUploaded(undefined)}
-            >
+            <button type="button" className={ACTION_BUTTON} onClick={() => setUploaded(undefined)}>
               Dismiss
             </button>
           </div>
@@ -141,8 +115,8 @@ export default function ResearchLibrary() {
         className="min-w-0 overflow-clip rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.03]"
       >
         <div className="space-y-3 px-4 py-4 sm:px-6 sm:py-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-            <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-1 max-sm:flex-col max-sm:items-start">
+          <div className="flex flex-wrap items-center gap-2 md:gap-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-md:flex-col max-md:items-start">
               <h2
                 ref={heading}
                 tabIndex={-1}
@@ -151,7 +125,7 @@ export default function ResearchLibrary() {
               >
                 Library
               </h2>
-              <span role="status" className="text-xs tabular-nums text-slate-600">
+              <span role="status" className="text-xs tabular-nums text-slate-600 empty:hidden">
                 {busy
                   ? 'Updating…'
                   : page &&
@@ -159,17 +133,19 @@ export default function ResearchLibrary() {
                     formatRange(page.offset, page.items.length, page.total)}
               </span>
             </div>
-            {layout === 'Cards' && (
-              <div className="hidden text-sm text-slate-700 sm:block sm:[&_label]:flex-row sm:[&_label]:items-center sm:[&_label]:gap-2">
-                <CardSort columns={COLUMNS} sort={sort} onSort={sortBy} />
-              </div>
-            )}
-            <ViewSwitch
-              label="Library layout"
-              options={LAYOUTS}
-              value={layout}
-              onChange={(layout) => update({ layout, page: view.page })}
-            />
+            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 md:gap-4">
+              {layout === 'Cards' && (
+                <div className="hidden text-sm text-slate-700 sm:block sm:[&_label]:flex-row sm:[&_label]:items-center sm:[&_label]:gap-2 sm:[&_label]:whitespace-nowrap">
+                  <CardSort columns={COLUMNS} sort={sort} onSort={sortBy} />
+                </div>
+              )}
+              <ViewSwitch
+                label="Library layout"
+                options={LAYOUTS}
+                value={layout}
+                onChange={(layout) => update({ layout, page: view.page })}
+              />
+            </div>
           </div>
           <LibraryControls library={library} />
         </div>

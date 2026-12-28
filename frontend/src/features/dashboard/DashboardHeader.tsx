@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import Button from '../../components/ui/Button'
 import { formatCount } from '../../lib/format'
+import { HEADER_LINK } from '../../lib/styles'
 import { ROUTES } from '../../routes'
 
 const links = [
@@ -16,7 +17,7 @@ interface Props {
 
 export default function DashboardHeader({ unread, onCustomise }: Props) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
       <div className="mr-auto flex min-w-0 flex-1 flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
         {unread > 0 && (
@@ -34,7 +35,7 @@ export default function DashboardHeader({ unread, onCustomise }: Props) {
             key={to}
             to={to}
             aria-label={'Portfolio ' + label.toLowerCase()}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 sm:min-h-0 sm:flex-none"
+            className={HEADER_LINK + ' flex-1 sm:flex-none'}
           >
             <svg
               aria-hidden="true"
@@ -57,7 +58,6 @@ export default function DashboardHeader({ unread, onCustomise }: Props) {
           variant="secondary"
           aria-haspopup="dialog"
           onClick={onCustomise}
-          className="inline-flex items-center gap-2"
           aria-label="Customise dashboard"
         >
           <svg

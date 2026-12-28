@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 
 import { listCatalogue, type CatalogueAction } from '../../api/securities'
+import AuditNote from '../../components/AuditNote'
 import SecurityEditor from '../../components/SecurityEditor'
+import ActionIcon from '../../components/ui/ActionIcon'
 import Alert from '../../components/ui/Alert'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
@@ -17,8 +19,8 @@ import { useAuth } from '../../lib/auth'
 import { formatCount, formatRange } from '../../lib/format'
 import { can } from '../../lib/roles'
 import { nextSort } from '../../lib/sorting'
-import { MUTED_TEXT, TEXT_LINK } from '../../lib/styles'
-import { recordTradePath, ROUTES, watchlistPath } from '../../routes'
+import { ACTION_BUTTON, MUTED_TEXT } from '../../lib/styles'
+import { recordTradePath, watchlistPath } from '../../routes'
 import { reviewTarget } from '../dataQuality/review'
 import {
   catalogueResults,
@@ -119,34 +121,32 @@ export default function CatalogueScreen() {
             disabled={isRefreshing}
             onClick={() => setAction({ type: 'add' })}
           >
-            <span aria-hidden="true" className="mr-1.5">
-              +
-            </span>
+            <ActionIcon name="add" />
             Add security
           </Button>
         )}
       </PageHeader>
       {notice && (
         <Alert variant="success">
-          <div ref={feedback} tabIndex={-1} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div ref={feedback} tabIndex={-1} className="flex flex-wrap items-center gap-2">
             <span>
               {notice.ticker} {messages[notice.type]}.
             </span>
             {notice.type !== 'archive' && (
               <>
                 {can(user, 'import_trades') && (
-                  <Link className={TEXT_LINK} to={recordTradePath(notice.ticker)}>
+                  <Link className={ACTION_BUTTON} to={recordTradePath(notice.ticker)}>
                     Record trade
                   </Link>
                 )}
-                <Link className={TEXT_LINK} to={watchlistPath(notice.ticker)}>
+                <Link className={ACTION_BUTTON} to={watchlistPath(notice.ticker)}>
                   Manage on watchlist
                 </Link>
               </>
             )}
             <button
               type="button"
-              className={TEXT_LINK + ' ml-auto'}
+              className={ACTION_BUTTON + ' ml-auto'}
               onClick={() => setNotice(undefined)}
             >
               Dismiss
@@ -233,14 +233,10 @@ export default function CatalogueScreen() {
               }}
             />
           </section>
-          <p className={MUTED_TEXT}>
+          <AuditNote>
             Closing prices reflect stock splits. Prices more than three weekdays old are stale. New
-            tickers are checked at the next weekday refresh. See{' '}
-            <Link to={ROUTES.trades + '#audit'} className={TEXT_LINK}>
-              audit history
-            </Link>
-            .
-          </p>
+            tickers are checked at the next weekday refresh.
+          </AuditNote>
           {manage && action && (
             <SecurityEditor
               action={action}

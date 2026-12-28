@@ -2,12 +2,13 @@ import { useCallback } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 
 import { getResearchDocument } from '../api/research'
+import ActionIcon from '../components/ui/ActionIcon'
 import LoadError from '../components/ui/LoadError'
 import ResearchDocumentView from '../features/research/ResearchDocumentView'
 import { useApiQuery } from '../hooks/useApiQuery'
 import PageLayout from '../layouts/PageLayout'
 import { chunkPositionIn } from '../lib/research'
-import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
+import { HEADER_LINK, MUTED_TEXT } from '../lib/styles'
 import { researchPath } from '../routes'
 
 export default function ResearchDocumentPage() {
@@ -31,10 +32,10 @@ export default function ResearchDocumentPage() {
               ? { researchDocument: Number(id), fromMatch: origin.fromMatch }
               : undefined
           }
-          className="inline-flex min-h-10 items-center gap-2 rounded text-sm"
+          className={HEADER_LINK}
         >
-          <span aria-hidden="true">←</span>
-          <span className={TEXT_LINK}>Back to library</span>
+          <ActionIcon name="left" />
+          Back to library
         </Link>
         <h1 className="text-2xl font-semibold wrap-anywhere">
           {document?.title ?? 'Research document'}

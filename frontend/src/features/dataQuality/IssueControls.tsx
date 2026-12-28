@@ -2,7 +2,7 @@ import { useRef } from 'react'
 
 import Checkbox from '../../components/ui/Checkbox'
 import Select from '../../components/ui/Select'
-import { FOCUS_OUTLINE, TEXT_INPUT, TEXT_LINK } from '../../lib/styles'
+import { FOCUS_OUTLINE, HEADER_LINK, TEXT_INPUT } from '../../lib/styles'
 import SearchIcon from '../search/SearchIcon'
 import { CLEAR_FILTERS } from './issues'
 import { categories, type Category, type Filters } from './review'
@@ -75,7 +75,7 @@ export default function IssueControls({ filters, currencies, counts, update }: P
         {active && (
           <button
             type="button"
-            className={TEXT_LINK + ' min-h-11 sm:min-h-10'}
+            className={HEADER_LINK}
             onClick={() => {
               update(CLEAR_FILTERS)
               search.current?.focus()

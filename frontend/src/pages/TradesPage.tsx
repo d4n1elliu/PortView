@@ -1,80 +1,51 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { listSecurities } from '../api/securities'
-import { exportTrades, listTrades, voidTrade } from '../api/trades'
-import type { TradeQuery } from '../api/trades'
-import type { Trade, TradeSortKey } from '../api/types'
+import { voidTrade } from '../api/trades'
+import type { Trade } from '../api/types'
 import Alert from '../components/ui/Alert'
 import Button from '../components/ui/Button'
-import Card from '../components/ui/Card'
+import Badge from '../components/ui/Badge'
 import CorporateActions from '../components/CorporateActions'
-import DownloadButton from '../components/DownloadButton'
 import ImportHistory from '../components/ImportHistory'
 import LedgerActivity from '../components/LedgerActivity'
 import LoadError from '../components/ui/LoadError'
-import Pagination from '../components/ui/Pagination'
 import ReviewDialog from '../components/ReviewDialog'
-import RoleNote from '../components/RoleNote'
 import TradeCorrection, { TradeSummary } from '../components/TradeCorrection'
 import TradeEntry from '../components/TradeEntry'
-import TradeFilters from '../components/TradeFilters'
 import TradeImport from '../components/TradeImport'
-import TradeTable from '../components/TradeTable'
-import { reviewTarget } from '../features/dataQuality/review'
-import SetupLink from '../features/onboarding/SetupLink'
 import type { SavedView } from '../features/savedViews/api'
 import SavedViewPage from '../features/savedViews/SavedViewPage'
-import SavedViews from '../features/savedViews/SavedViews'
-import { tradeQuery, tradesView } from '../features/savedViews/settings'
-import { PAGE_SIZE } from '../config'
+import TradeLedger from '../features/trades/TradeLedger'
+import { useTradeLedger } from '../features/trades/useTradeLedger'
 import { useApiQuery } from '../hooks/useApiQuery'
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
-import { formatRange } from '../lib/format'
 import { can } from '../lib/roles'
-import { nextSort } from '../lib/sorting'
-import { MUTED_TEXT, TEXT_LINK } from '../lib/styles'
-import { hasTradeFilters } from '../lib/trades'
+import { FOCUS_OUTLINE, TEXT_LINK } from '../lib/styles'
 import { ROUTES } from '../routes'
 
-const EXPORT_FILE_NAME = 'trades.csv'
+const sections = ['Ledger', 'Import history', 'Corporate actions', 'Audit history'] as const
+type Section = (typeof sections)[number]
 
 function TradesPage() {
   return <SavedViewPage page="trades">{(view) => <Trades view={view} />}</SavedViewPage>
 }
 
 function Trades({ view }: { view?: SavedView }) {
-  const { hash, state: origin } = useLocation()
-  const target = view ? undefined : reviewTarget(origin).trade
-  useEffect(() => {
-    if (hash === '#audit') document.getElementById('audit')?.scrollIntoView()
-  }, [hash])
-  const [query, setQuery] = useState<TradeQuery>(() =>
-    target
-      ? {
-          filters: { ticker: target.ticker, side: '', dateFrom: target.date, dateTo: target.date },
-          sort: { key: 'trade_date', direction: 'ascending' },
-        }
-      : tradeQuery(view?.settings),
-  )
-  const [offset, setOffset] = useState(() =>
-    target ? Math.floor((target.number - 1) / PAGE_SIZE) * PAGE_SIZE : 0,
-  )
-
-  const loadTrades = useCallback(
-    (signal: AbortSignal) => listTrades(query, { limit: PAGE_SIZE, offset }, signal),
-    [query, offset],
-  )
-  const { state: trades, reload: reloadTrades } = useApiQuery(loadTrades, {
-    keepPreviousData: true,
-  })
+  const { hash, search, state: origin } = useLocation()
+  const navigate = useNavigate()
+  const [section, setSection] = useState<Section>('Ledger')
+  const active = hash === '#audit' ? 'Audit history' : section
+  const ledger = useTradeLedger(view)
+  const importButton = useRef<HTMLButtonElement>(null)
+  const [importing, setImporting] = useState(false)
   const [editing, setEditing] = useState<Trade>()
   const [adding, setAdding] = useState(false)
   const [params, setParams] = useSearchParams()
   const requested = view ? '' : (params.get('record') ?? '')
   const [voiding, setVoiding] = useState<Trade>()
-  const [version, setVersion] = useState(0)
   const [notice, setNotice] = useState('')
   const { state: catalogue, reload: reloadCatalogue } = useApiQuery(listSecurities)
   const securities = catalogue.status === 'loaded' ? catalogue.data : []
@@ -85,41 +56,78 @@ function Trades({ view }: { view?: SavedView }) {
   const user = auth.status === 'signedIn' ? auth.user : null
   const canImport = can(user, 'import_trades')
   const canExport = can(user, 'export_trades')
-  const page = trades.status === 'loaded' ? trades.data : null
-  const filtered = hasTradeFilters(query.filters)
 
-  function showFromFirstPage(next: TradeQuery) {
-    setQuery(next)
-    setOffset(0)
+  function openSection(next: Section) {
+    setSection(next)
+    if (hash === '#audit' && next !== 'Audit history') {
+      navigate({ search, hash: '' }, { replace: true, state: origin })
+    }
   }
 
-  function handleSort(sortKey: TradeSortKey) {
-    showFromFirstPage({ ...query, sort: nextSort(query.sort, sortKey) })
-  }
-
-  function refresh(message = '') {
+  function refresh(message: string) {
     setNotice(message)
-    setOffset(0)
-    reloadTrades()
-    setVersion((v) => v + 1)
+    ledger.refresh()
+    openSection('Ledger')
   }
 
   return (
     <PageLayout>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Trades</h1>
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          <Link to={ROUTES.catalogue} className={TEXT_LINK}>
-            Security catalogue
-          </Link>
-          {canImport && (
-            <Button disabled={!securities.length} onClick={() => setAdding(true)}>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="mr-auto text-2xl font-semibold">Trades</h1>
+        {user && !canImport && <Badge tone="neutral">Read only</Badge>}
+        <Link to={ROUTES.catalogue} className={TEXT_LINK + ' text-sm'}>
+          Security catalogue
+        </Link>
+        {canImport && (
+          <div className="flex items-center gap-2 max-sm:w-full max-sm:[&>button]:grow">
+            <Button
+              ref={importButton}
+              variant="secondary"
+              aria-expanded={importing}
+              aria-controls="trade-import"
+              className="inline-flex items-center justify-center gap-2 max-sm:px-2"
+              onClick={() => {
+                setNotice('')
+                setImporting(!importing)
+              }}
+            >
+              <svg
+                aria-hidden="true"
+                className="size-4"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M10 13V2m-4 4 4-4 4 4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
+              </svg>
+              {importing ? 'Close import' : 'Import CSV'}
+            </Button>
+            <Button
+              className="inline-flex items-center justify-center gap-2 max-sm:px-2"
+              disabled={!securities.length}
+              aria-haspopup="dialog"
+              onClick={() => setAdding(true)}
+            >
+              <svg
+                aria-hidden="true"
+                className="size-4"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              >
+                <path d="M10 3v14M3 10h14" />
+              </svg>
               Record trade
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
-      {canImport && catalogue.status === 'error' && (
+      {catalogue.status === 'error' && (
         <LoadError message={catalogue.message} onRetry={reloadCatalogue} />
       )}
       {canImport && catalogue.status === 'loaded' && !securities.length && (
@@ -128,88 +136,58 @@ function Trades({ view }: { view?: SavedView }) {
         </Alert>
       )}
       {notice && <Alert variant="success">{notice}</Alert>}
-      {canImport && <TradeImport tickers={tickers} onImported={() => refresh()} />}
-      {user && !canImport && (
-        <RoleNote
-          title="Manage trades"
-          role={user.role}
-          can="view trades"
-          cannot="record, import or change them"
+      {canImport && (
+        <div id="trade-import" hidden={!importing}>
+          <TradeImport
+            tickers={tickers}
+            onImported={(message) => {
+              setImporting(false)
+              refresh(message)
+              importButton.current?.focus()
+            }}
+          />
+        </div>
+      )}
+      <div
+        role="group"
+        aria-label="Trade sections"
+        className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-sm font-medium sm:inline-flex"
+      >
+        {sections.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={active === name}
+            onClick={() => openSection(name)}
+            className={
+              FOCUS_OUTLINE +
+              ' min-w-0 rounded-md px-1 py-1.5 text-slate-600 hover:text-slate-900 aria-pressed:bg-white aria-pressed:text-slate-900 aria-pressed:shadow-sm max-sm:min-h-11 sm:px-3'
+            }
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {active === 'Ledger' && (
+        <TradeLedger
+          ledger={ledger}
+          tickers={tickers}
+          canExport={canExport}
+          actions={
+            canImport
+              ? { correct: setEditing, void: setVoiding, disabled: ledger.isRefreshing }
+              : undefined
+          }
         />
       )}
-
-      <CorporateActions tickers={tickers} onChanged={() => setVersion((v) => v + 1)} />
-
-      <Card
-        title="Trades"
-        padded={false}
-        aside={
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {page && page.total > 0 && formatRange(page.offset, page.items.length, page.total)}
-            <SavedViews active={view} current={tradesView(query)} />
-          </div>
-        }
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 sm:px-6">
-          <TradeFilters
-            filters={query.filters}
-            tickers={tickers}
-            onChange={(filters) => showFromFirstPage({ ...query, filters })}
-          />
-          {canExport && (
-            <DownloadButton
-              label="Export CSV"
-              fileName={EXPORT_FILE_NAME}
-              download={() => exportTrades(query)}
-            />
-          )}
-        </div>
-
-        {trades.status === 'loading' && (
-          <p className={`px-6 pb-6 ${MUTED_TEXT}`}>Loading trades…</p>
-        )}
-
-        {trades.status === 'error' && (
-          <LoadError message={trades.message} onRetry={reloadTrades} className="px-6 pb-6" />
-        )}
-
-        {page && page.total === 0 && !filtered && (
-          <p className={`px-6 pb-6 ${MUTED_TEXT}`}>
-            No trades yet. <SetupLink />
-          </p>
-        )}
-
-        {page && page.total === 0 && filtered && (
-          <p className={`px-6 pb-6 ${MUTED_TEXT}`}>No trades match the filters.</p>
-        )}
-
-        {page && page.total > 0 && (
-          <>
-            <TradeTable
-              trades={page.items}
-              reviewId={target?.id}
-              sort={query.sort}
-              onSort={handleSort}
-              actions={canImport ? { correct: setEditing, void: setVoiding } : undefined}
-            />
-            <Pagination
-              offset={offset}
-              pageSize={PAGE_SIZE}
-              total={page.total}
-              onChange={setOffset}
-            />
-          </>
-        )}
-      </Card>
-
-      <ImportHistory
-        key={'imports' + version}
-        canImport={canImport}
-        onRolledBack={() => refresh('Import rolled back. Portfolio figures have been updated.')}
-      />
-      <div id="audit">
-        <LedgerActivity key={'events' + version} />
-      </div>
+      {active === 'Import history' && (
+        <ImportHistory
+          canImport={canImport}
+          onRolledBack={() => refresh('Import rolled back. Portfolio figures have been updated.')}
+        />
+      )}
+      {active === 'Corporate actions' && <CorporateActions tickers={tickers} />}
+      {active === 'Audit history' && <LedgerActivity />}
       {canImport && (adding || initialTicker) && (
         <TradeEntry
           initialTicker={initialTicker}
@@ -226,6 +204,7 @@ function Trades({ view }: { view?: SavedView }) {
       {canImport && voiding && (
         <ReviewDialog
           title={'Void trade #' + voiding.id}
+          fixedActions
           action="Void trade"
           onClose={() => setVoiding(undefined)}
           onSave={async (data) => {

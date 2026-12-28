@@ -3,6 +3,7 @@ import { correctTrade } from '../api/trades'
 import { useToday } from '../hooks/useToday'
 import { formatDate, formatCurrency, formatQuantity } from '../lib/format'
 import { TEXT_INPUT } from '../lib/styles'
+import { formatTradePrice } from '../lib/trades'
 import ReviewDialog from './ReviewDialog'
 
 interface Props {
@@ -16,7 +17,7 @@ export function TradeSummary({ trade }: { trade: Trade }) {
   return (
     <p className="rounded-md bg-slate-50 p-3 text-slate-700">
       {formatDate(trade.trade_date)} · {trade.side} {formatQuantity(trade.quantity)} {trade.ticker}{' '}
-      at {formatCurrency(trade.price, trade.currency, 6)} · Fees{' '}
+      at {formatTradePrice(trade.price, trade.currency)} · Fees{' '}
       {formatCurrency(trade.fees, trade.currency)} ({trade.currency})
     </p>
   )
@@ -27,6 +28,7 @@ export default function TradeCorrection({ trade, tickers, onClose, onChanged }: 
   return (
     <ReviewDialog
       title={'Correct trade #' + trade.id}
+      fixedActions
       action="Save correction"
       onClose={onClose}
       onSave={async (data) => {

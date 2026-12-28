@@ -6,16 +6,25 @@ interface SelectProps {
   options: string[]
   allLabel: string
   keepSelection?: boolean
+  fullWidth?: boolean
   onChange: (value: string) => void
 }
 
-function Select({ label, value, options, allLabel, keepSelection, onChange }: SelectProps) {
+function Select({
+  label,
+  value,
+  options,
+  allLabel,
+  keepSelection,
+  fullWidth,
+  onChange,
+}: SelectProps) {
   return (
     <select
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className={`${TEXT_INPUT} max-w-full sm:w-auto ${FOCUS_OUTLINE}`}
+      className={`${TEXT_INPUT} max-w-full ${FOCUS_OUTLINE}` + (fullWidth ? '' : ' sm:w-auto')}
     >
       <option value="">{allLabel}</option>
       {keepSelection && value && !options.includes(value) && <option value={value}>{value}</option>}

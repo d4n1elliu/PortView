@@ -86,6 +86,7 @@ export default function TradeEntry({ securities, initialTicker = '', onClose, on
   return (
     <ReviewDialog
       title="Record trade"
+      fixedActions
       action="Save trade"
       reason={false}
       saveDisabled={!preview}

@@ -1,14 +1,13 @@
 import type { TradeQuery } from '../../api/trades'
 import { formatCount, formatDate } from '../../lib/format'
-import { NEWEST_FIRST } from '../../lib/trades'
+import { NEWEST_FIRST, TRADE_COLUMNS } from '../../lib/trades'
 import type { HoldingSort, HoldingsView, TradesView, ViewSettings } from './api'
 
 export const PAGE_LABELS = { holdings: 'Holdings', trades: 'Trades' }
 
 const columns: Record<HoldingSort | TradesView['sort'], string> = {
-  ticker: 'Ticker',
+  ...TRADE_COLUMNS,
   sector: 'Sector',
-  quantity: 'Quantity',
   average_cost: 'Avg cost',
   last_price: 'Last price',
   day_change: 'Day change',
@@ -17,11 +16,6 @@ const columns: Record<HoldingSort | TradesView['sort'], string> = {
   unrealised_pnl: 'Unrealised P&L',
   weight: 'Weight',
   realised_pnl: 'Realised P&L',
-  trade_date: 'Date',
-  side: 'Side',
-  price: 'Price',
-  gross: 'Trade value',
-  fees: 'Fees',
 }
 
 export function holdingsView(settings?: ViewSettings): HoldingsView {

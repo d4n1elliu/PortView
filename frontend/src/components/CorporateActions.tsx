@@ -17,7 +17,7 @@ import SplitForm from './SplitForm'
 import TickerLink from './TickerLink'
 
 type Props = ({ ticker: string; tickers?: never } | { ticker?: never; tickers: string[] }) & {
-  onChanged: () => void
+  onChanged?: () => void
 }
 
 function description(split: Split) {
@@ -43,7 +43,7 @@ export default function CorporateActions({ ticker, tickers, onChanged }: Props) 
     setNotice(message)
     setOffset(0)
     reload()
-    onChanged()
+    onChanged?.()
   }
 
   return (

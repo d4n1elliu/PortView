@@ -1,10 +1,10 @@
 import type { Trade, TradeSide, TradeSortKey } from '../api/types'
-import { UNIT_PRICE_DECIMALS, formatCurrency, formatDate, formatQuantity } from '../lib/format'
+import { formatCurrency, formatDate, formatQuantity } from '../lib/format'
+import { formatTradePrice } from '../lib/trades'
 import Badge from './ui/Badge'
 import type { BadgeTone } from './ui/Badge'
 import DataTable from './ui/DataTable'
 import type { Column } from './ui/DataTable'
-import { TEXT_LINK } from '../lib/styles'
 import TickerLink from './TickerLink'
 import type { SortBy } from '../lib/sorting'
 
@@ -37,7 +37,7 @@ const COLUMNS: (Column<Trade> & { sortKey?: TradeSortKey })[] = [
   {
     header: 'Price',
     align: 'right',
-    render: (trade) => formatCurrency(trade.price, trade.currency, UNIT_PRICE_DECIMALS),
+    render: (trade) => formatTradePrice(trade.price, trade.currency),
     sortKey: 'price',
   },
   {
@@ -50,45 +50,19 @@ const COLUMNS: (Column<Trade> & { sortKey?: TradeSortKey })[] = [
 
 interface TradeTableProps {
   trades: Trade[]
-  reviewId?: number
-  actions?: { correct: (trade: Trade) => void; void: (trade: Trade) => void }
   sort?: SortBy<TradeSortKey>
   onSort?: (sortKey: TradeSortKey) => void
 }
 
-function TradeTable({ trades, sort, onSort, actions, reviewId }: TradeTableProps) {
+function TradeTable({ trades, sort, onSort }: TradeTableProps) {
   const columns = [...COLUMNS]
-  if (!onSort || reviewId)
+  if (!onSort)
     columns.unshift({
       header: 'ID',
       render: (row) => {
         if (row.voided_at) return <Badge tone="neutral">{row.id} · Voided</Badge>
-        return row.id === reviewId ? <Badge tone="warning">Review #{row.id}</Badge> : row.id
+        return row.id
       },
-    })
-  if (actions)
-    columns.push({
-      header: 'Actions',
-      render: (row) => (
-        <div className="flex gap-3">
-          <button
-            type="button"
-            className={TEXT_LINK}
-            aria-label={'Correct ' + row.ticker + ' trade ' + row.id}
-            onClick={() => actions.correct(row)}
-          >
-            Correct
-          </button>
-          <button
-            type="button"
-            className={TEXT_LINK}
-            aria-label={'Void ' + row.ticker + ' trade ' + row.id}
-            onClick={() => actions.void(row)}
-          >
-            Void
-          </button>
-        </div>
-      ),
     })
   return (
     <DataTable

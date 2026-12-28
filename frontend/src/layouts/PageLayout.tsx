@@ -6,9 +6,10 @@ import LazyContent from '../components/ui/LazyContent'
 import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
 import NotificationBell from '../features/notifications/NotificationBell'
 import SearchIcon from '../features/search/SearchIcon'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useAuth } from '../lib/auth'
 import { HEADER_LINK } from '../lib/styles'
-import { ROUTES } from '../routes'
+import { returnPage, ROUTES } from '../routes'
 import NavBar from './NavBar'
 
 const GlobalSearch = lazy(() => import('../features/search/GlobalSearch'))
@@ -25,6 +26,7 @@ function PageLayout({ title, children }: PageLayoutProps) {
   const { state } = useAuth()
   const signedIn = state.status === 'signedIn'
   const main = useRef<HTMLElement>(null)
+  usePageTitle(title ?? (signedIn ? returnPage({ from: pathname })?.label : undefined))
 
   useEffect(() => {
     if (!signedIn || navigation === 'POP' || hash || document.activeElement !== document.body)
@@ -34,7 +36,7 @@ function PageLayout({ title, children }: PageLayoutProps) {
       heading.tabIndex = -1
       heading.focus()
     }
-  }, [pathname, navigation, hash, signedIn])
+  }, [pathname, navigation, hash, signedIn, title])
 
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900">

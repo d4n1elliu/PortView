@@ -5,6 +5,7 @@ import { listHoldings } from '../api/holdings'
 import AsOfNotice from '../components/AsOfNotice'
 import ActionIcon from '../components/ui/ActionIcon'
 import Button from '../components/ui/Button'
+import SummaryLoading from '../components/ui/SummaryLoading'
 import ViewSwitch from '../components/ui/ViewSwitch'
 import HoldingsFilters from '../components/HoldingsFilters'
 import HoldingsSummary from '../components/HoldingsSummary'
@@ -115,6 +116,18 @@ function Positions({ view }: { view?: SavedView }) {
         </Link>
       </div>
       {asOf !== '' && <AsOfNotice asOf={asOf} onBackToToday={() => setAsOf('')} />}
+      {state.status === 'loading' && (
+        <div className="space-y-3 max-sm:mb-4 sm:space-y-4">
+          <SummaryLoading section="holdings" />
+          <div
+            aria-hidden="true"
+            className="grid h-32 content-center gap-3 rounded-lg border border-slate-200 bg-white px-5 md:h-24 lg:h-22"
+          >
+            <div className="h-4 w-1/3 max-w-40 rounded bg-slate-200" />
+            <div className="h-2 w-3/4 max-w-96 rounded bg-slate-100" />
+          </div>
+        </div>
+      )}
       {holdings && holdings.length > 0 && (
         <div className="space-y-3 empty:hidden max-sm:mb-4 sm:space-y-4">
           <OversoldWarning holdings={holdings} />
@@ -170,10 +183,6 @@ function Positions({ view }: { view?: SavedView }) {
           onFiltersChange={setFilters}
           onShowClosedChange={setShowClosed}
         />
-
-        {state.status === 'loading' && (
-          <p className={`px-6 pb-6 ${MUTED_TEXT}`}>Loading holdings…</p>
-        )}
 
         {state.status === 'error' && (
           <LoadError message={state.message} onRetry={reload} className="px-6 pb-6" />

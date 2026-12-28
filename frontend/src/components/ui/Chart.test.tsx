@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import Chart from './Chart'
@@ -13,6 +13,47 @@ afterEach(() => {
   initChart.mockReset()
   vi.unstubAllGlobals()
 })
+
+it.each(['viewport', 'print'])(
+  'reserves space and draws the latest data on %s',
+  async (trigger) => {
+    let visible!: (entries: { isIntersecting: boolean }[]) => void
+    const disconnect = vi.fn()
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof visible) {
+          visible = callback
+        }
+        observe = vi.fn()
+        disconnect = disconnect
+      },
+    )
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn()
+        disconnect = vi.fn()
+      },
+    )
+    const chart = { setOption: vi.fn(), dispose: vi.fn() }
+    initChart.mockReturnValue(chart)
+    const { container, rerender } = render(<Chart label="Income" option={{}} height={180} />)
+    const latest = { series: [] }
+    rerender(<Chart label="Income" option={latest} height={240} />)
+    act(() => visible([{ isIntersecting: false }]))
+    expect(container.firstElementChild?.getAttribute('style')).toContain('240px')
+    expect(initChart).not.toHaveBeenCalled()
+    act(() => {
+      if (trigger === 'viewport') visible([{ isIntersecting: true }])
+      else window.dispatchEvent(new Event('beforeprint'))
+    })
+    const canvas = await screen.findByRole('img', { name: 'Income' })
+    expect(canvas.style.height).toBe('240px')
+    expect(chart.setOption).toHaveBeenCalledWith(latest, { notMerge: true })
+    expect(disconnect).toHaveBeenCalledOnce()
+  },
+)
 
 it('respects changes to reduced motion without reinitialising the chart', async () => {
   const motion = Object.assign(new EventTarget(), { matches: true })

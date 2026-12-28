@@ -174,6 +174,7 @@ test.describe('mobile dashboard', () => {
 
 test('switches from assets to a holding with the keyboard on a narrow screen', async ({
   page,
+  tabKey,
   signIn,
 }) => {
   await page.setViewportSize({ width: 320, height: 740 })
@@ -188,7 +189,7 @@ test('switches from assets to a holding with the keyboard on a narrow screen', a
   await expect(mix.getByText('57.7%')).toBeVisible()
   await expect(assets).toHaveAttribute('aria-pressed', 'true')
   await assets.focus()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   await expect(positions).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(positions).toHaveAttribute('aria-pressed', 'true')
@@ -196,7 +197,7 @@ test('switches from assets to a holding with the keyboard on a narrow screen', a
   await expect(mix.getByText('$613.00')).toBeVisible()
   await expectNoHorizontalOverflow(page.locator('html'))
   await checkAccessibility(page)
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   await expect(mix.getByRole('link', { name: 'BHP' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL('/securities/BHP')

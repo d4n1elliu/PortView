@@ -1,8 +1,10 @@
+import type { Page } from '@playwright/test'
 import { expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, holdNextRequest, test } from './fixtures.ts'
 
 test('header controls follow the same visual and keyboard order on desktop and mobile', async ({
   page,
+  tabKey,
   signIn,
 }) => {
   await page.goto('/cash')
@@ -26,7 +28,7 @@ test('header controls follow the same visual and keyboard order on desktop and m
     await controls[0].focus()
     let right = 0
     for (const [index, control] of controls.entries()) {
-      if (index > 0) await page.keyboard.press('Tab')
+      if (index > 0) await page.keyboard.press(tabKey)
       await expect(control).toBeFocused()
       await expect(control).toBeInViewport({ ratio: 1 })
       const box = await control.boundingBox()
@@ -39,7 +41,7 @@ test('header controls follow the same visual and keyboard order on desktop and m
   await page.keyboard.press('Enter')
   await expect(account).toBeVisible()
   await account.focus()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   await expect(signOut).toBeFocused()
 })
 
@@ -82,6 +84,7 @@ test('the full navigation fits a long account name and identifies the active pag
 
 test('keyboard users can skip navigation and return from cash dialogs', async ({
   page,
+  tabKey,
   signIn,
 }) => {
   await page.goto('/cash')
@@ -91,13 +94,13 @@ test('keyboard users can skip navigation and return from cash dialogs', async ({
   await page.reload()
   const record = page.getByRole('button', { name: 'Record transfer' })
   await expect(record).toBeEnabled()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   const skip = page.getByRole('link', { name: 'Skip to main content' })
   await expect(skip).toBeFocused()
   await expect(skip).toBeInViewport()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   const download = page.getByRole('button', { name: 'Export CSV' })
   await expect(download).toBeFocused()
   await page.keyboard.press('Enter')
@@ -106,16 +109,16 @@ test('keyboard users can skip navigation and return from cash dialogs', async ({
   await page.keyboard.press('Escape')
   await expect(dialog).not.toBeVisible()
   await expect(download).toBeFocused()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   const upload = page.getByRole('button', { name: 'Import CSV' })
   await expect(upload).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('link', { name: 'Download CSV template' })).toBeFocused()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   await expect(page.getByLabel('Cash CSV file')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(upload).toBeFocused()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   await expect(record).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Transfer type')).toBeFocused()
@@ -123,7 +126,7 @@ test('keyboard users can skip navigation and return from cash dialogs', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(record).toBeFocused()
   for (const name of ['Activity', 'Balance history', 'Import history']) {
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(tabKey)
     await expect(page.getByRole('button', { name, exact: true })).toBeFocused()
   }
 })
@@ -143,10 +146,40 @@ test('watchlist and catalogue headings retain focus when their data arrives', as
   await expect(page.getByRole('heading', { level: 1, name: 'Security catalogue' })).toBeFocused()
 })
 
+test('allocation keeps keyboard focus through loading without stealing it from navigation', async ({
+  page,
+  signIn,
+}) => {
+  await page.goto('/cash')
+  await signIn()
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const cash = nav.getByRole('link', { name: 'Cash', exact: true })
+  const allocation = nav.getByRole('link', { name: 'Allocation' })
+  const heading = page.getByRole('heading', { name: 'Allocation', level: 1 })
+
+  for (const moveFocus of [false, true]) {
+    const release = await holdNextRequest(page, '**/api/allocation?*')
+    await expect(page).toHaveTitle('Cash | PortView')
+    await allocation.press('Enter')
+    try {
+      await expect(page.getByText('Loading allocation…')).toBeVisible()
+      await expect(heading).toBeFocused()
+      await expect(page).toHaveTitle('Allocation | PortView')
+      if (moveFocus) await cash.focus()
+    } finally {
+      release()
+    }
+    await expect(page.getByRole('combobox', { name: 'Currency', exact: true })).toBeVisible()
+    await expect(moveFocus ? cash : heading).toBeFocused()
+    await cash.press('Enter')
+  }
+})
+
 test('the dashboard values the holding and shows its sector on hover', async ({ page, signIn }) => {
   await page.goto('/dashboard')
   await signIn()
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await page.getByRole('heading', { name: 'Sector allocation' }).scrollIntoViewIfNeeded()
   const sector = page.getByRole('img', { name: 'Share of market value in each sector' })
   await expect(sector.locator('canvas')).toBeVisible()
   await expect(async () => {
@@ -156,15 +189,42 @@ test('the dashboard values the holding and shows its sector on hover', async ({ 
   await expect(sector).toContainText('100.0% · $450.00')
 })
 
+function trackChartRequests(page: Page) {
+  const files = new Set<string>()
+  page.on('request', (request) => {
+    const name = request.url().match(/\/assets\/(ChartCanvas|zrender)-.*\.js$/)?.[1]
+    if (name) files.add(name)
+  })
+  return files
+}
+
+test('a phone can open the dashboard before downloading the chart renderer', async ({
+  page,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 390, height: 600 })
+  const chartFiles = trackChartRequests(page)
+  await page.goto('/dashboard')
+  await signIn()
+  const label = 'Share of market value in each sector'
+  const data = page.getByText('View chart data for ' + label)
+  await expect(data).toBeVisible()
+  await expect(data).not.toBeInViewport()
+  await expect(page.getByText('Valuations by date')).toBeVisible()
+  expect(chartFiles.size).toBe(0)
+
+  await data.press('Enter')
+  await expect(page.getByRole('table', { name: label })).toBeVisible()
+  await expect(page.getByRole('img', { name: label }).locator('canvas')).toBeVisible()
+  expect(chartFiles).toEqual(new Set(['ChartCanvas', 'zrender']))
+  await expect(data).toBeFocused()
+})
+
 test('Income loads the chart only when switching from payments to analytics', async ({
   page,
   signIn,
 }) => {
-  const chartFiles = new Set<string>()
-  page.on('request', (request) => {
-    const file = request.url().match(/\/assets\/(ChartCanvas|zrender)-.*\.js$/)
-    if (file) chartFiles.add(file[1])
-  })
+  const chartFiles = trackChartRequests(page)
   await page.goto('/income')
   await signIn()
   await expect(page.getByRole('row', { name: /BHP.*15\.00/ })).toBeVisible()

@@ -776,7 +776,9 @@ Run `npm --prefix frontend run test:e2e -- ledger-exports.spec.ts` to check expo
 
 Run `npm --prefix frontend run test:e2e -- research.spec.ts` to check library search, passage links through sign-in, uploads, duplicate handling, mobile filters, security links and accessibility during refresh.
 
-Run `npm --prefix frontend run test:e2e -- auth-layout.spec.ts account-sections.spec.ts reporting.spec.ts production.spec.ts` to check login and account focus, report navigation, CSV and print output, filtered broker downloads, export permissions and cache headers.
+Run `npm --prefix frontend run test:e2e -- auth-layout.spec.ts account-sections.spec.ts reporting.spec.ts` to check login and account focus, report navigation, CSV and print output, filtered broker downloads and export permissions.
+
+Run `npm --prefix frontend run test:e2e -- navigation.spec.ts production.spec.ts` to check keyboard focus during navigation, layout stability on slow connections, chart downloads and cache headers. On a phone, the dashboard summary can load before the chart renderer. Scroll towards a chart or focus its data control to load the graphic. The data table works even if the chart download fails.
 
 Run `npm --prefix frontend run test:e2e -- passkeys.spec.ts` to test enrolment, sign-in, device changes and single-use recovery with Chromium's virtual authenticator on `localhost`. These tests disable traces and screenshots to keep recovery codes out of recordings.
 

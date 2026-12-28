@@ -1,13 +1,16 @@
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { expect, test as base } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 
 type SignIn = (account?: 'operations' | 'pm' | 'analyst', password?: string) => Promise<void>
 type Stack = { url: string; password: string; inbox: () => string; backendLogs: () => string }
 
 type Portfolio = 'standard' | 'empty' | 'review' | 'research' | 'history' | 'catalogue'
 
-export const test = base.extend<{ signIn: SignIn }, { stack: Stack; portfolio: Portfolio }>({
+export const test = base.extend<
+  { signIn: SignIn; tabKey: string },
+  { stack: Stack; portfolio: Portfolio }
+>({
   portfolio: ['standard', { scope: 'worker', option: true }],
   stack: [
     async ({ browserName, portfolio }, provide, worker) => {
@@ -57,6 +60,11 @@ export const test = base.extend<{ signIn: SignIn }, { stack: Stack; portfolio: P
 
   baseURL: async ({ stack }, provide) => provide(stack.url),
 
+  tabKey: async ({ browserName }, provide) => {
+    // macOS WebKit uses Option-Tab to include links and buttons.
+    await provide(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
+  },
+
   signIn: async ({ page, stack }, provide) => {
     await provide(async (account = 'operations', password = stack.password) => {
       await page.getByLabel('Email').fill(account + '@example.com')
@@ -66,5 +74,21 @@ export const test = base.extend<{ signIn: SignIn }, { stack: Stack; portfolio: P
     })
   },
 })
+
+export async function holdNextRequest(page: Page, url: string) {
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(
+    url,
+    async (route) => {
+      await pending
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  return release
+}
 
 export { expect }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
 import { APP_DISCLAIMER, APP_NAME, APP_TAGLINE } from '../config'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { SUMMARY_BACKGROUND } from '../lib/styles'
 import portfolioLines from './portfolio-lines.svg'
 
@@ -10,6 +11,7 @@ interface AuthLayoutProps {
 }
 
 export default function AuthLayout({ title, children }: AuthLayoutProps) {
+  usePageTitle(title)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (document.activeElement === document.body) heading.current?.focus()

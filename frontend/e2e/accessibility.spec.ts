@@ -5,6 +5,7 @@ test.use({ viewport: { width: 320, height: 740 }, reducedMotion: 'reduce' })
 
 test('wide positions scroll and sort by keyboard without moving the page sideways', async ({
   page,
+  tabKey,
   signIn,
 }) => {
   await page.goto('/holdings')
@@ -17,11 +18,11 @@ test('wide positions scroll and sort by keyboard without moving the page sideway
   await expect(region).toHaveAccessibleDescription(/Scroll horizontally/)
   await expectNoHorizontalOverflow(page.locator('html'))
   await sort.focus()
-  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Shift+' + tabKey)
   await expect(region).toBeFocused()
-  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight', { delay: 80 })
   await expect.poll(() => region.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0)
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   await expect(sort).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(table.getByRole('columnheader', { name: 'Security' })).toHaveAttribute(
@@ -52,19 +53,21 @@ test('the catalogue drops its extra tab stop when all columns fit', async ({ pag
 
 test('expanding valuations makes a wide table reachable without a mouse', async ({
   page,
+  tabKey,
   signIn,
 }) => {
   await page.goto('/dashboard')
   await signIn()
   const summary = page.getByText('Valuations by date')
+  expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await summary.focus()
   await page.keyboard.press('Enter')
   const region = page.getByRole('region', { name: 'Portfolio values and daily transfers in AUD' })
   await expect(region).toBeVisible()
   await expectNoHorizontalOverflow(page.locator('html'))
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   await expect(region).toBeFocused()
-  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight', { delay: 80 })
   await expect.poll(() => region.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0)
   await checkAccessibility(page)
 })
@@ -77,6 +80,7 @@ test('sector figures are available without a pointer or a chart download', async
   await page.goto('/dashboard')
   await signIn()
   const name = 'Share of market value in each sector'
+  await page.getByText('View chart data for ' + name).focus()
   await expect(
     page.getByText('Couldn’t load the chart for ' + name, { exact: false }),
   ).toBeVisible()

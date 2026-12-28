@@ -35,7 +35,7 @@ export function FileIcon({ file }: { file: string }) {
 }
 
 interface Props {
-  counts: LibraryPage['formats']
+  counts?: LibraryPage['formats']
   value: FileFormat | ''
   onChange: (format: FileFormat | '') => void
 }
@@ -45,16 +45,18 @@ export function FormatSummary({ counts, value, onChange }: Props) {
     <div
       role="group"
       aria-label="Filter by file type"
+      aria-busy={!counts}
       className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-slate-200 shadow-sm ring-1 ring-slate-200 sm:grid-cols-4"
     >
       {(['', 'pdf', 'md', 'txt'] as const).map((kind) => {
         const selected = value === kind
         const label = kind ? formats[kind].label : 'All formats'
-        const count = counts[kind || 'all']
+        const count = counts?.[kind || 'all']
         return (
           <button
             key={kind}
             type="button"
+            disabled={!counts}
             aria-pressed={selected}
             onClick={() => onChange(kind)}
             className={
@@ -74,7 +76,14 @@ export function FormatSummary({ counts, value, onChange }: Props) {
                 {label}
               </span>{' '}
               <span className="text-lg font-semibold tracking-tight wrap-anywhere tabular-nums sm:text-2xl">
-                {count} <span className="sr-only">{count === 1 ? 'document' : 'documents'}</span>
+                {count === undefined ? (
+                  <span aria-hidden="true">—</span>
+                ) : (
+                  <>
+                    {count}{' '}
+                    <span className="sr-only">{count === 1 ? 'document' : 'documents'}</span>
+                  </>
+                )}
               </span>
             </span>
             <span className="hidden md:block">

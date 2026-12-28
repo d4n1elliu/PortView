@@ -152,7 +152,6 @@ function AccountSecurity() {
 
   return (
     <>
-      <PasskeySettings onChanged={afterChange} />
       <Card
         title="Active sessions"
         aside={
@@ -172,7 +171,7 @@ function AccountSecurity() {
           </div>
         )}
         {state.status === 'loading' && (
-          <p role="status" className={MUTED_TEXT}>
+          <p role="status" className={MUTED_TEXT + ' min-h-28 sm:min-h-24'}>
             Loading sessions…
           </p>
         )}
@@ -192,6 +191,7 @@ function AccountSecurity() {
           <ChangePasswordForm onChanged={afterChange} />
         </Card>
       </div>
+      <PasskeySettings onChanged={afterChange} />
       <SecurityActivity key={activityVersion} />
       {target && (
         <ReviewDialog

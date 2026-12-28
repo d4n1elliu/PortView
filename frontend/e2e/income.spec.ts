@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { parse } from 'csv-parse/sync'
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, holdNextRequest, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off', reducedMotion: 'reduce' })
 
@@ -83,18 +83,7 @@ test('income payments stay readable while a sort is pending', async ({ page, sig
   await expect(cards.getByText('AUD $15.00')).toBeVisible()
   await page.getByRole('button', { name: /Filters and sort/ }).click()
 
-  let resume!: () => void
-  const hold = new Promise<void>((resolve) => {
-    resume = resolve
-  })
-  await page.route(
-    '**/api/income?**',
-    async (route) => {
-      await hold
-      await route.continue()
-    },
-    { times: 1 },
-  )
+  const resume = await holdNextRequest(page, '**/api/income?**')
   try {
     await page.getByLabel('Sort by').selectOption('amount')
     await expect(history).toHaveAttribute('aria-busy', 'true')

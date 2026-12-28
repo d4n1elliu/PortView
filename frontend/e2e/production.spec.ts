@@ -1,4 +1,49 @@
-import { expect, test } from './fixtures.ts'
+import { expect, holdNextRequest, test } from './fixtures.ts'
+
+test('ledger controls stay in place while summaries load', async ({ page, signIn }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/cash')
+  const resume = await holdNextRequest(page, '**/api/cash?*')
+  const audit = page.getByRole('link', { name: 'Audit history' })
+  try {
+    await signIn()
+    await expect(page.getByText('Loading cash…')).toBeVisible()
+    await expect(audit).toHaveCount(0)
+  } finally {
+    resume()
+  }
+  await expect(audit).toBeVisible()
+
+  for (const [section, heading, summary] of [
+    ['trades', 'Trade records', 'Trade activity'],
+    ['income', 'Payment history', 'Income summary'],
+  ]) {
+    const ledger = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: heading }) })
+    const overview = page.getByRole('region', { name: summary })
+    const top = async (width: number) => {
+      await page.setViewportSize({ width, height: 800 })
+      return (await ledger.boundingBox())!.y
+    }
+    const release = await holdNextRequest(page, '**/api/' + section + '?*')
+    const positions = new Map<number, number>()
+    try {
+      await page.goto('/' + section)
+      await expect(page.getByText('Loading ' + section + '…')).toBeVisible()
+      await expect(overview).toHaveCount(0)
+      if (section === 'income') await expect(audit).toHaveCount(0)
+      for (const width of [1280, 390]) positions.set(width, await top(width))
+    } finally {
+      release()
+    }
+    await expect(overview).toBeVisible()
+    if (section === 'income') await expect(audit).toBeVisible()
+    for (const [width, before] of positions) {
+      expect(Math.abs((await top(width)) - before)).toBeLessThan(12)
+    }
+  }
+})
 
 test('bookmarks revalidate the app shell and only versioned assets are immutable', async ({
   page,

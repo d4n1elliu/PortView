@@ -1,5 +1,5 @@
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, holdNextRequest, test } from './fixtures.ts'
 
 test.use({ portfolio: 'research', trace: 'off', screenshot: 'off', reducedMotion: 'reduce' })
 
@@ -7,7 +7,19 @@ const note = 'BHP: iron ore outlook'
 
 test('analysts can find a passage and return to the same result', async ({ page, signIn }) => {
   await page.goto('/research')
-  await signIn('analyst')
+  const release = await holdNextRequest(page, '**/api/research/library?**')
+  const formats = page.getByRole('group', { name: 'Filter by file type' })
+  const all = formats.getByRole('button', { name: /All formats/ })
+  try {
+    await signIn('analyst')
+    await expect(formats).toHaveAttribute('aria-busy', 'true')
+    await expect(all).toBeDisabled()
+    await expect(all).toHaveAccessibleName('All formats')
+  } finally {
+    release()
+  }
+  await expect(all).toBeEnabled()
+  await expect(formats).toHaveAttribute('aria-busy', 'false')
   const table = page.getByRole('table', { name: 'Research documents' })
   const search = page.getByRole('searchbox', { name: 'Search research' })
   await expect(table.getByRole('link', { name: note })).toBeVisible()
@@ -22,6 +34,7 @@ test('analysts can find a passage and return to the same result', async ({ page,
   const results = page.url()
   await passage.press('Enter')
   await expect(page).toHaveURL(/\/research\/\d+#chunk-2$/)
+  await expect(page).toHaveTitle('Research document | PortView')
   await expect(page.locator('#chunk-2')).toBeFocused()
   await expect(page.locator('#chunk-2')).toContainText('smelter maintenance')
   await page.getByRole('button', { name: 'Source', exact: true }).click()
@@ -35,6 +48,7 @@ test('analysts can find a passage and return to the same result', async ({ page,
   await checkAccessibility(page)
   await page.getByRole('link', { name: 'Back to library' }).click()
   await expect(page).toHaveURL(results)
+  await expect(page).toHaveTitle('Research | PortView')
   await expect(passage).toBeFocused()
   await expect(search).toHaveValue('copper')
   await expect(page.getByRole('combobox', { name: 'Ticker' })).toHaveValue('BHP')
@@ -166,18 +180,7 @@ test('a security links to its research and results stay readable during refresh'
   const library = page.getByRole('region', { name: 'Library' })
   const result = library.getByRole('link', { name: note, exact: true })
   await expect(result).toBeVisible()
-  let resume!: () => void
-  const pending = new Promise<void>((resolve) => {
-    resume = resolve
-  })
-  await page.route(
-    '**/api/research/library?**',
-    async (route) => {
-      await pending
-      await route.continue()
-    },
-    { times: 1 },
-  )
+  const resume = await holdNextRequest(page, '**/api/research/library?**')
   try {
     await page.getByRole('button', { name: 'Refresh library' }).click()
     await expect(library).toHaveAttribute('aria-busy', 'true')

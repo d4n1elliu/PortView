@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { parse } from 'csv-parse/sync'
 
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, holdNextRequest, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off', reducedMotion: 'reduce' })
 
@@ -24,17 +24,9 @@ for (const view of ['activity', 'balance history']) {
     const section = page.locator('section').filter({ has: action })
     await expect(action).toBeEnabled()
 
-    let resume!: () => void
-    const hold = new Promise<void>((resolve) => {
-      resume = resolve
-    })
-    await page.route(
+    const resume = await holdNextRequest(
+      page,
       history ? '**/api/cash/history?**' : '**/api/cash?**',
-      async (route) => {
-        await hold
-        await route.continue()
-      },
-      { times: 1 },
     )
     try {
       if (history) await page.getByLabel('As of').fill('2025-02-05')

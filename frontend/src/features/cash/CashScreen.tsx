@@ -5,11 +5,12 @@ import ReviewDialog from '../../components/ReviewDialog'
 import Alert from '../../components/ui/Alert'
 import Badge from '../../components/ui/Badge'
 import LoadError from '../../components/ui/LoadError'
+import SummaryLoading from '../../components/ui/SummaryLoading'
 import { DEFAULT_CURRENCY } from '../../config'
 import { useAuth } from '../../lib/auth'
 import { formatCurrency, formatDate } from '../../lib/format'
 import { can } from '../../lib/roles'
-import { ACTION_BUTTON, MUTED_TEXT } from '../../lib/styles'
+import { ACTION_BUTTON } from '../../lib/styles'
 import CashRecheck from '../dataQuality/CashRecheck'
 import LedgerActions, { type LedgerPanel } from '../imports/LedgerActions'
 import LedgerExport from '../imports/LedgerExport'
@@ -48,6 +49,7 @@ export default function CashScreen() {
   const editable = can(user, 'import_trades') && !asOf && !unknownCurrency
   const canExport = can(user, 'export_ledgers') && !unknownCurrency && view !== 'Import history'
   const busy = isRefreshing || !through
+  const loading = view !== 'Import history' && !cash.invalidRange && !cash.error && !page && !report
   const code = report?.closing.currency ?? filters.currency
   const transferKind =
     view === 'Activity' && (kind === 'deposit' || kind === 'withdrawal') ? kind : ''
@@ -143,18 +145,16 @@ export default function CashScreen() {
           <CashBreakdown cash={cash} page={page} onReview={showActivity} onHistory={showHistory} />
           <CashActivity cash={cash} page={page} onVoid={editable ? setVoiding : undefined} />
         </>
-      ) : report ? (
-        <BalanceHistory cash={cash} report={report} onReview={showActivity} />
       ) : (
-        !cash.error && (
-          <p role="status" className={MUTED_TEXT}>
-            Loading cash…
-          </p>
-        )
+        report && <BalanceHistory cash={cash} report={report} onReview={showActivity} />
       )}
-      <AuditNote>
-        Trades include fees on the trade date. Income counts on the payment date.
-      </AuditNote>
+      {loading ? (
+        <SummaryLoading section="cash" />
+      ) : (
+        <AuditNote>
+          Trades include fees on the trade date. Income counts on the payment date.
+        </AuditNote>
+      )}
       {panel === 'export' && canExport && through && (
         <LedgerExport
           ledger="cash"

@@ -1,5 +1,5 @@
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, holdNextRequest, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off' })
 
@@ -23,18 +23,7 @@ test('global search opens a security and prefilled forms without changing the le
     if (pathname === '/api/securities') catalogue.push(pathname + search)
     if (pathname.startsWith('/api/') && request.method() !== 'GET') writes.push(pathname)
   })
-  let resume!: () => void
-  const hold = new Promise<void>((resolve) => {
-    resume = resolve
-  })
-  await page.route(
-    '**/api/securities',
-    async (route) => {
-      await hold
-      await route.continue()
-    },
-    { times: 1 },
-  )
+  const resume = await holdNextRequest(page, '**/api/securities')
   try {
     await search.focus()
     await page.keyboard.press('Control+k')

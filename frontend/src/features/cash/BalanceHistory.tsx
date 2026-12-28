@@ -1,11 +1,12 @@
 import ChartFigures from '../../components/ui/ChartFigures'
 import type { Column } from '../../components/ui/DataTable'
 import TimeSeriesChart from '../../components/ui/TimeSeriesChart'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { CHART_COLOURS } from '../../lib/chartStyle'
 import { parseDate, toIsoDate } from '../../lib/dates'
 import { formatCompactCurrency, formatCurrency, formatDate, formatProfit } from '../../lib/format'
 import { profitColour } from '../../lib/profit'
-import { FOCUS_OUTLINE, TEXT_LINK } from '../../lib/styles'
+import { FOCUS_OUTLINE, SUMMARY_BACKGROUND, TEXT_LINK } from '../../lib/styles'
 import type { CashHistory } from './api'
 import CashWarnings, { type ReviewActivity } from './CashWarnings'
 import type { Cash } from './useCash'
@@ -32,7 +33,12 @@ function PeriodSummary({ report }: Pick<Props, 'report'>) {
   ]
   return (
     <div className="grid overflow-hidden rounded-xl border border-slate-200 bg-white tabular-nums wrap-anywhere md:grid-cols-[5fr_7fr]">
-      <div className="grid content-center gap-1 bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 px-5 py-4 text-sm text-slate-200 sm:px-7 sm:py-6">
+      <div
+        className={
+          SUMMARY_BACKGROUND +
+          ' grid content-center gap-1 px-5 py-4 text-sm text-slate-200 sm:px-7 sm:py-6'
+        }
+      >
         <h2 className="font-medium">
           {currency} {first_shortfall_on || oversold ? 'net movement' : 'closing balance'}
         </h2>
@@ -67,6 +73,83 @@ function PeriodSummary({ report }: Pick<Props, 'report'>) {
   )
 }
 
+function DailyBalances({ cash, report, onReview, label }: Props & { label: string }) {
+  const {
+    points,
+    closing: { currency },
+  } = report
+  const compact = useMediaQuery('(width < 48rem)')
+
+  function activity(i: number) {
+    const { date, entries } = points[i]
+    return entries ? (
+      <button
+        type="button"
+        className={TEXT_LINK + ' min-h-11 md:min-h-8'}
+        aria-label={'View activity on ' + formatDate(date)}
+        onClick={() => onReview(currency, date, date)}
+        disabled={cash.isRefreshing}
+      >
+        View activity
+      </button>
+    ) : (
+      <span className="text-slate-600">Carried forward</span>
+    )
+  }
+
+  function day(i: number) {
+    const { date, entries, change, balance } = points[i]
+    return (
+      <div className="space-y-2 py-3 tabular-nums wrap-anywhere">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+          <div>
+            <time dateTime={date} className="font-semibold">
+              {formatDate(date)}
+            </time>
+            <p className="text-xs text-slate-600">
+              {entries === 1 ? '1 entry' : entries + ' entries'}
+            </p>
+          </div>
+          {activity(i)}
+        </div>
+        <dl className="grid grid-cols-2 gap-2">
+          <div>
+            <dt className="text-xs text-slate-600">Net change</dt>
+            <dd className={'font-medium ' + profitColour(change)}>
+              {formatProfit(change, currency)}
+            </dd>
+          </div>
+          <div className="text-right">
+            <dt className="text-xs text-slate-600">{label}</dt>
+            <dd className="font-semibold">{formatCurrency(balance, currency)}</dd>
+          </div>
+        </dl>
+      </div>
+    )
+  }
+
+  const columns: Column<number>[] = [
+    { header: 'Date', className: 'whitespace-nowrap', render: (i) => formatDate(points[i].date) },
+    {
+      header: 'Net change',
+      align: 'right',
+      render: (i) => formatProfit(points[i].change, currency),
+    },
+    { header: label, align: 'right', render: (i) => formatCurrency(points[i].balance, currency) },
+    { header: 'Entries', align: 'right', render: (i) => points[i].entries },
+    { header: 'Activity', className: 'whitespace-nowrap', render: activity },
+  ]
+  return (
+    <ChartFigures
+      label={label + ' by date in ' + currency}
+      count={points.length}
+      newestFirst
+      columns={columns}
+      renderItem={compact ? day : undefined}
+    />
+  )
+}
+
 export default function BalanceHistory({ cash, report, onReview }: Props) {
   const { points, as_of, closing } = report
   const { currency } = closing
@@ -78,36 +161,6 @@ export default function BalanceHistory({ cash, report, onReview }: Props) {
     { name: '90D', from: startDate(as_of, 90) },
     { name: 'YTD', from: as_of.slice(0, 4) + '-01-01' },
     { name: 'All', from: '' },
-  ]
-  const columns: Column<number>[] = [
-    { header: 'Date', className: 'whitespace-nowrap', render: (i) => formatDate(points[i].date) },
-    {
-      header: 'Net change',
-      align: 'right',
-      render: (i) => formatProfit(points[i].change, currency),
-    },
-    { header: label, align: 'right', render: (i) => formatCurrency(points[i].balance, currency) },
-    { header: 'Entries', align: 'right', render: (i) => points[i].entries },
-    {
-      header: 'Activity',
-      className: 'whitespace-nowrap',
-      render: (i) => {
-        const { date, entries } = points[i]
-        return entries ? (
-          <button
-            type="button"
-            className={TEXT_LINK + ' min-h-11 sm:min-h-8'}
-            aria-label={'View activity on ' + formatDate(date)}
-            onClick={() => onReview(currency, date, date)}
-            disabled={isRefreshing}
-          >
-            View activity
-          </button>
-        ) : (
-          <span className="text-slate-600">Carried forward</span>
-        )
-      },
-    },
   ]
   return (
     <>
@@ -174,12 +227,12 @@ export default function BalanceHistory({ cash, report, onReview }: Props) {
                 ? 'Each close includes all transfers, trades and income. Open the chart data to review a day’s activity.'
                 : 'No entries in this period. The opening amount carries forward.'}
             </p>
-            <ChartFigures
+            <DailyBalances
               key={currency + points[0].date + as_of}
-              label={series}
-              count={points.length}
-              newestFirst
-              columns={columns}
+              label={label}
+              report={report}
+              cash={cash}
+              onReview={onReview}
             />
           </div>
         ) : (

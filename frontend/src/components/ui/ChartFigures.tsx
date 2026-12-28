@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { formatRange } from '../../lib/format'
 import DataTable, { type Column } from './DataTable'
@@ -10,10 +10,11 @@ interface Props {
   label: string
   count: number
   columns: Column<number>[]
+  renderItem?: (index: number) => ReactNode
   newestFirst?: boolean
 }
 
-export default function ChartFigures({ label, count, columns, newestFirst }: Props) {
+export default function ChartFigures({ label, count, columns, renderItem, newestFirst }: Props) {
   const [open, setOpen] = useState(false)
   const [offset, setOffset] = useState(0)
   if (!count) return null
@@ -38,7 +39,15 @@ export default function ChartFigures({ label, count, columns, newestFirst }: Pro
               {formatRange(start, rows.length, count)}
             </p>
           )}
-          <DataTable label={label} rows={rows} columns={columns} getRowKey={(index) => index} />
+          {renderItem ? (
+            <ul aria-label={label} className="divide-y divide-slate-200 border-t border-slate-200">
+              {rows.map((index) => (
+                <li key={index}>{renderItem(index)}</li>
+              ))}
+            </ul>
+          ) : (
+            <DataTable label={label} rows={rows} columns={columns} getRowKey={(index) => index} />
+          )}
           <Pagination offset={start} total={count} pageSize={PAGE_SIZE} onChange={setOffset} />
         </>
       )}

@@ -137,7 +137,9 @@ Sort the table or cards by date, type, reference, signed amount or balance after
 
 **Balance history.** Select **View AUD history** on the AUD summary, or open **Cash → Balance history** and choose a currency. Set a start date or select **30D**, **90D**, **YTD** or **All**. Each range ends on the selected **As of** date or today. Opening cash is the balance immediately before the start date. Cash in and cash out include all activity during the period, regardless of the activity type filter.
 
-Open **View chart data** to see daily changes, closing amounts and entry counts. The line holds the previous close between activity dates. A boundary marked **Carried forward** has no entries. Choose **View activity** to inspect a single day. A shortfall or oversale changes the label to **net movement** until the history is corrected.
+Open **View chart data** to see daily changes, closing amounts and entry counts in a table or a list on phones. Choose **View activity** to inspect a single day. Changing the date range keeps the displayed currency. Use **Clear filters** to restore the default currency and dates.
+
+The line holds the previous close between activity dates. A boundary marked **Carried forward** has no entries. A shortfall or oversale changes the label to **net movement** until the history is corrected.
 
 `GET /cash` and `GET /cash/history` accept `currency`, `date_from` and `as_of`. The history endpoint returns one currency and defaults to AUD when it has activity, otherwise the first active currency alphabetically. With no activity it returns an empty series. The activity endpoint also supports `kind`, `transfers_only`, `sort` and `order`.
 

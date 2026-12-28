@@ -1,5 +1,6 @@
 import { formatCurrency, formatDate, formatProfit } from '../../lib/format'
 import { profitColour } from '../../lib/profit'
+import { SUMMARY_BACKGROUND } from '../../lib/styles'
 import type { CashBalance, CashPage } from './api'
 import CashWarnings, { type ReviewActivity } from './CashWarnings'
 import type { Cash } from './useCash'
@@ -64,7 +65,12 @@ export default function CashBreakdown({ cash, page, onReview, onHistory }: Props
               (single ? 'md:grid-cols-[5fr_7fr]' : 'md:max-lg:grid-cols-[5fr_7fr]')
             }
           >
-            <div className="flex min-w-0 flex-col justify-center gap-3 bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 px-5 py-4 text-sm text-slate-300 sm:px-7 sm:py-5">
+            <div
+              className={
+                SUMMARY_BACKGROUND +
+                ' flex min-w-0 flex-col justify-center gap-3 px-5 py-4 text-sm text-slate-300 sm:px-7 sm:py-5'
+              }
+            >
               <div>
                 <div className="flex flex-wrap items-baseline justify-between gap-1">
                   <h2 className="font-medium text-slate-200">

@@ -63,6 +63,7 @@ export default function SecurityEditor({ action, securities, onSaved, onClose }:
         action.type === 'add' ? 'Add to catalogue' : `${titles[action.type]} ${action.row.ticker}`
       }
       action={actions[action.type]}
+      fixedActions
       reason={action.type !== 'add'}
       onClose={onClose}
       onSave={async (data) => {
@@ -84,7 +85,7 @@ export default function SecurityEditor({ action, securities, onSaved, onClose }:
       }}
     >
       {row && (
-        <p className="font-medium">
+        <p className="font-medium wrap-anywhere">
           {row.name} · {row.ticker} · {row.currency}
         </p>
       )}

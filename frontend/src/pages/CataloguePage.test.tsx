@@ -16,6 +16,7 @@ const bhp: CatalogueEntry = {
   asset_class: 'Equity',
   currency: 'AUD',
   revision: 3,
+  close: '42.50',
   price_status: 'current',
   price_date: '2026-02-02',
   benchmark: false,
@@ -29,6 +30,7 @@ const fund: CatalogueEntry = {
   sector: 'Diversified',
   asset_class: 'ETF',
   benchmark: true,
+  close: null,
   price_date: null,
   price_status: 'missing',
 }
@@ -87,7 +89,8 @@ it('filters price gaps and searches the shared catalogue without granting write 
   expect(screen.queryByText('Add security')).toBeNull()
   expect(screen.queryByText('Edit')).toBeNull()
   expect(screen.queryByText('Archive')).toBeNull()
-  fireEvent.click(screen.getByText('Missing or stale prices (2)'))
+  expect(screen.getByText('Missing or stale prices (2)')).toBeTruthy()
+  fireEvent.change(screen.getByRole('combobox', { name: 'View' }), { target: { value: 'review' } })
   expect(screen.queryByText('BHP')).toBeNull()
   expect(screen.getByText('Missing')).toBeTruthy()
   expect(screen.getByText('Stale')).toBeTruthy()
@@ -97,6 +100,45 @@ it('filters price gaps and searches the shared catalogue without granting write 
   expect(screen.queryByText('Telstra')).toBeNull()
   fireEvent.change(search, { target: { value: 'unknown' } })
   expect(screen.getByText('No securities match your search.')).toBeTruthy()
+})
+
+it('keeps the selected cards and search when retrying a failed catalogue refresh', async () => {
+  const { load, write } = show([bhp, fund], false)
+  fireEvent.click(await screen.findByRole('button', { name: 'Cards' }))
+  fireEvent.change(screen.getByLabelText('Search securities'), { target: { value: 'bhp.ax' } })
+  const currentPrices = () =>
+    within(screen.getByRole('group', { name: 'Price coverage' })).getByRole('button', {
+      name: /Current prices/,
+    })
+  fireEvent.click(currentPrices())
+  const list = () => within(screen.getByRole('list', { name: 'Securities in the catalogue' }))
+  expect(list().getByText('$42.50')).toBeTruthy()
+  expect(load).toHaveBeenCalledTimes(1)
+  load.mockReturnValueOnce(Response.json({}, { status: 503 }))
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+  const retry = await screen.findByRole('button', { name: 'Try again' })
+  load.mockReturnValueOnce(Response.json([{ ...bhp, close: '42.123456' }, fund]))
+  fireEvent.click(retry)
+  expect(await screen.findByDisplayValue('bhp.ax')).toBeTruthy()
+  expect(list().getByText('$42.123456')).toBeTruthy()
+  expect(list().queryByText('VAS')).toBeNull()
+  expect(currentPrices().getAttribute('aria-pressed')).toBe('true')
+  expect(load).toHaveBeenCalledTimes(3)
+  expect(write).not.toHaveBeenCalled()
+})
+
+it('distinguishes an empty catalogue from a complete set of current prices', async () => {
+  const { load } = show([])
+  expect(await screen.findByText(/The catalogue is empty/)).toBeTruthy()
+  expect(screen.queryByText(/NaN/)).toBeNull()
+  load.mockReturnValueOnce(Response.json([bhp]))
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+  expect(await screen.findByText('100.0% current')).toBeTruthy()
+  fireEvent.change(screen.getByRole('combobox', { name: 'View' }), { target: { value: 'review' } })
+  expect(screen.getByText('No active securities have missing or stale prices.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(screen.getByRole('link', { name: 'BHP' })).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByLabelText('Search securities'))
 })
 
 it('checks the ASX code, saves the canonical ticker and links to trade entry and watchlist', async () => {

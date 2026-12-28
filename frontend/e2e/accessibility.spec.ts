@@ -36,6 +36,10 @@ test('the catalogue drops its extra tab stop when all columns fit', async ({ pag
   await page.goto('/securities')
   await signIn()
   const name = 'Securities in the catalogue'
+  await expect(page.getByRole('list', { name })).toBeVisible()
+  await expectNoHorizontalOverflow(page.locator('html'))
+  await checkAccessibility(page)
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
   const table = page.getByRole('table', { name })
   const region = page.getByRole('region', { name })
   await expect(region).toHaveAttribute('tabindex', '0')

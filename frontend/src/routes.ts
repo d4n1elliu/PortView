@@ -1,6 +1,7 @@
 import type { ReportFrequency } from './api/reports'
 import type { StatementFilters } from './api/statement'
 import { librarySearch, readLibrary } from './features/research/library'
+import { catalogueSearch, readCatalogue } from './features/securities/catalogue'
 import { chunkAnchor, chunkPositionIn } from './lib/research'
 
 export const ROUTES = {
@@ -92,6 +93,12 @@ export function securityPath(ticker: string): string {
   return ROUTES.security.replace(':ticker', encodeURIComponent(ticker))
 }
 
+export function cataloguePath(search?: unknown) {
+  return (
+    ROUTES.catalogue + (typeof search === 'string' ? catalogueSearch(readCatalogue(search)) : '')
+  )
+}
+
 export function watchlistPath(ticker: string): string {
   return ROUTES.watchlist + '?ticker=' + encodeURIComponent(ticker)
 }
@@ -159,7 +166,9 @@ export function returnPage(state: unknown): Page | undefined {
   if (from === ROUTES.notifications) return { path: ROUTES.notifications, label: 'Notifications' }
   if (from === ROUTES.notificationPreferences)
     return { path: ROUTES.notificationPreferences, label: 'Notification preferences' }
-  if (from === ROUTES.catalogue) return { path: ROUTES.catalogue, label: 'Security catalogue' }
+  if (from === ROUTES.catalogue) {
+    return { path: cataloguePath(search), label: 'Security catalogue' }
+  }
   const ticker = typeof from === 'string' && /^\/securities\/([a-z0-9]{1,12})$/i.exec(from)?.[1]
   if (ticker) return { path: securityPath(ticker.toUpperCase()), label: ticker.toUpperCase() }
   if (from === ROUTES.statement) {

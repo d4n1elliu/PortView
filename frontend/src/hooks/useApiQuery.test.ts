@@ -74,6 +74,23 @@ describe('useApiQuery', () => {
     await waitFor(() => expect(result.current.state).toEqual({ status: 'loaded', data: 'second' }))
   })
 
+  it('can keep a refreshed page without showing it under new filters', async () => {
+    const first = vi.fn().mockResolvedValue('all')
+    const filtered = vi.fn().mockResolvedValue('unread')
+    const { result, rerender } = renderHook(
+      (load) => useApiQuery(load, { keepPreviousData: 'reload' }),
+      { initialProps: first },
+    )
+    await waitFor(() => expect(result.current.state.status).toBe('loaded'))
+    act(() => result.current.reload())
+    expect(result.current.isRefreshing).toBe(true)
+    expect(result.current.state).toEqual({ status: 'loaded', data: 'all' })
+    rerender(filtered)
+    expect(result.current.state).toEqual({ status: 'loading' })
+    expect(result.current.isRefreshing).toBe(false)
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'loaded', data: 'unread' }))
+  })
+
   it('can keep the last data on screen while newer data loads', async () => {
     const load = vi.fn().mockResolvedValueOnce('first').mockResolvedValueOnce('second')
     const { result } = renderHook(() => useApiQuery(load, { keepPreviousData: true }))

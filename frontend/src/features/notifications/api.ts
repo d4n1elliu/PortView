@@ -35,16 +35,18 @@ export interface NotificationFilters {
   limit: number
   offset?: number
   category?: Category | ''
+  since?: string
   unreadOnly?: boolean
   bellOnly?: boolean
 }
 
 export function getNotifications(
-  { limit, offset = 0, category, unreadOnly, bellOnly }: NotificationFilters,
+  { limit, offset = 0, category, since, unreadOnly, bellOnly }: NotificationFilters,
   signal: AbortSignal,
 ) {
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
   if (category) params.set('category', category)
+  if (since) params.set('since', since)
   if (unreadOnly) params.set('unread_only', 'true')
   if (bellOnly) params.set('bell_only', 'true')
   return request<NotificationPage>('/notifications?' + params, { signal })
@@ -58,9 +60,10 @@ export function setNotificationRead(id: string, isRead: boolean) {
   })
 }
 
-export function markAllRead(category: Category | '', through: string) {
+export function markAllRead(category: Category | '', through: string, since?: string) {
   return postJson<void>('/notifications/read-all', {
     category: category || null,
     through,
+    since,
   } satisfies components['schemas']['MarkAllRead'])
 }

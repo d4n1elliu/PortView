@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import NotificationsScreen from './NotificationsScreen'
 import type { NotificationItem, NotificationPage } from './api'
+import { periodStart } from './notificationDates'
 import { NotificationContext } from './useNotifications'
 
 const through = '2026-12-27T07:45:00Z'
@@ -106,6 +107,71 @@ it('shows legacy price dates and precise prices, and links to the appropriate so
     '/reports?view=history',
   )
   expect(request).toHaveBeenCalledTimes(1)
+})
+
+it('groups local days across midnight and keeps a legacy close on its recorded day', async () => {
+  const today = new Date(2026, 11, 24, 0, 10).toISOString()
+  const yesterday = new Date(2026, 11, 23, 23, 59).toISOString()
+  show(
+    page(
+      [
+        { ...report, id: 'reports:weekly:1', occurred_at: today },
+        { ...report, id: 'reports:weekly:2', occurred_at: yesterday },
+        price,
+        { ...report, occurred_at: new Date(2026, 11, 1, 12).toISOString() },
+      ],
+      { as_of: today },
+    ),
+  )
+
+  const headings = await screen.findAllByRole('heading', { level: 3 })
+  expect(headings.map((heading) => heading.textContent)).toEqual([
+    'Today · 24 Dec 2026',
+    'Yesterday · 23 Dec 2026',
+    '01 Dec 2026',
+  ])
+  expect(screen.getAllByRole('listitem')).toHaveLength(4)
+  expect(screen.getByText('23 Dec 2026').getAttribute('datetime')).toBe('2026-12-23')
+})
+
+it('includes today in local calendar windows across daylight saving changes', () => {
+  const now = new Date(2026, 9, 5, 16)
+  expect(new Date(periodStart('week', now)!)).toEqual(new Date(2026, 8, 29))
+  expect(new Date(periodStart('month', now)!)).toEqual(new Date(2026, 8, 6))
+  expect(periodStart('week', now)).toMatch(/^2026-09-29T00:00:00[+-]/)
+  expect(periodStart('all', now)).toBeUndefined()
+})
+
+it('keeps the same time window and category for bulk reads and clears both filters together', async () => {
+  const { request } = show(
+    page([price, report]),
+    page([report]),
+    page([report]),
+    new Response(null, { status: 204 }),
+    page([{ ...report, is_read: true }]),
+    page([price, report]),
+  )
+  await screen.findByText('BHP reached your price target')
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'reports' } })
+  await screen.findByText('1 notification')
+  fireEvent.click(screen.getByRole('button', { name: '30 days' }))
+  const mark = await screen.findByRole('button', { name: /Mark all .*Reports.*30 days/ })
+  await screen.findByText('1 notification')
+  const params = new URL(request.mock.calls[2][0], 'http://localhost').searchParams
+  expect(params.get('since')).toMatch(/T00:00:00[+-]/)
+  expect(params.get('category')).toBe('reports')
+  fireEvent.click(mark)
+  await screen.findByRole('button', { name: /Mark as unread for Monthly/ })
+  expect(JSON.parse(String(request.mock.calls[3][1].body))).toEqual({
+    category: 'reports',
+    through,
+    since: params.get('since'),
+  })
+  expect(request.mock.calls[4][0]).toBe(request.mock.calls[2][0])
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  await screen.findByText('2 notifications')
+  expect(request.mock.calls[5][0]).toBe(request.mock.calls[0][0])
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'All dates' }))
 })
 
 it('only refreshes the badge on a successful write and lets a failed update be retried', async () => {

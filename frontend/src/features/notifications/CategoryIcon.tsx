@@ -1,6 +1,12 @@
 import type { Category } from './api'
 
-const icons: Record<Category, { colour: string; path: string }> = {
+type Icon = Category | 'inbox'
+
+const icons: Record<Icon, { colour: string; path: string }> = {
+  inbox: {
+    colour: 'bg-slate-100 text-slate-700',
+    path: 'M3 14 6 4h12l3 10v6H3z M3 14h5l2 3h4l2-3h5',
+  },
   health: {
     colour: 'bg-teal-50 text-teal-700',
     path: 'M2 12h5l3-8 4 16 3-8h5',
@@ -19,7 +25,7 @@ const icons: Record<Category, { colour: string; path: string }> = {
   },
 }
 
-export default function CategoryIcon({ category }: { category: Category }) {
+export default function CategoryIcon({ category }: { category: Icon }) {
   const icon = icons[category]
   return (
     <span className={`grid size-9 shrink-0 place-items-center rounded-full ${icon.colour}`}>

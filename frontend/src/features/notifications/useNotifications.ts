@@ -36,15 +36,16 @@ export function useNotificationPage({
   limit,
   offset,
   category,
+  since,
   unreadOnly,
   bellOnly,
 }: NotificationFilters) {
   const load = useCallback(
     (signal: AbortSignal) =>
-      getNotifications({ category, unreadOnly, limit, offset, bellOnly }, signal),
-    [category, unreadOnly, limit, offset, bellOnly],
+      getNotifications({ category, since, unreadOnly, limit, offset, bellOnly }, signal),
+    [category, since, unreadOnly, limit, offset, bellOnly],
   )
-  const query = useApiQuery(load, { keepPreviousData: true })
+  const query = useApiQuery(load, { keepPreviousData: 'reload' })
   useVisibleRefresh(query.reload)
   return query
 }

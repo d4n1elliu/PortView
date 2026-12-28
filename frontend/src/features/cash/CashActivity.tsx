@@ -83,7 +83,7 @@ export default function CashActivity({ cash, page, onVoid }: Props) {
           )}
         </div>
       ) : (
-        <div className={isRefreshing ? 'opacity-60' : undefined}>
+        <>
           {items.length ? (
             <CashRecords cash={cash} items={items} onVoid={onVoid} />
           ) : (
@@ -97,7 +97,7 @@ export default function CashActivity({ cash, page, onVoid }: Props) {
           <div inert={isRefreshing}>
             <Pagination total={total} offset={offset} pageSize={limit} onChange={changePage} />
           </div>
-        </div>
+        </>
       )}
     </section>
   )

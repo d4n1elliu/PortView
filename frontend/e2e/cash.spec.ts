@@ -6,6 +6,54 @@ import { expect, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off', reducedMotion: 'reduce' })
 
+for (const view of ['activity', 'balance history']) {
+  test(`cash ${view} stays readable during a refresh`, async ({ page, signIn }) => {
+    await page.setViewportSize({ width: 320, height: 850 })
+    await page.goto('/cash')
+    await signIn()
+    await expect(page.getByText('Initial funding')).toBeVisible()
+    const history = view === 'balance history'
+    if (history) {
+      await page.getByRole('button', { name: 'View AUD history' }).click()
+      await page.getByRole('button', { name: /^Filters/ }).click()
+      await page.getByText('View chart data').click()
+    }
+    const action = page.getByRole('button', {
+      name: history ? 'View activity on 04 Feb 2025' : /Void deposit/,
+    })
+    const section = page.locator('section').filter({ has: action })
+    await expect(action).toBeEnabled()
+
+    let resume!: () => void
+    const hold = new Promise<void>((resolve) => {
+      resume = resolve
+    })
+    await page.route(
+      history ? '**/api/cash/history?**' : '**/api/cash?**',
+      async (route) => {
+        await hold
+        await route.continue()
+      },
+      { times: 1 },
+    )
+    try {
+      if (history) await page.getByLabel('As of').fill('2025-02-05')
+      else await page.getByLabel('Sort by').selectOption('amount')
+      await expect(section).toHaveAttribute('aria-busy', 'true')
+      await expect(section.getByText('Updating…')).toBeVisible()
+      await expect(action).toBeVisible()
+      await expect(action).toBeDisabled()
+      await checkAccessibility(page)
+    } finally {
+      resume()
+    }
+    await expect(page.getByText('Updating…')).toHaveCount(0)
+    if (history)
+      await expect(page.getByRole('status').filter({ hasText: /– 05 Feb 2025/ })).toBeVisible()
+    else await expect(action).toBeEnabled()
+  })
+}
+
 test('Operations can sort, export and void one withdrawal without changing other cash', async ({
   page,
   signIn,

@@ -166,7 +166,7 @@ export default function BalanceHistory({ cash, report, onReview }: Props) {
     <>
       {!isRefreshing && <CashWarnings totals={closing} onReview={onReview} />}
       {points.length > 0 && (
-        <div aria-busy={isRefreshing} className={isRefreshing ? 'opacity-60' : undefined}>
+        <div aria-busy={isRefreshing}>
           <PeriodSummary report={report} />
         </div>
       )}
@@ -206,7 +206,7 @@ export default function BalanceHistory({ cash, report, onReview }: Props) {
           </div>
         </div>
         {points.length ? (
-          <div className={isRefreshing ? 'opacity-60' : undefined}>
+          <>
             <TimeSeriesChart
               label={series}
               dates={points.map((point) => point.date)}
@@ -234,7 +234,7 @@ export default function BalanceHistory({ cash, report, onReview }: Props) {
               cash={cash}
               onReview={onReview}
             />
-          </div>
+          </>
         ) : (
           <p className="border-t border-slate-200 py-10 text-center text-sm text-slate-600">
             No {currency} activity through {formatDate(as_of)}. Choose another currency or end date.

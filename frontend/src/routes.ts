@@ -57,6 +57,16 @@ export const PRICE_ALERT_SETTINGS = ROUTES.account + '#price-alert-emails'
 export const SECURITY_ACTIVITY = ROUTES.account + '#security-activity'
 
 export const REPORT_SETTINGS = ROUTES.account + '#report-emails'
+export const SIGN_IN_SETTINGS = ROUTES.account + '#sign-in'
+export const PASSWORD_SETTINGS = ROUTES.account + '#change-password'
+export const ACCOUNT_SECTIONS = [
+  HEALTH_SETTINGS,
+  PRICE_ALERT_SETTINGS,
+  SECURITY_ACTIVITY,
+  REPORT_SETTINGS,
+  SIGN_IN_SETTINGS,
+  PASSWORD_SETTINGS,
+]
 
 export function statementFilters(params: URLSearchParams): StatementFilters | undefined {
   const date_from = params.get('date_from') ?? ''
@@ -130,9 +140,7 @@ export function returnPage(state: unknown): Page | undefined {
     return { path, label: 'Portfolio reports' }
   }
   if (from === ROUTES.account) {
-    const path = [HEALTH_SETTINGS, PRICE_ALERT_SETTINGS, SECURITY_ACTIVITY, REPORT_SETTINGS].find(
-      (link) => typeof hash === 'string' && link === from + hash,
-    )
+    const path = ACCOUNT_SECTIONS.find((link) => typeof hash === 'string' && link === from + hash)
     return { path: path ?? ROUTES.account, label: 'Account' }
   }
   if (from === ROUTES.dataQuality) return { path: ROUTES.dataQuality, label: 'Data quality' }

@@ -29,19 +29,36 @@ function SessionRow({
 }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm first:pt-0">
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{session.client_label}</span>
-          {!onSignOut && <Badge tone="positive">This session</Badge>}
-        </div>
-        <div className="flex flex-col gap-x-5 text-slate-600 sm:flex-row sm:flex-wrap">
-          <span>
-            Signed in{' '}
-            <time dateTime={session.created_at}>{formatDateTime(session.created_at)}</time>
-          </span>
-          <span>
-            Expires <time dateTime={session.expires_at}>{formatDateTime(session.expires_at)}</time>
-          </span>
+      <div className="flex min-w-0 flex-1 basis-60 items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-700">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          >
+            <rect x="2" y="4" width="20" height="14" rx="2" />
+            <path d="M2 8h20M5 6h.1M8 6h.1M12 18v3m-5 0h10" />
+          </svg>
+        </span>
+        <div className="min-w-0 space-y-1 wrap-anywhere">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{session.client_label}</span>
+            {!onSignOut && <Badge tone="positive">This session</Badge>}
+          </div>
+          <div className="flex flex-col gap-x-5 text-slate-600 sm:flex-row sm:flex-wrap">
+            <span>
+              Signed in{' '}
+              <time dateTime={session.created_at}>{formatDateTime(session.created_at)}</time>
+            </span>
+            <span>
+              Expires{' '}
+              <time dateTime={session.expires_at}>{formatDateTime(session.expires_at)}</time>
+            </span>
+          </div>
         </div>
       </div>
       {onSignOut && (
@@ -170,9 +187,11 @@ function AccountSecurity() {
           />
         )}
       </Card>
-      <Card title="Change password">
-        <ChangePasswordForm onChanged={afterChange} />
-      </Card>
+      <div id="change-password" tabIndex={-1} className="scroll-mt-5 rounded-xl">
+        <Card title="Change password">
+          <ChangePasswordForm onChanged={afterChange} />
+        </Card>
+      </div>
       <SecurityActivity key={activityVersion} />
       {target && (
         <ReviewDialog

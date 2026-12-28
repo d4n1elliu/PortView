@@ -86,13 +86,13 @@ export default function HealthSettingsForm({ initial, email, onApply }: Props) {
               'Email delivery is paused. You can still turn off selected emails and change your drawdown limit.'
             )}
           </p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {kinds.map((kind) => {
               const checked = selected.includes(kind)
               return (
                 <label
                   key={kind}
-                  className="flex min-h-11 items-center gap-2 rounded-md border border-slate-200 px-3 py-2 has-checked:border-slate-400 has-checked:bg-slate-50 has-disabled:text-slate-600"
+                  className="flex min-h-11 items-center gap-2 rounded-md border border-slate-200 px-3 py-2 has-checked:border-blue-500 has-checked:bg-blue-50 has-disabled:text-slate-600"
                 >
                   <input
                     type="checkbox"

@@ -4,7 +4,13 @@ import TimeSeriesChart from '../../components/ui/TimeSeriesChart'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { CHART_COLOURS } from '../../lib/chartStyle'
 import { parseDate, toIsoDate } from '../../lib/dates'
-import { formatCompactCurrency, formatCurrency, formatDate, formatProfit } from '../../lib/format'
+import {
+  formatCompactCurrency,
+  formatCount,
+  formatCurrency,
+  formatDate,
+  formatProfit,
+} from '../../lib/format'
 import { profitColour } from '../../lib/profit'
 import { FOCUS_OUTLINE, SUMMARY_BACKGROUND, TEXT_LINK } from '../../lib/styles'
 import type { CashHistory } from './api'
@@ -42,7 +48,7 @@ function PeriodSummary({ report }: Pick<Props, 'report'>) {
         <h2 className="font-medium">
           {currency} {first_shortfall_on || oversold ? 'net movement' : 'closing balance'}
         </h2>
-        <p className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+        <p className="text-3xl font-semibold tracking-tight text-white lg:text-4xl">
           {formatCurrency(balance, currency)}
         </p>
         <p className="mt-1 flex flex-wrap items-center gap-2">
@@ -52,16 +58,17 @@ function PeriodSummary({ report }: Pick<Props, 'report'>) {
           Net change
         </p>
       </div>
-      <dl className="grid content-center gap-2 p-4 sm:grid-cols-3 sm:gap-4 sm:p-6">
+      <dl className="grid min-w-0 content-center gap-2 p-4 sm:gap-3 sm:p-6 lg:flex lg:flex-wrap lg:gap-4">
         {figures.map(({ label, value }, i) => (
           <div
             key={label}
-            className="flex flex-wrap items-center justify-between gap-x-2 text-sm sm:block"
+            className="flex flex-wrap items-center justify-between gap-x-2 text-sm lg:block lg:grow"
           >
             <dt className="text-slate-600">{label}</dt>
             <dd
               className={
-                'font-semibold sm:mt-1 sm:text-lg xl:text-xl ' + (i ? profitColour(value) : '')
+                'font-semibold sm:text-base lg:mt-1 lg:text-lg xl:text-xl ' +
+                (i ? profitColour(value) : '')
               }
             >
               {i ? formatProfit(value, currency) : formatCurrency(value, currency)}
@@ -106,9 +113,7 @@ function DailyBalances({ cash, report, onReview, label }: Props & { label: strin
             <time dateTime={date} className="font-semibold">
               {formatDate(date)}
             </time>
-            <p className="text-xs text-slate-600">
-              {entries === 1 ? '1 entry' : entries + ' entries'}
-            </p>
+            <p className="text-xs text-slate-600">{formatCount(entries, 'entry', 'entries')}</p>
           </div>
           {activity(i)}
         </div>

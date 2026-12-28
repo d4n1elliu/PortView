@@ -49,7 +49,7 @@ export default function CashControls({ cash }: { cash: Cash }) {
         />
       </div>
       {view !== 'Import history' && (
-        <div className="min-w-0 text-sm text-slate-700 max-sm:w-full">
+        <div className="min-w-0 text-sm text-slate-700 max-md:w-full">
           <button
             type="button"
             className={
@@ -78,13 +78,15 @@ export default function CashControls({ cash }: { cash: Cash }) {
           <div
             id="cash-filters"
             className={
-              'grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap ' +
+              'grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap ' +
               (expanded ? 'max-sm:mt-3' : 'max-sm:hidden')
             }
           >
             <label
               className={
-                label + (history ? ' max-sm:col-span-2' : ' max-[24rem]:col-span-2') + ' sm:w-40'
+                label +
+                (history ? ' max-sm:col-span-2' : ' max-[24rem]:col-span-2') +
+                ' md:w-36 lg:w-40'
               }
             >
               Currency
@@ -102,7 +104,7 @@ export default function CashControls({ cash }: { cash: Cash }) {
               </select>
             </label>
             {!history && (
-              <label className={label + ' max-[24rem]:col-span-2 sm:w-40'}>
+              <label className={label + ' max-[24rem]:col-span-2 md:w-36 lg:w-40'}>
                 Activity type
                 <select
                   className={control}
@@ -142,7 +144,7 @@ export default function CashControls({ cash }: { cash: Cash }) {
                 type="button"
                 className={
                   TEXT_LINK +
-                  ' min-h-11 px-1 max-sm:col-start-2 max-sm:justify-self-end sm:min-h-10'
+                  ' min-h-11 px-1 max-md:col-start-2 max-md:justify-self-end sm:min-h-10'
                 }
                 onClick={() => {
                   currencyControl.current?.focus()

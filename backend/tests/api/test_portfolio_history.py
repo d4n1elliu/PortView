@@ -18,18 +18,21 @@ def test_endpoint_returns_one_point_per_date_oldest_first(client_with_data):
     assert response.json() == [
         {
             "date": "2026-11-09",
+            "currency": "AUD",
             "market_value": "4100.50",
             "cost_basis": "4020.00",
             "unrealised_pnl": "80.50",
         },
         {
             "date": "2026-11-10",
+            "currency": "AUD",
             "market_value": "3900.00",
             "cost_basis": "4020.00",
             "unrealised_pnl": "-120.00",
         },
         {
             "date": "2026-11-11",
+            "currency": "AUD",
             "market_value": "2700.00",
             "cost_basis": "2412.00",
             "unrealised_pnl": "288.00",

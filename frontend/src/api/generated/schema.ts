@@ -2287,9 +2287,11 @@ export interface components {
         };
         PeriodReturnRead: {
             benchmark_return: string | null;
+            carried_forward?: string[];
             period: string;
             portfolio_return: string | null;
             start_date: string | null;
+            unpriced?: string[];
         };
         Permission: "import_trades" | "export_ledgers" | "export_statements" | "export_trades" | "manage_securities" | "manage_targets" | "upload_research";
         "PlanInput-Input": {
@@ -2307,10 +2309,13 @@ export interface components {
             targets: components["schemas"]["Target-Output"][];
         };
         PortfolioHistoryPoint: {
-            cost_basis: string;
+            carried_forward?: string[];
+            cost_basis: string | null;
+            currency: string | null;
             date: string;
-            market_value: string;
-            unrealised_pnl: string;
+            market_value: string | null;
+            unpriced?: string[];
+            unrealised_pnl: string | null;
         };
         PortfolioReturns: {
             end_date?: string | null;
@@ -2510,12 +2515,14 @@ export interface components {
             basis: "price" | "total";
             benchmark?: components["schemas"]["RiskMetrics"] | null;
             benchmark_ticker?: string | null;
+            carried_forward?: string[];
             drawdowns?: components["schemas"]["DrawdownPoint"][];
             observations?: number;
             period: "1m" | "3m" | "ytd" | "1y" | "inception";
             portfolio?: components["schemas"]["RiskMetrics"] | null;
             sparse_history?: boolean;
             start_date: string | null;
+            unpriced?: string[];
         };
         Role: "operations" | "portfolio_manager" | "analyst" | "personal";
         RowError: {

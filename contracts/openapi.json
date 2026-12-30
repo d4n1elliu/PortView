@@ -4567,6 +4567,13 @@
             ],
             "title": "Benchmark Return"
           },
+          "carried_forward": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Carried Forward",
+            "type": "array"
+          },
           "period": {
             "title": "Period",
             "type": "string"
@@ -4593,6 +4600,13 @@
               }
             ],
             "title": "Start Date"
+          },
+          "unpriced": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unpriced",
+            "type": "array"
           }
         },
         "required": [
@@ -4714,11 +4728,36 @@
         "type": "object"
       },
       "PortfolioHistoryPoint": {
-        "description": "The value of the open positions at the end of one date.\n\nDecimals are sent as JSON strings to keep precision. Money is rounded to\ncents.",
+        "description": "The value of the open positions at the end of one date.\n\nDecimals are sent as JSON strings to keep precision. Money is rounded to\ncents. Unpriced positions are excluded. If no open position can be priced,\nthe amounts are null rather than a zero balance.",
         "properties": {
+          "carried_forward": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Carried Forward",
+            "type": "array"
+          },
           "cost_basis": {
-            "title": "Cost Basis",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
           },
           "date": {
             "format": "date",
@@ -4726,16 +4765,38 @@
             "type": "string"
           },
           "market_value": {
-            "title": "Market Value",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Value"
+          },
+          "unpriced": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unpriced",
+            "type": "array"
           },
           "unrealised_pnl": {
-            "title": "Unrealised Pnl",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealised Pnl"
           }
         },
         "required": [
           "date",
+          "currency",
           "market_value",
           "cost_basis",
           "unrealised_pnl"
@@ -6009,8 +6070,14 @@
             ],
             "title": "Benchmark Ticker"
           },
+          "carried_forward": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Carried Forward",
+            "type": "array"
+          },
           "drawdowns": {
-            "default": [],
             "items": {
               "$ref": "#/components/schemas/DrawdownPoint"
             },
@@ -6059,6 +6126,13 @@
               }
             ],
             "title": "Start Date"
+          },
+          "unpriced": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unpriced",
+            "type": "array"
           }
         },
         "required": [

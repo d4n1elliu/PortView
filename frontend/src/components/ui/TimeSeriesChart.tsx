@@ -41,6 +41,7 @@ interface TimeSeriesChartProps {
   fitValueAxis?: boolean
   children?: ReactNode
   renderFigure?: (index: number) => ReactNode
+  extraColumns?: Column<number>[]
   formatValue: (value: number) => string
   formatAxisValue: (value: number) => string
 }
@@ -70,7 +71,10 @@ function TimeSeriesChart(props: TimeSeriesChartProps) {
           count={dates.length}
           newestFirst
           renderItem={props.renderFigure}
-          columns={figureColumns(dates, lines, markers, formatValue)}
+          columns={[
+            ...figureColumns(dates, lines, markers, formatValue),
+            ...(props.extraColumns ?? []),
+          ]}
         />
       )}
     </>

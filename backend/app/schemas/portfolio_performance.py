@@ -7,13 +7,14 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 
 from app.schemas.common import CENTS, FRACTION_PLACES, round_decimal, round_optional
+from app.schemas.portfolio_history import PriceCoverage
 
 if TYPE_CHECKING:
     from app.services.portfolio_performance import Performance
     from app.services.total_return import TotalReturn
 
 
-class PeriodReturnRead(BaseModel):
+class PeriodReturnRead(PriceCoverage):
     # One of 1m, 3m, ytd, 1y and inception.
     period: str
     # A fraction. None when the history starts after the period does.
@@ -54,6 +55,8 @@ class PerformanceRead(BaseModel):
                     portfolio_return=round_optional(period.portfolio_return, FRACTION_PLACES),
                     start_date=period.start,
                     benchmark_return=round_optional(period.benchmark_return, FRACTION_PLACES),
+                    unpriced=period.unpriced,
+                    carried_forward=period.carried_forward,
                 )
                 for period in performance.periods
             ],

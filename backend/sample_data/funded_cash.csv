@@ -1,0 +1,3 @@
+effective_date,kind,currency,amount,reference
+2025-11-13,deposit,AUD,100000.00,Opening capital
+2026-05-12,deposit,AUD,20000.00,Additional capital

@@ -57,6 +57,8 @@ class PeriodReturn:
     # The date the return is measured from. None when there is no return.
     start: date | None
     benchmark_return: Decimal | None = None
+    unpriced: tuple[str, ...] = ()
+    carried_forward: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -69,15 +71,18 @@ class Performance:
 
 
 def list_performance(db: Session) -> Performance:
-    return build_performance(list_portfolio_history(db), find_benchmark(db))
+    performance, _ = price_performance(db)
+    return performance
 
 
-def find_benchmark(db: Session) -> Benchmark | None:
-    security = find_by_ticker(db, BENCHMARK_TICKER)
-    if security is None:
-        return None
-    prices = list_prices_of_security(db, security.id)
-    return Benchmark(security.ticker, {price.price_date: price.close for price in prices})
+def price_performance(db: Session) -> tuple[Performance, dict[date, Decimal]]:
+    """Keep the actual benchmark dates for risk, which cannot use carried closes."""
+    history = list_portfolio_history(db)
+    security = find_by_ticker(db, BENCHMARK_TICKER) if history else None
+    closes = {}
+    if security and security.currency == history[0].currency:
+        closes = {p.price_date: p.close for p in list_prices_of_security(db, security.id)}
+    return build_performance(history, Benchmark(BENCHMARK_TICKER, closes)), closes
 
 
 def build_performance(
@@ -92,12 +97,26 @@ def build_performance(
         return Performance(None, [PeriodReturn(period, None, None) for period in PERIODS], [])
 
     as_of = growth[-1].as_of
-    periods = [
-        PeriodReturn(period, *return_since(growth, period_start(period, as_of)))
-        for period in PERIODS
-    ]
+    periods = [measure_period(points, growth, period) for period in PERIODS]
+    if all(period.portfolio_return is None for period in periods):
+        return Performance(as_of, periods, [])
     compared = benchmark is not None and growth[-1].benchmark is not None
     return Performance(as_of, periods, growth, benchmark.ticker if compared else None)
+
+
+def measure_period(
+    points: Sequence[HistoryPoint], growth: Sequence[GrowthPoint], period: str
+) -> PeriodReturn:
+    """Include the opening valuation, even when it predates the calendar boundary."""
+    result, start, comparison = return_since(growth, period_start(period, growth[-1].as_of))
+    if start is None:
+        return PeriodReturn(period, None, None)
+    window = [point for point in points if point.as_of >= start]
+    missing = tuple(sorted({t for point in window for t in point.unpriced}))
+    carried = tuple(sorted({t for point in window for t in point.carried_forward}))
+    if missing and not any(point.market_value for point in window):
+        return PeriodReturn(period, None, None, unpriced=missing, carried_forward=carried)
+    return PeriodReturn(period, result, start, comparison, missing, carried)
 
 
 def build_growth(

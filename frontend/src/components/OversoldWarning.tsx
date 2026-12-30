@@ -11,8 +11,8 @@ function OversoldWarning({ holdings }: { holdings: Holding[] }) {
   return (
     <Alert variant="warning">
       <p>
-        Some sales exceeded the units held at the time. Returns include only the units held and
-        their share of the fees.
+        Some sales exceeded the units held at the time. Total P&amp;L is unavailable until the
+        trades are corrected. Returns include only the units held and their share of the fees.
       </p>
       <ul className="mt-1">
         {oversold.map(({ ticker, oversold_quantity }) => (

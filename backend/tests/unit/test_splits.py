@@ -36,6 +36,23 @@ def test_split_precedes_same_day_executions_and_preserves_fees_and_realised_gain
     assert trades[0].quantity == 100
 
 
+def test_fractional_posting_survives_split_partial_sales_and_the_last_sale():
+    stock = make_security("BHP")
+    trades = [
+        buy(stock, "1", "10.005", on=BEFORE),
+        sell(stock, "1", "4.004", on=EX_DATE),
+        sell(stock, "1", "4.004", on=AFTER),
+    ]
+    actions = [split(stock, new=3)]
+    remaining = calculate_position(trades, actions)
+    assert remaining.reported_cost_basis == Decimal("3.34")
+    assert remaining.reported_realised_pnl == Decimal("1.33")
+    assert remaining.trade_cash == Decimal("-2.01")
+    closed = calculate_position([*trades, sell(stock, "1", "4.004", on=AFTER)], actions)
+    assert closed.reported_cost_basis == 0
+    assert closed.reported_realised_pnl == closed.trade_cash == Decimal("1.99")
+
+
 @pytest.mark.parametrize(
     "stored,through,legacy",
     [("50", None, None), ("25", None, BEFORE), ("50", BEFORE, BEFORE), ("25", AFTER, None)],

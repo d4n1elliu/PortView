@@ -17,37 +17,17 @@ from app.schemas.portfolio_risk import (
 )
 from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
-from app.services.portfolio_history import build_portfolio_history
-from app.services.portfolio_performance import ONE, SINCE_INCEPTION, Performance, build_performance
+from app.services.portfolio_performance import ONE, SINCE_INCEPTION, Performance, price_performance
 from app.services.positions import ZERO
-from app.services.prices import list_prices_of_security, list_prices_of_traded_securities
-from app.services.securities import find_by_ticker
-from app.services.splits import active_splits
 from app.services.total_return import list_total_return
-from app.services.trades import list_trades_oldest_first
 
 ANNUAL_SCALE = Decimal(252).sqrt()
-
-
-def _price_performance(db: Session):
-    trades = list_trades_oldest_first(db, up_to=market_today())
-    currencies = {trade.security.currency for trade in trades}
-    if len(currencies) > 1:
-        raise InvalidEntry("Risk analysis requires a single portfolio currency.")
-    history = build_portfolio_history(
-        trades, list_prices_of_traded_securities(db), active_splits(db)
-    )
-    security = find_by_ticker(db, BENCHMARK_TICKER)
-    closes = {}
-    if security and security.currency in currencies:
-        closes = {p.price_date: p.close for p in list_prices_of_security(db, security.id)}
-    return build_performance(history), closes
 
 
 def list_risk(db: Session, basis: ReturnBasis, period: RiskPeriod) -> RiskReport:
     if basis == "total":
         return total_return_risk(db, period, as_of=market_today())
-    performance, closes = _price_performance(db)
+    performance, closes = price_performance(db)
     return _risk_report(basis, period, performance, closes)
 
 
@@ -60,8 +40,16 @@ def total_return_risk(db: Session, period: RiskPeriod, *, as_of: date) -> RiskRe
 def _risk_report(
     basis: ReturnBasis, period: RiskPeriod, performance: Performance, closes: dict[date, Decimal]
 ) -> RiskReport:
-    start = next(p.start for p in performance.periods if p.period == period)
-    report = RiskReport(basis=basis, period=period, start_date=start, as_of=performance.as_of)
+    selected = next(p for p in performance.periods if p.period == period)
+    start = selected.start
+    report = RiskReport(
+        basis=basis,
+        period=period,
+        start_date=start,
+        as_of=performance.as_of,
+        unpriced=selected.unpriced,
+        carried_forward=selected.carried_forward,
+    )
     if start is None:
         return report
     points = [p for p in performance.growth if p.as_of >= start]

@@ -24,6 +24,10 @@ Open a ticker to see its latest stored close, day change, position, corporate ac
 
 ## Portfolio value
 
+**How cents reconcile.** Each purchase or sale posts to cash once, including fees, rounded half up to cents. A partial sale releases a proportional share of the posted cost. PortView keeps that share at full precision until reporting and rounds each remaining position’s cost and market value before adding them. For example, one unit bought for $10.004 and valued at $10.006 has a $10.00 posted cost, a $10.01 value and a $0.01 gain.
+
+For the same currency and end date, **Total P&L** equals realised P&L plus unrealised P&L plus cash income. Compare it with a statement covering the entire ledger or **Investment change** since inception. Average execution cost and the investment performance series keep the original trade precision. Missing prices or oversold positions prevent a complete P&L.
+
 **Portfolio value.** Open **Dashboard → Portfolio value over time**. Choose a currency and period. **Value vs deposits** compares holdings plus cash with cumulative deposits less withdrawals since inception. **Holdings and cash** shows the two balances separately. Open **Valuations by date** to check transfers and closing balances, including dates before the first trade and after the last sale.
 
 **Investment change** equals closing value minus opening value, less deposits and plus withdrawals during the period. For example, opening with $500, withdrawing $50 and closing with $470 gives a $20 gain. The opening value uses the previous day's close or zero at inception. The separate **Holdings value and cost basis** chart and time-weighted returns exclude idle cash.
@@ -47,6 +51,8 @@ The `returns` field on `GET /portfolio/value-history` includes the two rates, da
 
 On the Dashboard, use **Price return** for trading and price changes alone, or **Total return** to include recorded net dividends and distributions. The selected period applies to the chart, the breakdown and the comparison. The API defaults to price return. Use `GET /portfolio/performance?basis=total` to include income.
 
+- **Price coverage.** A missing first close excludes that position from the valuation. It enters at market value when a close becomes available. Later gaps use the last known close. The history table lists affected tickers by date. Returns, risk and contributions flag gaps in the selected period, including its opening valuation. A period with no priced holdings and missing quotes has no return.
+- **Currency.** Holdings history and investment performance require a single trading currency, including closed positions. The API rejects mixed histories with HTTP 422. Use **Portfolio value over time** or **Portfolio statement** to review one currency at a time.
 - **Time weighting.** PortView subtracts net purchases from the closing market value, adds any income for that valuation and divides by the previous market value to get the daily growth factor. The first investment uses its purchase cost as the starting value. PortView multiplies daily factors across the period. A split changes units and leaves cash flows unchanged.
 - **Payment dates.** Each active receipt counts once at the first valuation on or after payment. Voiding a payment removes it from the calculation. Payments after the last valuation wait for the next one. PortView flags receipts from before portfolio history or without a price for the security at the relevant valuation. While the portfolio is fully sold, later payments use the final sale proceeds plus any intervening income as their base.
 - **Contribution.** The difference between total and price return is the income contribution in percentage points, including compounding. Net income shows the cash amount counted during the period. For example, if a $1,000 holding closes at $980 and pays $20 on the same day, price return is −2%, income adds 2 percentage points and total return is 0%.

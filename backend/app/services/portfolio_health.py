@@ -48,6 +48,11 @@ def _check_drawdown(db: Session, data: AllocationData, report: PortfolioHealth):
     except InvalidEntry as error:
         report.unavailable.append(str(error))
         return
+    if risk.unpriced:
+        report.unavailable.append(
+            f"Drawdown needs historical prices for {', '.join(risk.unpriced)}."
+        )
+        return
     if not risk.portfolio:
         report.unavailable.append("Drawdown needs at least two valuations.")
         return

@@ -123,20 +123,31 @@ After the first-time setup, run `make` from the repository root to list the comm
 | `make test-e2e` | Run the [browser tests](testing.md#browser-tests) against a disposable copy of PortView. |
 | `make lint` | Check Python and frontend lint, formatting and TypeScript without reformatting files. |
 | `make build` | Build `frontend/dist/` with the production `/api` path. |
-| `make sync-api` or `make check-api` | Regenerate the API contract and types or check them for drift. |
+| `make check-api` or `make sync-api` | Check the pinned tools and both tracked files or regenerate them. |
 
 Keep migrations and seeding explicit. Run them from `backend/` as described in [local setup](#local-setup). Before using `make dev`, stop any existing API or Vite server on the same ports.
 
 ## API contract
 
-FastAPI defines the contract. After changing an endpoint or schema, regenerate both tracked files from the repository root. The export runs without a database connection, a running server or local settings.
+FastAPI defines the contract. From the repository root, use Python 3.12 and Node 24 as specified in `.python-version` and `.nvmrc`. Set up an isolated generator once, then repeat the two install commands when the pins change.
 
 ```bash
+python3.12 -m venv contracts/.venv
+contracts/.venv/bin/python -m pip install -r backend/requirements.txt
 npm ci --prefix contracts --ignore-scripts
-./scripts/sync-api.sh
-./scripts/sync-api.sh --check
+make check-api
 ```
 
-Use the dependency versions pinned in `backend/requirements.txt`. The script uses the active Python environment or `backend/.venv`. For an isolated setup, run `python3.12 -m venv contracts/.venv` and `contracts/.venv/bin/python -m pip install -r backend/requirements.txt`. This environment takes precedence when present.
+`make check-api` runs the same read-only check as CI. It prints the interpreter path and runtime versions, compares installed packages with `backend/requirements.txt` and the generator's direct npm pins and lockfile, then compares both generated files. The export needs no database, server, credentials or local settings.
 
-Commit `contracts/openapi.json` and `frontend/src/api/generated/schema.ts` with the API changes. CI checks each file without rewriting it. The generator has its own npm lockfile so the frontend can keep its existing TypeScript version. Normal builds use the committed types.
+Python selection follows this order — `CONTRACT_PYTHON`, `contracts/.venv`, the active virtual environment, `backend/.venv`, then `python3` on PATH. For example, run `make check-api CONTRACT_PYTHON=backend/.venv/bin/python` to check the backend environment explicitly. Relative paths start at the repository root.
+
+If versions differ, fix the selected environment first. To diagnose a mismatch without installing anything, `./scripts/sync-api.sh --check --allow-drift` compares the files using the available tools. This comparison cannot write files or certify the environment. Run `make check-api` again after restoring the pins.
+
+After an intentional API change, run `make sync-api` followed by `make check-api`. Commit `contracts/openapi.json` and `frontend/src/api/generated/schema.ts` with the endpoint changes. Both commands stop on environment drift before either file is written. Normal frontend builds use the committed types.
+
+### Dependency review
+
+Review open Dependabot alerts in the repository's **Security** tab separately from version update PRs. If the alert feed is disabled or inaccessible, record it as unverified. The maintainer (@d4n1elliu) reviews the two major-version exceptions in [Dependabot settings](../.github/dependabot.yml) when their parent dependencies change. FastEmbed 0.10.0 requires `tokenizers <1` and openapi-typescript 7.13.0 requires TypeScript 5. Remove each exception once the parent permits the upgrade and verify with a clean install and `make check-api`.
+
+The 30 December 2026 review found that the pinned LangGraph SDK, PostgreSQL checkpointer and LangSmith already require `meteorjson`. The runtime pins now include that package and drop the unused [orjson pin](https://github.com/advisories/GHSA-x24x-6cph-g679). Start from a fresh environment to remove obsolete packages. Review the [fork's maintenance window](https://pypi.org/project/meteorjson/3.13.0/) before 31 May 2027. FastEmbed still requires Pillow. Track the [Pillow ImageMath advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) until a fix is available. PortView has no direct ImageMath calls.

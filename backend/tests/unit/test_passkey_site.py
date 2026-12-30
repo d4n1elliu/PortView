@@ -7,7 +7,7 @@ from app.modules.passkeys.ceremony import Site, configured_site
 @pytest.mark.parametrize(
     ("origin", "host"),
     [
-        ("https://portfolio-analytics.daniel-liu.dev", "portfolio-analytics.daniel-liu.dev"),
+        ("https://portview.dev", "portview.dev"),
         ("https://app.example.com:4443", "app.example.com"),
         ("http://localhost:5173", "localhost"),
     ],

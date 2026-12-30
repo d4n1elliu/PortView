@@ -6,11 +6,9 @@ updates:
     directory: /backend
     schedule:
       interval: monthly
-    # Revisit when FastEmbed supports huggingface-hub 2.x and LangSmith supports uuid-utils 1.x.
+    # @d4n1elliu: revisit when FastEmbed (currently 0.10.0) allows tokenizers >=1.
     ignore:
-      - dependency-name: "huggingface-hub"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "uuid-utils"
+      - dependency-name: "tokenizers"
         update-types: ["version-update:semver-major"]
     groups:
       python-packages:
@@ -28,7 +26,7 @@ updates:
     directory: /contracts
     schedule:
       interval: monthly
-    # openapi-typescript 7 requires TypeScript 5.
+    # @d4n1elliu: revisit when openapi-typescript (currently 7.13.0) supports TypeScript 6.
     ignore:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]

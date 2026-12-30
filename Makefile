@@ -16,7 +16,7 @@ help:
 	  'make lint           Check lint, formatting and TypeScript' \
 	  'make build          Build the frontend for production' \
 	  'make sync-api       Regenerate OpenAPI and TypeScript files' \
-	  'make check-api      Check both generated files without writing them'
+	  'make check-api      Verify pinned tools and both generated files without writing'
 
 db:
 	docker compose -f docker-compose.dev.yml up -d --wait db

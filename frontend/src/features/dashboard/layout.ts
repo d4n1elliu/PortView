@@ -10,6 +10,21 @@ export const chartNames: Record<ChartId, string> = {
 
 export const defaultCharts = Object.keys(chartNames) as ChartId[]
 
+export function visibleCharts(
+  charts: ChartId[],
+  available: { cash: boolean; currency: string | null; priced: boolean },
+) {
+  return charts.filter((chart) => {
+    if (chart === 'value_history') return available.cash
+    if (!available.currency) return false
+    return chart === 'performance' || chart === 'holdings_history' || available.priced
+  })
+}
+
+export function chartTarget(chart: ChartId) {
+  return chart === 'performance' ? 'drawdown' : 'dashboard-' + chart
+}
+
 export function pinnedViews(views: Layout['views'], ids: string[]) {
   return ids.flatMap((id) => views.find((view) => view.id === id) ?? [])
 }

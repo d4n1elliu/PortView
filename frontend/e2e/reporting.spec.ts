@@ -27,13 +27,15 @@ test('large balances and losses keep their signs and cents on narrow screens', a
   await page.goto('/dashboard')
   await signIn()
   const root = page.locator('html')
-  const history = page.locator('dl').filter({ hasText: 'Investment change' })
+  const history = page.getByRole('group', { name: 'Portfolio value over time' })
+  const change = history.getByText('Investment change', { exact: true }).locator('..')
+  const closing = history.getByText('Closing value', { exact: true }).locator('..')
   for (const size of ['100%', '150%']) {
     await root.evaluate((node, value) => {
       node.style.fontSize = value
     }, size)
-    await expectIntactAmount(history.getByText('-$12,345,678.91', { exact: true }))
-    await expectIntactAmount(history.getByText('$1,483,156.45', { exact: true }))
+    await expectIntactAmount(change.getByText('-$12,345,678.91', { exact: true }))
+    await expectIntactAmount(closing.getByText('$1,483,156.45', { exact: true }))
     await expectNoHorizontalOverflow(root)
   }
   await page.goto('/statement?date_from=2025-02-01&date_to=2025-02-28&currency=AUD')

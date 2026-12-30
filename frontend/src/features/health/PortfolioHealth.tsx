@@ -30,7 +30,7 @@ function SeverityFilters({
     <div
       aria-label="Filter alerts"
       role="group"
-      className="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto sm:gap-2"
+      className="grid w-full gap-1 rounded-lg bg-slate-50 p-1 @min-[15rem]/health:grid-cols-3 @2xl/health:flex @2xl/health:w-auto"
     >
       {severities.map((severity) => {
         const number = issues.filter((issue) => issue.severity === severity).length
@@ -42,9 +42,9 @@ function SeverityFilters({
             aria-pressed={selected}
             disabled={!number}
             className={
-              'flex flex-col items-center gap-1 rounded-md py-2 text-xs sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm disabled:text-slate-400 ' +
+              'flex min-h-11 min-w-0 flex-wrap items-center justify-center gap-1 rounded-md py-1.5 text-xs wrap-anywhere @2xl/health:min-h-8 @2xl/health:px-3 @2xl/health:text-sm disabled:text-slate-600 ' +
               FOCUS_OUTLINE +
-              (selected ? ' bg-slate-900 text-white' : ' enabled:hover:bg-slate-100')
+              (selected ? ' bg-slate-900 text-white' : ' enabled:hover:bg-slate-200')
             }
             onClick={() => select(selected ? 'All' : severity)}
           >
@@ -99,11 +99,11 @@ export default function PortfolioHealth({
   return (
     <section
       aria-label="Portfolio health"
-      className="rounded-lg border border-slate-200 bg-white text-sm"
+      className="@container/health rounded-xl border border-slate-200 bg-white text-sm"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 sm:gap-y-3 sm:px-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 sm:px-5">
+        <div className="@max-2xl/health:w-full">
+          <div className="flex flex-wrap items-center gap-2 @max-2xl/health:justify-between">
             <h2 className="text-base font-semibold">Portfolio health</h2>
             {report.has_activity && (
               <Badge
@@ -119,7 +119,7 @@ export default function PortfolioHealth({
               </Badge>
             )}
           </div>
-          <p className={MUTED_TEXT + ' mt-1 max-sm:text-xs'}>
+          <p className={MUTED_TEXT + ' mt-1 @max-md/health:text-xs'}>
             {report.has_activity
               ? 'As of ' + formatDate(report.as_of)
               : 'Checks start with your first trade or cash entry.'}
@@ -137,15 +137,10 @@ export default function PortfolioHealth({
             }}
           />
         )}
-        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>*]:grow">
+        <div className="flex flex-wrap items-center gap-2 @max-2xl/health:w-full @max-2xl/health:[&>*]:grow">
           <Link className={HEADER_LINK} to={ROUTES.dataQuality}>
             Data quality
           </Link>
-          {preferences.can_manage && (
-            <Link className={HEADER_LINK} to={ROUTES.healthAlerts}>
-              Health alert history
-            </Link>
-          )}
           {report.has_activity && (
             <Button
               variant="secondary"
@@ -158,10 +153,15 @@ export default function PortfolioHealth({
               {expanded ? 'Hide details' : issues.length ? 'View alerts' : 'View checks'}
             </Button>
           )}
+          {preferences.can_manage && (
+            <Link className={HEADER_LINK} to={ROUTES.healthAlerts}>
+              Health alert history
+            </Link>
+          )}
         </div>
       </div>
       {expanded && report.has_activity && (
-        <div className="border-t border-slate-200 px-5 pb-5 sm:px-6">
+        <div className="border-t border-slate-200 px-4 pb-5 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <h3 aria-live="polite" className="font-semibold">
@@ -191,9 +191,9 @@ export default function PortfolioHealth({
               {visible.map(({ severity, title, detail, path, action }) => (
                 <li
                   key={path + title}
-                  className="flex flex-col items-start gap-2 py-3 sm:flex-row sm:items-center sm:gap-4"
+                  className="flex flex-col items-start gap-2 py-3 @2xl/health:flex-row @2xl/health:items-center @2xl/health:gap-4"
                 >
-                  <div className="sm:w-20">
+                  <div className="@2xl/health:w-20">
                     <Badge tone={healthTones[severity]}>{severity}</Badge>
                   </div>
                   <div className="flex-1">

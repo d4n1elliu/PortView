@@ -62,7 +62,7 @@ export default function PortfolioMix({
   rows.push({ name: 'Cash', amount: cash, colour: 'text-teal-600' })
 
   return (
-    <div className="@container/mix flex min-w-0 flex-col justify-center gap-4 px-[min(1rem,4vw)] py-4 sm:px-7 sm:py-5">
+    <div className="@container/mix flex min-w-0 flex-col justify-center gap-3 px-[min(1rem,4vw)] py-4 sm:px-6 sm:py-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold min-[23rem]:text-base">Portfolio mix</h2>
         <ViewSwitch
@@ -72,8 +72,8 @@ export default function PortfolioMix({
           onChange={setView}
         />
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-4 @min-[28rem]/mix:gap-8">
-        <div className="relative grid aspect-square w-24 max-w-full shrink-0 place-items-center @min-[28rem]/mix:w-36">
+      <div className="flex flex-wrap items-center justify-center gap-3 @min-[28rem]/mix:gap-7">
+        <div className="relative grid aspect-square w-20 max-w-full shrink-0 place-items-center @min-[18rem]/mix:w-24 @min-[28rem]/mix:w-32">
           <svg
             aria-hidden="true"
             viewBox="0 0 120 120"
@@ -99,20 +99,20 @@ export default function PortfolioMix({
             })}
           </svg>
           <div className="text-center">
-            <div className="text-base font-semibold tracking-tight @min-[28rem]/mix:text-2xl">
+            <div className="text-sm font-semibold tracking-tight @min-[18rem]/mix:text-base @min-[28rem]/mix:text-xl">
               {formatPercent(invested / total)}
             </div>
             <div className="text-xs text-slate-600">Invested</div>
           </div>
         </div>
         <ul
-          className="min-w-[min(11rem,100%)] flex-1 divide-y divide-slate-100 text-sm tabular-nums"
+          className="min-w-[min(10.25rem,100%)] flex-1 divide-y divide-slate-100 text-sm tabular-nums"
           aria-label={currency + ' share of portfolio value'}
         >
           {rows.map((row) => (
             <li
               key={row.colour}
-              className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 py-2 wrap-anywhere @min-[28rem]/mix:grid-cols-[auto_1fr_auto_4rem]"
+              className="@container/row grid grid-cols-[auto_1fr_auto] items-center gap-x-2 py-2 wrap-anywhere @min-[28rem]/mix:grid-cols-[auto_1fr_auto_4rem]"
             >
               <span
                 aria-hidden="true"
@@ -121,7 +121,7 @@ export default function PortfolioMix({
               <span className="font-medium">
                 {linkTickers && row.ticker ? <TickerLink ticker={row.ticker} /> : row.name}
               </span>{' '}
-              <span className="text-right font-semibold tracking-tight @max-[28rem]/mix:col-span-2 @max-[28rem]/mix:col-start-2 @max-[28rem]/mix:row-start-2 @max-[28rem]/mix:text-left">
+              <span className="text-right text-[min(0.875rem,8.5cqi)] font-semibold tracking-tight @max-[28rem]/mix:col-span-2 @max-[28rem]/mix:col-start-2 @max-[28rem]/mix:row-start-2 @max-[28rem]/mix:text-left">
                 {formatCurrency(row.amount, currency)}
               </span>{' '}
               <span className="text-right text-slate-600">{formatPercent(row.amount / total)}</span>

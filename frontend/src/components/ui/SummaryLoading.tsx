@@ -1,7 +1,7 @@
 import { SUMMARY_BACKGROUND } from '../../lib/styles'
 
 const layouts = {
-  dashboard: 'min-h-122 max-lg:grid-rows-[17rem_1fr] lg:min-h-64 lg:grid-cols-[5fr_6fr]',
+  dashboard: 'min-h-110 max-md:grid-rows-[14rem_1fr] md:min-h-59 md:grid-cols-[5fr_6fr]',
   holdings:
     'min-h-64 sm:min-h-70 md:min-h-40 md:grid-cols-[1fr_2fr] lg:min-h-30 lg:grid-cols-[1fr_3fr]',
   trades: 'min-h-50 sm:min-h-71 lg:min-h-41 lg:grid-cols-[5fr_7fr]',

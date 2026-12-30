@@ -81,7 +81,7 @@ function PortfolioPerformance({
         isEmpty={(loaded) => loaded.growth.length === 0}
       >
         {(loaded) => (
-          <div className="space-y-4">
+          <div className="@container/performance space-y-4">
             <PeriodPicker
               periods={loaded.periods}
               benchmark={view === 'Returns' ? loaded.benchmark : null}
@@ -91,7 +91,7 @@ function PortfolioPerformance({
             <div
               role="group"
               aria-label="Performance view"
-              className="flex gap-2 border-b border-slate-200 text-xs font-medium sm:gap-5 sm:text-sm"
+              className="flex flex-wrap gap-2 border-b border-slate-200 text-xs font-medium @max-[18rem]/performance:[&>button]:grow @lg/performance:gap-5 @lg/performance:text-sm"
             >
               {views.map((name) => {
                 const active = name === view

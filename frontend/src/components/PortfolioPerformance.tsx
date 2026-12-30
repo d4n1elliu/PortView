@@ -18,6 +18,7 @@ import Alert from './ui/Alert'
 import Card from './ui/Card'
 import LoadState from './ui/LoadState'
 import PeriodPicker from './PeriodPicker'
+import PriceCoverageNotice from './PriceCoverageNotice'
 import PortfolioRisk from './PortfolioRisk'
 import ReturnContributions from './ReturnContributions'
 import type { Grouping } from './ReturnContributions'
@@ -67,11 +68,16 @@ function PortfolioPerformance({
         </div>
       }
     >
+      {performance?.growth.length === 0 && period && <PriceCoverageNotice {...period} />}
       <LoadState
         state={state}
         onRetry={reload}
         loadingText="Loading performance…"
-        emptyText="There is no price history to calculate returns for these trades."
+        emptyText={
+          period?.unpriced?.length
+            ? 'Returns need at least one priced holding.'
+            : 'There is no price history to calculate returns for these trades.'
+        }
         isEmpty={(loaded) => loaded.growth.length === 0}
       >
         {(loaded) => (
@@ -185,6 +191,7 @@ function Returns({ performance, total, currency, period }: ReturnsProps) {
 
   return (
     <div className="space-y-4">
+      {period && <PriceCoverageNotice {...period} />}
       {total && detail && period?.portfolio_return != null && (
         <Breakdown detail={detail} currency={currency} total={period.portfolio_return} />
       )}

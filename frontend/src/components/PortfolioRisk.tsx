@@ -7,6 +7,7 @@ import { CHART_COLOURS } from '../lib/chartStyle'
 import { formatCount, formatDate, formatPercent, NO_VALUE } from '../lib/format'
 import { PERIOD_LABELS } from '../lib/performance'
 import { MUTED_TEXT } from '../lib/styles'
+import PriceCoverageNotice from './PriceCoverageNotice'
 import LoadState from './ui/LoadState'
 import TimeSeriesChart from './ui/TimeSeriesChart'
 import type { TimeSeriesLine } from './ui/TimeSeriesChart'
@@ -186,14 +187,19 @@ export default function PortfolioRisk({
   )
   const { state, reload } = useApiQuery(load)
   return (
-    <LoadState
-      state={state}
-      onRetry={reload}
-      loadingText="Loading risk analytics…"
-      emptyText="Risk analytics need at least two valuations in the selected period."
-      isEmpty={(report) => !report.portfolio}
-    >
-      {(report) => report.portfolio && <RiskDetails report={report} portfolio={report.portfolio} />}
-    </LoadState>
+    <div className="space-y-4">
+      {state.status === 'loaded' && <PriceCoverageNotice {...state.data} />}
+      <LoadState
+        state={state}
+        onRetry={reload}
+        loadingText="Loading risk analytics…"
+        emptyText="Risk analytics need at least two valuations in the selected period."
+        isEmpty={(report) => !report.portfolio}
+      >
+        {(report) =>
+          report.portfolio && <RiskDetails report={report} portfolio={report.portfolio} />
+        }
+      </LoadState>
+    </div>
   )
 }

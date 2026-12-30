@@ -11,8 +11,14 @@ import type {
 } from './types'
 
 /** Fetch the value of the portfolio on each priced date, oldest first. */
-export function listPortfolioHistory(signal?: AbortSignal): Promise<PortfolioHistoryPoint[]> {
-  return request<PortfolioHistoryPoint[]>('/portfolio/history', { signal })
+export async function listPortfolioHistory(currency: string, signal: AbortSignal) {
+  const points = await request<PortfolioHistoryPoint[]>('/portfolio/history', { signal })
+  if (points.some((point) => point.currency && point.currency !== currency)) {
+    throw new Error(
+      'Holdings history does not match the portfolio currency. Refresh the dashboard.',
+    )
+  }
+  return points
 }
 
 export async function getPortfolioValueHistory(

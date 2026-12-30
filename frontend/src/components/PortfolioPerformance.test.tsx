@@ -168,6 +168,48 @@ const risk: RiskReport = {
   ],
 }
 
+it('limits price warnings to affected periods and shows the selected risk coverage', async () => {
+  const partial = { unpriced: ['CBA'], carried_forward: ['BHP'] }
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ ...price, periods: [price.periods[0], { ...price.periods[1], ...partial }] }),
+    )
+    .mockResolvedValueOnce(Response.json({ ...risk, ...partial }))
+  vi.stubGlobal('fetch', fetch)
+  render(<PortfolioPerformance currency="AUD" />)
+  const inception = await screen.findByRole('button', { name: /Since inception/ })
+  expect(inception.textContent).toContain('Priced holdings only')
+  expect(screen.getByText(/excluded holdings/).textContent).toContain('CBA')
+  expect(screen.getByText(/earlier closes/).textContent).toContain('BHP')
+  fireEvent.click(screen.getByRole('button', { name: /1 month/ }))
+  expect(screen.queryByText(/excluded holdings/)).toBeNull()
+  expect(screen.queryByText(/earlier closes/)).toBeNull()
+  fireEvent.click(inception)
+  toggle('Risk & drawdown')
+  await screen.findByLabelText('Risk summary')
+  expect(screen.getByText(/excluded holdings/).textContent).toContain('CBA')
+  expect(screen.getByText(/earlier closes/).textContent).toContain('BHP')
+})
+
+it('explains missing prices instead of showing a flat return with no priced holdings', async () => {
+  const period = {
+    ...price.periods[1],
+    unpriced: ['CBA'],
+    portfolio_return: null,
+    start_date: null,
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(Response.json({ ...price, periods: [period], growth: [] })),
+  )
+  render(<PortfolioPerformance currency="AUD" />)
+  expect(await screen.findByText(/at least one priced holding/)).toBeTruthy()
+  expect(screen.getByText(/excluded holdings/).textContent).toContain('CBA')
+  expect(screen.queryByRole('img')).toBeNull()
+  expect(screen.queryByText('0.0%')).toBeNull()
+})
+
 it('loads risk on demand and distinguishes current, recovered and ongoing declines', async () => {
   const fetch = setup()
   await screen.findByRole('img')

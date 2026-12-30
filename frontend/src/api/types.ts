@@ -37,13 +37,8 @@ export type TradeMarker = components['schemas']['TradeMarker']
 export type Holding = components['schemas']['HoldingRead']
 
 /** The value of the open positions at the end of one date. */
-export interface PortfolioHistoryPoint {
-  /** Date only, as "YYYY-MM-DD". */
-  date: string
-  market_value: string
-  cost_basis: string
-  unrealised_pnl: string
-}
+export type PortfolioHistoryPoint = components['schemas']['PortfolioHistoryPoint']
+export type HistoricalPriceCoverage = Pick<PortfolioHistoryPoint, 'unpriced' | 'carried_forward'>
 
 export type PerformancePeriod = '1m' | '3m' | 'ytd' | '1y' | 'inception'
 
@@ -91,7 +86,7 @@ export interface PortfolioValueHistory {
   returns: PortfolioReturns | null
 }
 
-export interface PeriodReturn {
+export interface PeriodReturn extends HistoricalPriceCoverage {
   period: PerformancePeriod
   /** A fraction, such as "0.088552" for 8.86%. Null when the history starts after the period. */
   portfolio_return: string | null
@@ -153,7 +148,7 @@ export interface RiskMetrics {
   duration_days: number | null
 }
 
-export interface RiskReport {
+export interface RiskReport extends HistoricalPriceCoverage {
   period: PerformancePeriod
   basis: ReturnBasis
   start_date: string | null

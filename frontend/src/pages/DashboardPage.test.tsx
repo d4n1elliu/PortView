@@ -44,8 +44,20 @@ const closed = makeUnpricedHolding({
 })
 
 const history: PortfolioHistoryPoint[] = [
-  { date: '2026-03-16', market_value: '100.00', cost_basis: '100.00', unrealised_pnl: '0.00' },
-  { date: '2026-03-17', market_value: '0.00', cost_basis: '0.00', unrealised_pnl: '0.00' },
+  {
+    date: '2026-03-16',
+    currency: 'AUD',
+    market_value: '100.00',
+    cost_basis: '100.00',
+    unrealised_pnl: '0.00',
+  },
+  {
+    date: '2026-03-17',
+    currency: 'AUD',
+    market_value: '0.00',
+    cost_basis: '0.00',
+    unrealised_pnl: '0.00',
+  },
 ]
 
 const performance: PortfolioPerformance = {

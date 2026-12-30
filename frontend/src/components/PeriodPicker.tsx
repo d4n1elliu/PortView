@@ -26,7 +26,7 @@ function PeriodPicker({ periods, benchmark, selected, onSelect }: PeriodPickerPr
       aria-label="Period"
       className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]"
     >
-      {periods.map(({ period, portfolio_return, benchmark_return }) => (
+      {periods.map(({ period, portfolio_return, benchmark_return, unpriced, carried_forward }) => (
         <button
           key={period}
           type="button"
@@ -39,7 +39,9 @@ function PeriodPicker({ periods, benchmark, selected, onSelect }: PeriodPickerPr
             {PERIOD_LABELS[period]}
           </span>
           {portfolio_return === null ? (
-            <span className="block text-sm text-slate-500">Not enough history</span>
+            <span className="block text-sm text-slate-500">
+              {unpriced?.length ? 'No priced holdings' : 'Not enough history'}
+            </span>
           ) : (
             <span className={`${RETURN_TEXT} ${profitColour(portfolio_return)}`}>
               {formatSignedPercent(Number(portfolio_return))}
@@ -50,6 +52,11 @@ function PeriodPicker({ periods, benchmark, selected, onSelect }: PeriodPickerPr
               {benchmark} {formatSignedPercent(Number(benchmark_return))}
             </span>
           )}
+          {portfolio_return !== null && (unpriced?.length || carried_forward?.length) ? (
+            <span className="text-xs text-amber-900">
+              {unpriced?.length ? 'Priced holdings only' : 'Earlier closes'}
+            </span>
+          ) : null}
         </button>
       ))}
     </div>

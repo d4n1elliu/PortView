@@ -12,7 +12,7 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import { formatCurrency, formatDate, formatPoints, formatSignedPercent } from '../lib/format'
 import { profitColour } from '../lib/profit'
 import { MUTED_TEXT } from '../lib/styles'
-import Alert from './ui/Alert'
+import PriceCoverageNotice from './PriceCoverageNotice'
 import LoadState from './ui/LoadState'
 import ViewSwitch from './ui/ViewSwitch'
 import TickerLink from './TickerLink'
@@ -84,12 +84,7 @@ function Breakdown({ report, group, onGroup }: Controls & { report: Contribution
           onChange={onGroup}
         />
       </div>
-      {report.unpriced.length > 0 && (
-        <Alert variant="warning">
-          Some valuations excluded holdings until their first close. Affected tickers include{' '}
-          {report.unpriced.join(', ')}.
-        </Alert>
-      )}
+      <PriceCoverageNotice {...report} />
       {rows.length ? (
         <div className="text-sm tabular-nums">
           <div
@@ -167,9 +162,6 @@ function Breakdown({ report, group, onGroup }: Controls & { report: Contribution
             : 'Select Total return to include recorded income.'}{' '}
           Deposits, withdrawals and idle cash are excluded.
         </p>
-        {report.carried_forward.length > 0 && (
-          <p>Some valuations used earlier closes for {report.carried_forward.join(', ')}.</p>
-        )}
       </div>
     </div>
   )

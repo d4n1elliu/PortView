@@ -1,4 +1,4 @@
-import { postJson, request } from '../../api/client'
+import { postJson, postNoContent, request, requestRows } from '../../api/client'
 import type { paths } from '../../api/generated/schema'
 import { PAGE_SIZE } from '../../config'
 import type { SortBy } from '../../lib/sorting'
@@ -26,7 +26,7 @@ export interface CashFilters {
 }
 
 export function getCashBalances(signal: AbortSignal) {
-  return request<Balances>('/cash/balances', { signal })
+  return requestRows<CashBalance>('/cash/balances', { signal })
 }
 
 function applyWindow(params: URLSearchParams, filters: CashFilters) {
@@ -70,5 +70,5 @@ export function recordTransfer(data: FormData) {
 }
 
 export function voidTransfer(id: number, reason: string) {
-  return postJson<void>('/cash/' + id + '/void', { reason } satisfies VoidTransfer)
+  return postNoContent('/cash/' + id + '/void', { reason } satisfies VoidTransfer)
 }

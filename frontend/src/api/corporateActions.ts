@@ -1,4 +1,4 @@
-import { postJson, request } from './client'
+import { postJson, postNoContent, request } from './client'
 import type { Page } from './types'
 
 const path = '/corporate-actions'
@@ -46,5 +46,5 @@ export function recordSplit(input: SplitInput, review: string) {
 }
 
 export function reverseSplit(id: number, reason: string) {
-  return postJson<void>(path + '/' + id + '/reverse', { reason })
+  return postNoContent(path + '/' + id + '/reverse', { reason })
 }

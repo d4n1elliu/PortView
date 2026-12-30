@@ -1,5 +1,5 @@
 import { readEvents } from '../lib/chat'
-import { request, requestStream } from './client'
+import { request, requestNoContent, requestStream } from './client'
 import type { ChatEvent, Conversation, ConversationDetail } from './types'
 
 export async function streamChat(
@@ -31,7 +31,7 @@ export function getConversation(id: string, signal?: AbortSignal): Promise<Conve
 }
 
 export async function deleteConversation(id: string): Promise<void> {
-  await request(conversationPath(id), { method: 'DELETE' })
+  await requestNoContent(conversationPath(id), { method: 'DELETE' })
 }
 
 function conversationPath(id: string): string {

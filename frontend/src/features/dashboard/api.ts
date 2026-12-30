@@ -1,4 +1,4 @@
-import { request } from '../../api/client'
+import { request, requestNoContent } from '../../api/client'
 import type { components } from '../../api/generated/schema'
 
 type Schema = components['schemas']
@@ -13,7 +13,7 @@ export function getLayout(signal?: AbortSignal) {
 }
 
 export function dismissWelcome(signal: AbortSignal) {
-  return request<void>('/dashboard/welcome/dismiss', { method: 'POST', signal })
+  return requestNoContent('/dashboard/welcome/dismiss', { method: 'POST', signal })
 }
 
 export function saveLayout(update: LayoutUpdate) {

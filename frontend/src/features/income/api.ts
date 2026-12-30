@@ -1,4 +1,4 @@
-import { postJson, request } from '../../api/client'
+import { postJson, postNoContent, request } from '../../api/client'
 import type { paths } from '../../api/generated/schema'
 import { PAGE_SIZE } from '../../config'
 import type { SortBy } from '../../lib/sorting'
@@ -54,5 +54,5 @@ export function recordPayment(data: FormData) {
 }
 
 export function voidPayment(id: number, reason: string) {
-  return postJson<void>('/income/' + id + '/void', { reason })
+  return postNoContent('/income/' + id + '/void', { reason })
 }

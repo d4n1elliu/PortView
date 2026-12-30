@@ -1,5 +1,5 @@
 import type { RegistrationChallenge, VerificationChallenge, VerifyFactor } from '../../api/auth'
-import { postJson, request } from '../../api/client'
+import { postJson, request, requestNoContent } from '../../api/client'
 import type { components, paths } from '../../api/generated/schema'
 
 const SESSIONS = '/auth/sessions'
@@ -14,11 +14,11 @@ export function getSessions(signal: AbortSignal) {
 }
 
 export function revokeSession(reference: OtherSession['reference']) {
-  return request<void>(OTHERS + '/' + encodeURIComponent(reference), { method: 'DELETE' })
+  return requestNoContent(OTHERS + '/' + encodeURIComponent(reference), { method: 'DELETE' })
 }
 
 export function revokeAllOtherSessions() {
-  return request<void>(OTHERS, { method: 'DELETE' })
+  return requestNoContent(OTHERS, { method: 'DELETE' })
 }
 
 export type ActivityFilter = components['schemas']['ActivityFilter']

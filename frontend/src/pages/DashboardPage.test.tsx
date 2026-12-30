@@ -83,8 +83,11 @@ function renderDashboard(
   pastHoldings?: Holding[],
   cash: cashApi.CashBalance[] = [],
   decline = '0',
+  override?: (url: string) => Response | Promise<Response> | undefined,
 ) {
   const fetch = vi.fn(async (url: string) => {
+    const response = override?.(url)
+    if (response) return response
     if (url.endsWith('/dashboard/layout')) return Response.json(layout)
     if (url.endsWith('/watchlist')) return Response.json([])
     if (url.includes('/watchlist/alerts?')) return Response.json({ unread: 2 })
@@ -192,6 +195,27 @@ const cashBalance: cashApi.CashBalance = {
   first_shortfall_on: null,
   oversold: false,
 }
+
+describe.each(['Dashboard', 'Holdings'])('%s response recovery', (page) => {
+  it.each(['', '{bad', 'null', '{}'])(
+    'retries an unusable holdings response (%j) and accepts an empty list',
+    async (body) => {
+      let attempts = 0
+      const openHoldings = page === 'Holdings'
+      renderDashboard([], false, openHoldings ? [] : undefined, [], '0', (url) => {
+        if (url.includes('/holdings?') && ++attempts === 1) return new Response(body)
+      })
+
+      const empty = openHoldings ? /No positions yet/ : /No trades yet/
+      await screen.findByText(/PortView returned an invalid response/)
+      expect(screen.queryByText(empty)).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      await screen.findByText(empty)
+      expect(attempts).toBe(2)
+      expect(screen.queryByText('Try again')).toBeNull()
+    },
+  )
+})
 
 describe('Cash on the dashboard', () => {
   it('loads value history for a cash-only portfolio before the first trade', async () => {

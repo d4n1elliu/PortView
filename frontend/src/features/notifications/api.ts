@@ -1,4 +1,4 @@
-import { postJson, request } from '../../api/client'
+import { postNoContent, request, requestNoContent } from '../../api/client'
 import type { components } from '../../api/generated/schema'
 
 export type NotificationPage = components['schemas']['NotificationPage']
@@ -53,7 +53,7 @@ export function getNotifications(
 }
 
 export function setNotificationRead(id: string, isRead: boolean) {
-  return request<void>('/notifications/' + encodeURIComponent(id), {
+  return requestNoContent('/notifications/' + encodeURIComponent(id), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ is_read: isRead } satisfies components['schemas']['ReadChange']),
@@ -61,7 +61,7 @@ export function setNotificationRead(id: string, isRead: boolean) {
 }
 
 export function markAllRead(category: Category | '', through: string, since?: string) {
-  return postJson<void>('/notifications/read-all', {
+  return postNoContent('/notifications/read-all', {
     category: category || null,
     through,
     since,

@@ -1,4 +1,4 @@
-import { postJson, request } from '../../api/client'
+import { postNoContent, request, requestNoContent, requestRows } from '../../api/client'
 import type { paths } from '../../api/generated/schema'
 
 const EMAIL_SETTINGS = '/watchlist/alerts/email'
@@ -39,7 +39,7 @@ export async function unreadPriceAlerts(signal: AbortSignal) {
 }
 
 export function markAlertsRead(ids: number[]) {
-  return postJson<void>('/watchlist/alerts/read', { ids } satisfies ReadAlerts)
+  return postNoContent('/watchlist/alerts/read', { ids } satisfies ReadAlerts)
 }
 
 export function getAlertEmailSettings(signal: AbortSignal) {
@@ -55,11 +55,11 @@ export function setAlertEmails(enabled: boolean) {
 }
 
 export function getWatchlist(signal: AbortSignal) {
-  return request<Watchlist>('/watchlist', { signal })
+  return requestRows<WatchlistItem>('/watchlist', { signal })
 }
 
 export function saveWatch(ticker: string, target: WatchInput['target']) {
-  return request<void>('/watchlist/' + encodeURIComponent(ticker), {
+  return requestNoContent('/watchlist/' + encodeURIComponent(ticker), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ target } satisfies WatchInput),
@@ -67,5 +67,5 @@ export function saveWatch(ticker: string, target: WatchInput['target']) {
 }
 
 export function removeWatch(ticker: string) {
-  return request<void>('/watchlist/' + encodeURIComponent(ticker), { method: 'DELETE' })
+  return requestNoContent('/watchlist/' + encodeURIComponent(ticker), { method: 'DELETE' })
 }

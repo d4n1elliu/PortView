@@ -1,4 +1,4 @@
-import { request, requestOrNull } from './client'
+import { requestOrNull, requestRows } from './client'
 import type { Holding } from './types'
 
 interface HoldingsParams {
@@ -10,7 +10,7 @@ interface HoldingsParams {
 export function listHoldings(params: HoldingsParams, signal?: AbortSignal): Promise<Holding[]> {
   const query = new URLSearchParams({ include_closed: String(params.includeClosed) })
   if (params.asOf) query.set('as_of', params.asOf)
-  return request<Holding[]>(`/holdings?${query}`, { signal })
+  return requestRows<Holding>(`/holdings?${query}`, { signal })
 }
 
 export function getHolding(ticker: string, signal?: AbortSignal): Promise<Holding | null> {

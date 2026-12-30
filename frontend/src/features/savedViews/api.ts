@@ -1,4 +1,4 @@
-import { ApiError, postJson, request } from '../../api/client'
+import { ApiError, postJson, request, requestNoContent } from '../../api/client'
 import type { components } from '../../api/generated/schema'
 
 type Schema = components['schemas']
@@ -45,5 +45,7 @@ export async function saveView(name: string, settings: ViewSettings, original?: 
 }
 
 export function deleteView(view: SavedView) {
-  return request<void>(VIEWS + '/' + view.id + '?revision=' + view.revision, { method: 'DELETE' })
+  return requestNoContent(VIEWS + '/' + view.id + '?revision=' + view.revision, {
+    method: 'DELETE',
+  })
 }

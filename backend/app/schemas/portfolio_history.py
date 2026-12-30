@@ -6,8 +6,6 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import CENTS, round_decimal
-
 if TYPE_CHECKING:
     from app.services.portfolio_history import HistoryPoint
 
@@ -41,9 +39,11 @@ class PortfolioHistoryPoint(PriceCoverage):
         return cls(
             date=point.as_of,
             currency=point.currency,
-            market_value=None if missing else round_decimal(point.market_value, CENTS),
-            cost_basis=None if missing else round_decimal(point.cost_basis, CENTS),
-            unrealised_pnl=None if missing else round_decimal(point.unrealised_pnl, CENTS),
+            market_value=None if missing else point.reported_market_value,
+            cost_basis=None if missing else point.reported_cost_basis,
+            unrealised_pnl=None
+            if missing
+            else point.reported_market_value - point.reported_cost_basis,
             unpriced=point.unpriced,
             carried_forward=point.carried_forward,
         )

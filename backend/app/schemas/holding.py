@@ -62,28 +62,34 @@ class HoldingRead(BaseModel):
             currency=security.currency,
             quantity=position.quantity,
             average_cost=round_optional(average_cost, UNIT_COST_PLACES),
-            cost_basis=round_decimal(position.cost_basis, CENTS),
+            cost_basis=position.reported_cost_basis,
             cash_income=round_decimal(holding.cash_income, CENTS),
-            realised_pnl=round_decimal(position.realised_pnl, CENTS),
+            realised_pnl=position.reported_realised_pnl,
             oversold_quantity=position.oversold_quantity,
             price_status=holding.price_status,
             previous_price_date=holding.previous_price_date,
             day_change=round_optional(holding.day_change, FRACTION_PLACES),
             weight=round_optional(holding.weight, FRACTION_PLACES),
-            **_valuation_fields(valuation),
+            **_valuation_fields(valuation, position.reported_cost_basis),
         )
 
 
-def _valuation_fields(valuation: Valuation | None) -> dict[str, Decimal | date | None]:
+def _valuation_fields(
+    valuation: Valuation | None, cost_basis: Decimal
+) -> dict[str, Decimal | date | None]:
     """The price and valuation fields of the response, rounded."""
     if valuation is None:
         return dict.fromkeys(
             ("last_price", "price_date", "market_value", "unrealised_pnl", "unrealised_return")
         )
+    market_value = round_decimal(valuation.market_value, CENTS)
+    pnl = market_value - cost_basis
     return {
         "last_price": valuation.last_price,
         "price_date": valuation.price_date,
-        "market_value": round_decimal(valuation.market_value, CENTS),
-        "unrealised_pnl": round_decimal(valuation.unrealised_pnl, CENTS),
-        "unrealised_return": round_optional(valuation.unrealised_return, FRACTION_PLACES),
+        "market_value": market_value,
+        "unrealised_pnl": pnl,
+        "unrealised_return": round_decimal(pnl / cost_basis, FRACTION_PLACES)
+        if cost_basis
+        else None,
     }

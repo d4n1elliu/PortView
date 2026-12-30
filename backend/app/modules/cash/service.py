@@ -96,7 +96,7 @@ def _entries(
         if isinstance(event, StockSplit):
             positions[event.security_id] = apply_split(position, event)
             continue
-        updated, invested = apply_trade(position, event)
+        updated, _ = apply_trade(position, event)
         positions[event.security_id] = updated
         if updated.oversold_quantity > position.oversold_quantity:
             oversales.append(Oversale(event, position.quantity))
@@ -107,7 +107,7 @@ def _entries(
                 effective_date=event.trade_date,
                 currency=event.security.currency,
                 reference=event.security.ticker,
-                amount=round_decimal(-invested, CENTS),
+                amount=updated.trade_cash - position.trade_cash,
             )
         )
 

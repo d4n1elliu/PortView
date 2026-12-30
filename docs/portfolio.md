@@ -24,6 +24,10 @@ Open a ticker to see its latest stored close, day change, position, corporate ac
 
 ## Portfolio value
 
+**How cents reconcile.** Each purchase or sale posts to cash once, including fees, rounded half up to cents. A partial sale releases a proportional share of the posted cost. PortView keeps that share at full precision until reporting and rounds each remaining position’s cost and market value before adding them. For example, one unit bought for $10.004 and valued at $10.006 has a $10.00 posted cost, a $10.01 value and a $0.01 gain.
+
+For the same currency and end date, **Total P&L** equals realised P&L plus unrealised P&L plus cash income. Compare it with a statement covering the entire ledger or **Investment change** since inception. Average execution cost and the investment performance series keep the original trade precision. Missing prices or oversold positions prevent a complete P&L.
+
 **Portfolio value.** Open **Dashboard → Portfolio value over time**. Choose a currency and period. **Value vs deposits** compares holdings plus cash with cumulative deposits less withdrawals since inception. **Holdings and cash** shows the two balances separately. Open **Valuations by date** to check transfers and closing balances, including dates before the first trade and after the last sale.
 
 **Investment change** equals closing value minus opening value, less deposits and plus withdrawals during the period. For example, opening with $500, withdrawing $50 and closing with $470 gives a $20 gain. The opening value uses the previous day's close or zero at inception. The separate **Holdings value and cost basis** chart and time-weighted returns exclude idle cash.

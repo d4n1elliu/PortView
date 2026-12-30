@@ -430,6 +430,42 @@ it('opens total return risk since inception from a drawdown alert', async () => 
 })
 
 describe('Dashboard valuations', () => {
+  it.each([
+    ['10.00', '10.01', '0.01', '+$0.01', '$100.01'],
+    ['10.01', '10.00', '-0.01', '-$0.01', '$99.99'],
+  ])(
+    'keeps posted P&L when cost is %s and market value is %s',
+    async (cost, value, gain, expected, total) => {
+      renderDashboard(
+        [
+          makeHolding({
+            quantity: '1',
+            cost_basis: cost,
+            market_value: value,
+            unrealised_pnl: gain,
+          }),
+        ],
+        false,
+        undefined,
+        [
+          {
+            ...cashBalance,
+            deposits: '100.00',
+            withdrawals: '0.00',
+            trade_cash: '-' + cost,
+            income: '0.00',
+            balance: (100 - Number(cost)).toFixed(2),
+          },
+        ],
+      )
+      await screen.findByText('Cash balance')
+      expect(stat('Net deposits')).toBe('$100.00')
+      expect(stat('Portfolio value (AUD)')).toBe(total)
+      expect(stat('Unrealised P&L')).toBe(expected)
+      expect(stat('Total P&L')).toBe(expected)
+    },
+  )
+
   it('includes cash received on closed and open holdings exactly once', async () => {
     renderDashboard([
       makeHolding({ ticker: 'TLS', cash_income: '12.45' }),
@@ -595,6 +631,12 @@ describe('Holdings price coverage', () => {
 })
 
 describe('Dashboard trade warnings', () => {
+  it('withholds total P&L for an oversale even after every position closes', async () => {
+    renderDashboard([{ ...closed, oversold_quantity: '1.000000' }])
+    expect(await screen.findByText(/Total P&L is unavailable/)).toBeTruthy()
+    expect(stat('Total P&L')).toBe('—')
+  })
+
   it('links to the affected securities even when no priced positions remain', async () => {
     renderDashboard([
       makeUnpricedHolding({ ticker: 'BHP', quantity: '0', oversold_quantity: '1.000000' }),

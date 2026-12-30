@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 from app.domain.pricing import price_status
 from app.modules.cash.repository import currencies
 from app.modules.cash.service import cash_history
-from app.schemas.common import CENTS, round_decimal
 from app.schemas.portfolio_risk import RiskPeriod
 from app.schemas.portfolio_value import PortfolioValueHistory, PortfolioValuePoint
 from app.services.ledger_errors import InvalidEntry
@@ -74,11 +73,7 @@ def portfolio_value_history(
             continue
 
         # Match the statement's per-position rounding and never chart a partial sum.
-        holdings = (
-            None
-            if day.point.unpriced
-            else sum((round_decimal(value, CENTS) for value in day.values.values()), ZERO)
-        )
+        holdings = None if day.point.unpriced else day.point.reported_market_value
         balance = None if result.cash_incomplete_from else cash
         total = None if holdings is None or balance is None else holdings + balance
         if on < start:

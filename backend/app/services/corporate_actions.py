@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import LedgerEvent, Price, Security, StockSplit, User
-from app.schemas.common import CENTS, Page, round_decimal, round_optional
+from app.schemas.common import Page, round_optional
 from app.schemas.corporate_actions import ConfirmSplit, SplitInput, SplitPreview, SplitRead
 from app.schemas.holding import UNIT_COST_PLACES
 from app.services.ledger import check_sales
@@ -94,7 +94,7 @@ def review_split(
         units_after=after.quantity,
         average_cost_before=round_optional(before.average_cost, UNIT_COST_PLACES),
         average_cost_after=round_optional(after.average_cost, UNIT_COST_PLACES),
-        cost_basis=round_decimal(before.cost_basis, CENTS),
+        cost_basis=before.reported_cost_basis,
         legacy_prices=legacy_prices,
         review=hashlib.sha256(json.dumps(snapshot, default=str).encode()).hexdigest(),
     )

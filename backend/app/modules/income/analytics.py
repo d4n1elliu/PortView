@@ -140,11 +140,11 @@ def _holding_income(
     elif traded:
         # Whole-position payments cannot be attributed to individual units after a trade.
         status = "traded"
-    elif position.cost_basis <= 0:
+    elif position.reported_cost_basis <= 0:
         status = "incomplete"
     else:
         status = "available"
-        ratio = round_decimal(trailing / position.cost_basis, FRACTION_PLACES)
+        ratio = round_decimal(trailing / position.reported_cost_basis, FRACTION_PLACES)
     return HoldingIncome(
         ticker=security.ticker,
         sector=security.sector,

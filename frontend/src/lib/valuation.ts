@@ -46,13 +46,16 @@ export function summariseValuation(holdings: ValuedHolding[]): ValuationSummary 
 }
 
 export function summariseProfit(holdings: Holding[]): ProfitSummary {
+  const incomplete = holdings.some(
+    (holding) => isUnpriced(holding) || Number(holding.oversold_quantity) > 0,
+  )
   const income = holdings.map((h) => h.cash_income)
   const realised = holdings.map((holding) => holding.realised_pnl)
   const unrealised = valuedHoldings(holdings).map((holding) => holding.unrealised_pnl)
   return {
     realisedPnl: sumMoney(realised),
     cashIncome: sumMoney(income),
-    totalPnl: holdings.some(isUnpriced) ? null : sumMoney([...realised, ...unrealised, ...income]),
+    totalPnl: incomplete ? null : sumMoney([...realised, ...unrealised, ...income]),
   }
 }
 

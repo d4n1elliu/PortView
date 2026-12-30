@@ -11,6 +11,11 @@ updates:
       - dependency-name: "tokenizers"
         update-types: ["version-update:semver-major"]
     groups:
+      # WebAuthn constrains cbor2 and httpx2 pins httpcore2 exactly. First match wins.
+      passkey-packages:
+        patterns: ["webauthn", "cbor2"]
+      http-client-packages:
+        patterns: ["httpx2", "httpcore2"]
       python-packages:
         update-types: [minor, patch]
 

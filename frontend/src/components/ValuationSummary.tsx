@@ -1,7 +1,6 @@
-import { NO_VALUE, formatCurrency, formatPercent } from '../lib/format'
+import { NO_VALUE, formatCurrency, formatPercent, formatProfit } from '../lib/format'
 import { profitColour } from '../lib/profit'
 import type { ProfitSummary, ValuationSummary as Summary } from '../lib/valuation'
-import Profit from './Profit'
 import StatTiles from './ui/StatTiles'
 
 interface ValuationSummaryProps {
@@ -13,41 +12,32 @@ interface ValuationSummaryProps {
 
 function ValuationSummary({ summary, profit, currency }: ValuationSummaryProps) {
   const suffix = summary && profit.totalPnl === null ? ' (partial)' : ''
+  function gain(label: string, amount: number | null) {
+    return {
+      label,
+      value: amount === null ? NO_VALUE : formatProfit(amount, currency),
+      colour: profitColour(amount ?? 0),
+    }
+  }
+
   return (
     <StatTiles
       stats={[
-        {
-          label: 'Total P&L',
-          value:
-            profit.totalPnl === null ? (
-              NO_VALUE
-            ) : (
-              <Profit amount={profit.totalPnl} currency={currency} />
-            ),
-        },
+        gain('Total P&L', profit.totalPnl),
         {
           label: `Market value${suffix}`,
           value: summary ? formatCurrency(summary.marketValue, currency) : NO_VALUE,
         },
-        {
-          label: `Unrealised P&L${suffix}`,
-          value: summary ? <Profit amount={summary.unrealisedPnl} currency={currency} /> : NO_VALUE,
-        },
+        gain(`Unrealised P&L${suffix}`, summary?.unrealisedPnl ?? null),
         {
           label: `Unrealised return${suffix}`,
           value:
-            summary === null || summary.unrealisedReturn === null ? (
-              NO_VALUE
-            ) : (
-              <span className={profitColour(summary.unrealisedPnl)}>
-                {formatPercent(summary.unrealisedReturn)}
-              </span>
-            ),
+            summary === null || summary.unrealisedReturn === null
+              ? NO_VALUE
+              : formatPercent(summary.unrealisedReturn),
+          colour: profitColour(summary?.unrealisedReturn ?? 0),
         },
-        {
-          label: 'Realised P&L',
-          value: <Profit amount={profit.realisedPnl} currency={currency} />,
-        },
+        gain('Realised P&L', profit.realisedPnl),
         {
           label: 'Cash income',
           value: formatCurrency(profit.cashIncome, currency),

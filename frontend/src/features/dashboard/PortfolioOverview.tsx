@@ -6,7 +6,7 @@ import ActionIcon from '../../components/ui/ActionIcon'
 import Alert from '../../components/ui/Alert'
 import { formatCurrency, formatDate, NO_VALUE } from '../../lib/format'
 import { sumMoney } from '../../lib/holdings'
-import { ACTION_BUTTON, INVERSE_ACTION_BUTTON } from '../../lib/styles'
+import { ACTION_BUTTON, INVERSE_ACTION_BUTTON, SUMMARY_BACKGROUND } from '../../lib/styles'
 import {
   priceCoverage,
   summariseProfit,
@@ -46,16 +46,16 @@ function CurrencySummary({ cash, coverage, multiple }: CurrencyProps) {
   const net = sumMoney([deposits, '-' + withdrawals])
   const showMix = value !== null && value > 0 && Number(balance) >= 0 && coverage.priced.length > 0
   const balances = (
-    <dl className="@container flex flex-wrap gap-x-4 gap-y-2 tabular-nums wrap-anywhere">
+    <dl className="@container flex flex-wrap gap-x-5 gap-y-2 tabular-nums wrap-anywhere">
       <div className="max-w-full flex-auto">
         <dt className="text-sm">Cash balance</dt>
-        <dd className="mt-1 text-[clamp(0.875rem,9cqi,1rem)] font-semibold tracking-tight sm:text-xl">
+        <dd className="mt-1 text-[min(1rem,9cqi)] font-semibold tracking-tight @sm:text-[min(1.25rem,9cqi)]">
           {formatCurrency(balance, currency)}
         </dd>
       </div>
       <div className="max-w-full flex-auto">
         <dt className="text-sm">Net deposits</dt>
-        <dd className="mt-1 text-[clamp(0.875rem,9cqi,1rem)] font-semibold tracking-tight sm:text-xl">
+        <dd className="mt-1 text-[min(1rem,9cqi)] font-semibold tracking-tight @sm:text-[min(1.25rem,9cqi)]">
           {formatCurrency(net, currency)}
         </dd>
       </div>
@@ -64,20 +64,32 @@ function CurrencySummary({ cash, coverage, multiple }: CurrencyProps) {
   return (
     <section
       aria-label={currency + ' portfolio value'}
-      className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200"
+      className="@container/overview overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200"
     >
       {showMix ? (
-        <div className="grid lg:grid-cols-[5fr_6fr]">
-          <div className="flex min-w-0 flex-col justify-between gap-4 bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 px-4 py-5 text-white min-[22rem]:px-5 sm:px-7 sm:py-6">
+        <div className="grid @min-[44rem]/overview:grid-cols-[5fr_6fr]">
+          <div
+            className={
+              SUMMARY_BACKGROUND +
+              ' flex min-w-0 flex-col justify-between gap-3 p-4 text-white min-[22rem]:px-5 sm:px-6 sm:py-5'
+            }
+          >
             <dl className="@container wrap-anywhere">
               <dt className="text-sm font-medium text-slate-200">Portfolio value ({currency})</dt>
-              <dd className="mt-1 text-[clamp(0.875rem,9cqi,2.5rem)] leading-tight font-semibold tracking-tight tabular-nums">
+              <dd className="mt-1 text-[min(2.5rem,9cqi)] leading-tight font-semibold tracking-tight tabular-nums">
                 {formatCurrency(value, currency)}
               </dd>
             </dl>
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+            <div className="border-t border-white/20 pt-3 [&_dt]:text-slate-300">{balances}</div>
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 text-xs sm:text-sm">
               {coverage.stale.length > 0 ? (
-                <span className="text-amber-200">Includes stale prices</span>
+                <span className="inline-flex items-center gap-2 text-amber-200">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 shrink-0 rounded-full bg-amber-300"
+                  />
+                  Includes stale prices
+                </span>
               ) : (
                 <span className="text-slate-300">{coverage.dates}</span>
               )}
@@ -86,7 +98,6 @@ function CurrencySummary({ cash, coverage, multiple }: CurrencyProps) {
                 <ActionIcon name="right" />
               </Link>
             </div>
-            <div className="border-t border-white/20 pt-4 [&_dt]:text-slate-300">{balances}</div>
           </div>
           <PortfolioMix
             holdings={coverage.priced}
@@ -96,10 +107,10 @@ function CurrencySummary({ cash, coverage, multiple }: CurrencyProps) {
           />
         </div>
       ) : (
-        <div className="grid items-center gap-4 px-4 py-4 text-sm text-slate-600 sm:px-6 md:grid-cols-[1fr_2fr_auto] [&_dd]:text-slate-900">
+        <div className="grid items-center gap-4 px-4 py-4 text-sm text-slate-600 sm:px-6 @min-[44rem]/overview:grid-cols-[1fr_2fr_auto] [&_dd]:text-slate-900">
           <dl className="@container wrap-anywhere">
             <dt className="font-medium">Portfolio value ({currency})</dt>
-            <dd className="mt-1 text-[clamp(0.875rem,9cqi,1.5rem)] font-semibold tracking-tight tabular-nums">
+            <dd className="mt-1 text-[min(1.5rem,9cqi)] font-semibold tracking-tight tabular-nums">
               {value === null ? NO_VALUE : formatCurrency(value, currency)}
             </dd>
           </dl>

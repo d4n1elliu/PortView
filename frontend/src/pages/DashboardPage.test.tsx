@@ -747,6 +747,52 @@ describe('Dashboard trade warnings', () => {
 })
 
 describe('Personal dashboard layout', () => {
+  it('jumps to the available charts in saved order without changing preferences or refetching', async () => {
+    vi.spyOn(dashboard, 'getLayout').mockResolvedValue({
+      ...layout,
+      charts: ['sector_allocation', 'holdings_history', 'value_history', 'unrealised_pnl'],
+    })
+    const save = vi.spyOn(dashboard, 'saveLayout')
+    const fetch = renderDashboard([makeHolding()], true)
+    await screen.findByRole('img', { name: /Market value and cost basis/ })
+    const requests = fetch.mock.calls.length
+    const jump = screen.getByRole('button', { name: 'Jump to dashboard section' })
+    fireEvent.click(jump)
+    const menu = screen.getByRole('navigation', { name: 'Dashboard sections' })
+    expect(
+      within(menu)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual([
+      'Portfolio health',
+      'Market data',
+      'Sector allocation',
+      'Holdings value and cost basis',
+      'Unrealised P&L by holding',
+    ])
+    fireEvent.click(within(menu).getByRole('button', { name: 'Sector allocation' }))
+    expect(jump.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Sector allocation' }))
+    expect(fetch).toHaveBeenCalledTimes(requests)
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('offers only health and value history for a cash-only account', async () => {
+    renderDashboard([], false, undefined, [cashBalance])
+    await screen.findByText('Valuations by date')
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to dashboard section' }))
+    const menu = screen.getByRole('navigation', { name: 'Dashboard sections' })
+    expect(
+      within(menu)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Portfolio health', 'Portfolio value over time'])
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Jump to dashboard section' }),
+    )
+  })
+
   it('keeps report links available while alerts and personal controls are pending', async () => {
     const { pending, resume } = pauseRequests()
     renderDashboard([makeHolding()], false, undefined, [], '0', (url) => {
@@ -778,6 +824,13 @@ describe('Personal dashboard layout', () => {
     expect(stat('Market value')).toBe('$4,500.00')
     expect(screen.queryByText('Sector allocation')).toBeNull()
     expect(screen.queryByText('Unrealised P&L by holding')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to dashboard section' }))
+    const menu = screen.getByRole('navigation', { name: 'Dashboard sections' })
+    expect(
+      within(menu)
+        .getAllByRole('button')
+        .map((item) => item.textContent),
+    ).toEqual(['Portfolio health', 'Market data'])
     expect(
       fetch.mock.calls.some(([url]) =>
         /\/portfolio\/(performance|history|risk|value-history)/.test(url),

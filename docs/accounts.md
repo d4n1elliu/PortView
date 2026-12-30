@@ -81,6 +81,8 @@ In **Portfolio mix**, choose **Assets** to compare holdings with cash or **Posit
 
 The mix requires a positive portfolio value, at least one open position, complete cash history and a price for every open position in that currency. Stale prices are flagged. Missing prices leave the full value unavailable. Cash-only balances still appear without a chart.
 
+Use **Dashboard → Jump to** to go straight to portfolio health, market data or a chart. The menu lists available charts in your saved order. Jumping keeps your selected periods and layout. When **Portfolio value over time** comes first, the checks appear beside it on wide screens and below it on smaller screens.
+
 On a personal account, open **Dashboard → Customise**. Shared demo accounts use the default layout.
 
 1. Select any of the five charts and use the up and down arrows to change their order. Portfolio health, balances and warnings stay visible even if you hide every chart.

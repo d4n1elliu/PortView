@@ -5,7 +5,7 @@ import { profitColour } from '../lib/profit'
 import { COLOUR_TRANSITION, FOCUS_OUTLINE } from '../lib/styles'
 
 const OPTION =
-  `flex flex-col rounded-md border px-2 py-2 text-left last:odd:col-span-2 sm:px-3 sm:last:odd:col-span-1 disabled:cursor-not-allowed ` +
+  `flex min-w-0 flex-col rounded-md border px-2 py-2 text-left wrap-anywhere last:odd:col-span-full @lg/performance:px-3 @lg/performance:last:odd:col-span-1 disabled:cursor-not-allowed ` +
   `${COLOUR_TRANSITION} ${FOCUS_OUTLINE}`
 const RETURN_TEXT = 'block text-lg font-semibold tabular-nums'
 const SELECTED = 'border-slate-900 bg-slate-50'
@@ -24,7 +24,7 @@ function PeriodPicker({ periods, benchmark, selected, onSelect }: PeriodPickerPr
     <div
       role="group"
       aria-label="Period"
-      className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]"
+      className="grid grid-cols-1 gap-2 @min-[15rem]/performance:grid-cols-2 @lg/performance:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]"
     >
       {periods.map(({ period, portfolio_return, benchmark_return, unpriced, carried_forward }) => (
         <button

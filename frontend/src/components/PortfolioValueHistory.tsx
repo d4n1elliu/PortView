@@ -91,15 +91,9 @@ function ValueBreakdown({ history }: { history: History }) {
   const { currency, points, opening_value, investment_change, cash_incomplete_from } = history
   const first = points[0]
   const last = points[points.length - 1]
-  const priceReview = !cash_incomplete_from && (
-    <Link
-      to={ROUTES.dataQuality}
-      state={{ currency, category: 'Prices', returnsOnly: true }}
-      className={ACTION_BUTTON}
-    >
-      Review current price issues
-    </Link>
-  )
+  const missing =
+    points.some((p) => p.holdings === null) || (opening_value === null && !cash_incomplete_from)
+  const stale = points.some((p) => p.stale)
   const [view, setView] = useState<(typeof views)[number]>(
     points.some((p) => p.total !== null) ? views[0] : views[1],
   )
@@ -107,86 +101,101 @@ function ValueBreakdown({ history }: { history: History }) {
     { label: 'Opening value', value: money(opening_value, currency) },
     { label: 'Deposits', value: money(history.deposits, currency) },
     { label: 'Withdrawals', value: money(history.withdrawals, currency) },
-    {
-      label: 'Investment change',
-      value:
-        investment_change === null ? (
-          NO_VALUE
-        ) : (
-          <Profit amount={investment_change} currency={currency} />
-        ),
-    },
     { label: 'Closing value', value: money(last.total, currency) },
   ]
 
   return (
     <div className="@container/history space-y-4">
-      <p className={MUTED_TEXT}>
-        {first.date !== last.date && formatDate(first.date) + ' – '}
-        {formatDate(last.date)}
-        {' · '}Investment change excludes deposits and withdrawals.
-      </p>
-      <dl className="grid gap-x-4 gap-y-2 border-y border-slate-100 py-4 @sm/history:grid-cols-2 @xl/history:grid-cols-3 @min-[60rem]/history:grid-cols-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <dl className="flex flex-wrap items-baseline gap-x-2">
+            <dt className="text-sm font-medium text-slate-700">Investment change</dt>
+            <dd className="text-[min(1.125rem,9cqi)] font-semibold tracking-tight tabular-nums wrap-anywhere">
+              {investment_change === null ? (
+                NO_VALUE
+              ) : (
+                <Profit amount={investment_change} currency={currency} />
+              )}
+            </dd>
+          </dl>
+          <p className={MUTED_TEXT}>
+            {first.date !== last.date && formatDate(first.date) + ' – '}
+            {formatDate(last.date)}
+          </p>
+        </div>
+        {points.length > 1 && (
+          <ViewSwitch label="Value history view" options={views} value={view} onChange={setView} />
+        )}
+      </div>
+      {(cash_incomplete_from || missing || stale) && (
+        <Alert variant="warning">
+          {cash_incomplete_from && (
+            <p>
+              Cash and totals are unavailable from {formatDate(cash_incomplete_from)}. Check for
+              missing deposits or sales beyond the units held.
+            </p>
+          )}
+          {missing && 'Missing prices leave gaps in holdings and total value. '}
+          {stale && 'Stale closes are marked in the table.'}
+        </Alert>
+      )}
+      {points.length > 1 && (
+        <ValueChart points={points} currency={currency} breakdown={view === views[1]} />
+      )}
+      <dl className="grid gap-x-4 gap-y-2 border-y border-slate-100 py-3 @sm/history:grid-cols-2 @min-[43rem]/history:grid-cols-4">
         {stats.map(({ label, value }) => (
           <div
             key={label}
             className="@container flex flex-wrap items-baseline gap-x-2 gap-y-1 @sm/history:block"
           >
             <dt className="flex-1 text-sm text-slate-600">{label}</dt>
-            <dd className="ml-auto text-[clamp(0.875rem,9cqi,1.125rem)] font-semibold tracking-tight tabular-nums wrap-anywhere @sm/history:mt-1">
+            <dd className="ml-auto text-[min(1.125rem,9cqi)] font-semibold tracking-tight tabular-nums wrap-anywhere @sm/history:mt-1">
               {value}
             </dd>
           </div>
         ))}
       </dl>
-      {cash_incomplete_from && (
-        <Alert variant="warning">
-          Cash and totals are unavailable from {formatDate(cash_incomplete_from)}. Check for missing
-          deposits or sales beyond the units held.
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Link to={ROUTES.cash} className={ACTION_BUTTON}>
-              Review cash activity
-            </Link>
-            <Link
-              to={ROUTES.dataQuality}
-              state={{ currency, returnsOnly: true }}
-              className={ACTION_BUTTON}
-            >
-              Check data quality
-            </Link>
-          </div>
-        </Alert>
-      )}
-      {(points.some((p) => p.holdings === null) ||
-        (opening_value === null && !cash_incomplete_from)) && (
-        <Alert variant="warning">
-          Missing prices leave gaps in holdings and total value.
-          <div className="mt-2 flex flex-wrap gap-2">
+      <p className={MUTED_TEXT}>
+        Investment change excludes deposits and withdrawals.{' '}
+        {points.length > 1 &&
+          (view === views[0]
+            ? 'Total value includes holdings and cash. Net deposits are all deposits less withdrawals since inception.'
+            : 'Cash includes transfers, trade proceeds, purchases, fees and income.')}
+      </p>
+      {(cash_incomplete_from || missing || last.stale) && (
+        <div className="flex flex-wrap gap-2">
+          {missing && (
             <Link to={ROUTES.holdings} className={ACTION_BUTTON}>
               Review holdings
             </Link>
-            {last.holdings === null && priceReview}
-          </div>
-        </Alert>
-      )}
-      {points.some((p) => p.stale) && (
-        <p className={MUTED_TEXT + ' flex flex-wrap items-center gap-2'}>
-          Some valuations use stale closes. See the marked dates in the table.
-          {last.stale && last.holdings !== null && priceReview}
-        </p>
+          )}
+          {cash_incomplete_from ? (
+            <>
+              <Link to={ROUTES.cash} className={ACTION_BUTTON}>
+                Review cash activity
+              </Link>
+              <Link
+                to={ROUTES.dataQuality}
+                state={{ currency, returnsOnly: true }}
+                className={ACTION_BUTTON}
+              >
+                Check data quality
+              </Link>
+            </>
+          ) : (
+            (last.holdings === null || last.stale) && (
+              <Link
+                to={ROUTES.dataQuality}
+                state={{ currency, category: 'Prices', returnsOnly: true }}
+                className={ACTION_BUTTON}
+              >
+                Review current price issues
+              </Link>
+            )
+          )}
+        </div>
       )}
       {history.returns && <ReturnComparison returns={history.returns} currency={currency} />}
-      {points.length > 1 && (
-        <>
-          <ViewSwitch label="Value history view" options={views} value={view} onChange={setView} />
-          <ValueChart points={points} currency={currency} breakdown={view === views[1]} />
-          <p className={MUTED_TEXT}>
-            {view === views[0]
-              ? 'Total value includes holdings and cash. Net deposits are all deposits less withdrawals since inception.'
-              : 'Cash includes transfers, trade proceeds, purchases, fees and income.'}
-          </p>
-        </>
-      )}
       <ValueTable points={points} currency={currency} />
     </div>
   )
@@ -209,6 +218,7 @@ function ValueChart({ points, currency, breakdown }: SeriesProps & { breakdown: 
         name,
         values: points.map((p) => (p[key] === null ? null : Number(p[key]))),
         colour: dashed ? CHART_COLOURS.reference : CHART_COLOURS.primary,
+        shade: dashed ? undefined : 'below',
         step: 'end',
         dashed,
       }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { listHoldings } from '../api/holdings'
 import LoadError from '../components/ui/LoadError'
@@ -8,13 +8,13 @@ import SummaryLoading from '../components/ui/SummaryLoading'
 import MarketData from '../components/MarketData'
 import OversoldWarning from '../components/OversoldWarning'
 import { getCashBalances } from '../features/cash/api'
-import { getLayout, type Layout } from '../features/dashboard/api'
+import { getLayout, type ChartId, type Layout } from '../features/dashboard/api'
 import DashboardCharts from '../features/dashboard/DashboardCharts'
 import DashboardHeader from '../features/dashboard/DashboardHeader'
 import LayoutEditor from '../features/dashboard/LayoutEditor'
 import PinnedViews from '../features/dashboard/PinnedViews'
 import PortfolioOverview from '../features/dashboard/PortfolioOverview'
-import { defaultCharts } from '../features/dashboard/layout'
+import { defaultCharts, visibleCharts } from '../features/dashboard/layout'
 import PortfolioHealth from '../features/health/PortfolioHealth'
 import SetupLink from '../features/onboarding/SetupLink'
 import WelcomeBanner from '../features/onboarding/WelcomeBanner'
@@ -56,6 +56,7 @@ function SummaryError({
 }
 
 function DashboardPage() {
+  const { hash } = useLocation()
   const { state, reload } = useApiQuery(loadAllHoldings)
   const cash = useApiQuery(getCashBalances)
   const preferences = useApiQuery(getLayout)
@@ -75,6 +76,14 @@ function DashboardPage() {
   const currency = commonCurrency(holdings)
   const coverage = priceCoverage(holdings)
   const charts = layout?.charts ?? (preferences.state.status === 'error' ? defaultCharts : null)
+  const showOnce = hash === '#drawdown' && !!currency && !!charts && !charts.includes('performance')
+  const order: ChartId[] = showOnce ? ['performance', ...charts] : (charts ?? [])
+  const visible = visibleCharts(order, {
+    cash: showSummary && balances.length > 0,
+    currency,
+    priced: coverage.priced.length > 0,
+  })
+  const showMarket = showSummary && coverage.total > 0
   const showSetupLink = layout?.welcome_dismissed ?? preferences.state.status === 'error'
 
   function refreshPortfolio() {
@@ -93,6 +102,8 @@ function DashboardPage() {
   return (
     <PageLayout>
       <DashboardHeader
+        charts={visible}
+        showMarket={showMarket}
         unread={
           alerts.state.status === 'loading'
             ? null
@@ -119,13 +130,6 @@ function DashboardPage() {
         <div className="space-y-4">
           <SummaryLoading section="dashboard" />
           <StatTilesLoading />
-          <div
-            aria-hidden="true"
-            className="grid h-38 content-center gap-3 rounded-lg border border-slate-200 bg-white px-6 md:h-26 lg:h-20"
-          >
-            <div className="h-3 w-32 rounded bg-slate-200" />
-            <div className="h-3 w-2/5 rounded bg-slate-100" />
-          </div>
         </div>
       )}
       {state.status === 'error' && (
@@ -166,42 +170,38 @@ function DashboardPage() {
               </Link>
             </p>
           )}
-          <MarketData coverage={coverage} />
         </div>
       )}
-      <PortfolioHealth onRefresh={refreshDashboard} loadingSummary={loadingSummary} />
-      {!loadingSummary && (
-        <>
-          <WatchlistHighlights state={watchlist.state} />
-          {layout && <PinnedViews layout={layout} />}
-          {layout?.welcome_dismissed === false && <WelcomeBanner personal={layout.can_manage} />}
-        </>
-      )}
-      {loadingSummary && charts?.length !== 0 && (
+      {!loadingSummary && layout && <PinnedViews layout={layout} />}
+      <DashboardCharts
+        charts={visible}
+        showOnce={showOnce}
+        loading={
+          loadingSummary && charts?.length !== 0
+            ? 'summary'
+            : showSummary && charts === null
+              ? 'layout'
+              : null
+        }
+        currency={currency}
+        coverage={coverage}
+        cashCurrencies={balances.map((item) => item.currency)}
+      >
+        {showMarket && <MarketData id="market-data" coverage={coverage} />}
         <div
-          aria-hidden="true"
-          className="h-64 space-y-5 rounded-xl border border-slate-200 bg-white p-6"
+          id="portfolio-health"
+          role="group"
+          aria-label="Portfolio health"
+          tabIndex={-1}
+          className="scroll-mt-5 rounded-xl"
         >
-          <div className="h-4 w-1/3 rounded bg-slate-200" />
-          <div className="h-40 rounded-lg bg-slate-50" />
+          <PortfolioHealth onRefresh={refreshDashboard} loadingSummary={loadingSummary} />
         </div>
-      )}
-      {showSummary && charts === null && (
-        <p
-          role="status"
-          className={MUTED_TEXT + ' min-h-64 rounded-xl border border-slate-200 bg-white p-6'}
-        >
-          Loading dashboard layout…
-        </p>
-      )}
-      {showSummary && charts !== null && (
-        <DashboardCharts
-          charts={charts}
-          currency={currency}
-          coverage={coverage}
-          cashCurrencies={balances.map((item) => item.currency)}
-        />
-      )}
+        {!loadingSummary && <WatchlistHighlights state={watchlist.state} />}
+        {!loadingSummary && layout?.welcome_dismissed === false && (
+          <WelcomeBanner personal={layout.can_manage} />
+        )}
+      </DashboardCharts>
     </PageLayout>
   )
 }

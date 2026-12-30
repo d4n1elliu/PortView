@@ -65,7 +65,7 @@ Run `npm --prefix frontend run test:e2e -- global-search.spec.ts` to check keybo
 
 Run `npm --prefix frontend run test:e2e -- saved-views.spec.ts` to check bookmarks across sessions, account isolation, mobile filters, stale edits and recovery from failed requests.
 
-Run `npm --prefix frontend run test:e2e -- dashboard-layout.spec.ts` to check chart order, pinning, cross-session conflicts, keyboard controls, mobile retries and shared demo defaults.
+Run `npm --prefix frontend run test:e2e -- dashboard-layout.spec.ts` to check chart order, pinning, cross-session conflicts, keyboard navigation, mobile retries and shared demo defaults. It also checks the chart and health panel layout, the **Jump to** menu and large signed amounts at up to 200% text size.
 
 Run `npm --prefix frontend run test:e2e -- watchlist.spec.ts` to check target editing, daily changes, sorting, responsive layouts, keyboard focus and the email settings link.
 

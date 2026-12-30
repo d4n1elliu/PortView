@@ -8,13 +8,13 @@ function PriceIssues({ label, holdings }: { label: string; holdings: Holding[] }
   if (!holdings.length) return null
 
   return (
-    <div className="flex items-baseline gap-3">
+    <div className="flex flex-col items-baseline gap-1 @min-[16rem]/market:flex-row @min-[16rem]/market:gap-3">
       <span className="w-16 shrink-0 font-medium">{label}</span>
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {holdings.map(({ ticker, price_date }) => (
           <li key={ticker}>
             <TickerLink ticker={ticker} />
-            {price_date && <span className="text-slate-500"> · {formatDate(price_date)}</span>}
+            {price_date && <span className="text-slate-600"> · {formatDate(price_date)}</span>}
           </li>
         ))}
       </ul>
@@ -29,7 +29,15 @@ function CoverageBadge({ coverage }: { coverage: PriceCoverage }) {
   return <Badge tone="positive">Up to date</Badge>
 }
 
-function MarketData({ coverage, compact = false }: { coverage: PriceCoverage; compact?: boolean }) {
+function MarketData({
+  coverage,
+  compact = false,
+  id,
+}: {
+  coverage: PriceCoverage
+  compact?: boolean
+  id?: string
+}) {
   const { total, current, stale, missing, priced, dates, partial } = coverage
   if (!total) return null
   if (compact && current === total) {
@@ -63,31 +71,33 @@ function MarketData({ coverage, compact = false }: { coverage: PriceCoverage; co
   return (
     <section
       aria-label="Market data"
-      className="rounded-lg border border-slate-200 bg-white px-5 py-4 text-sm text-slate-700 sm:px-6"
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      className="@container/market scroll-mt-5 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700 sm:px-5"
     >
-      <div className="grid items-center gap-4 md:grid-cols-2 md:gap-8">
+      <div className="grid items-center gap-3 @2xl/market:grid-cols-2 @2xl/market:gap-8">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 @2xl/market:justify-start">
             <h2 className="text-base font-semibold text-slate-900">Market data</h2>
             <CoverageBadge coverage={coverage} />
           </div>
           <p className="mt-1">
             {priced.length} of {formatCount(total, 'open position', 'open positions')} priced
             {dates && (
-              <span className="block text-slate-500 lg:inline">
-                <span className="hidden lg:inline"> · </span>
+              <span className="block text-slate-600 @min-[26rem]/market:inline">
+                <span className="hidden @min-[26rem]/market:inline"> · </span>
                 {dates}
               </span>
             )}
           </p>
         </div>
         <div>
-          <div aria-hidden="true" className="flex h-2 overflow-hidden rounded-full">
+          <div aria-hidden="true" className="flex h-1.5 overflow-hidden rounded-full">
             {segments.map(({ label, count, colour }) => (
               <div key={label} className={colour} style={{ flex: count }} />
             ))}
           </div>
-          <ul className="mt-2 flex flex-wrap justify-between gap-2 text-xs tabular-nums sm:text-sm">
+          <ul className="mt-2 flex flex-wrap justify-between gap-2 text-xs tabular-nums @lg/market:text-sm">
             {segments.map(({ label, count, colour }) => (
               <li key={label} className="flex items-center gap-1.5">
                 <span aria-hidden="true" className={`size-2 rounded-full ${colour}`} />

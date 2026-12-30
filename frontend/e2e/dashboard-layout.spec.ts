@@ -1,6 +1,10 @@
 import type { Page } from '@playwright/test'
 
-import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
+import {
+  checkAccessibility,
+  expectIntactAmount,
+  expectNoHorizontalOverflow,
+} from './accessibility.ts'
 import { expect, holdNextRequest, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off' })
@@ -248,26 +252,27 @@ test('keeps large currency amounts on one line on mobile', async ({ page, signIn
   await page.route('**/api/cash/balances', async (route) => {
     const [cash] = await (await route.fetch()).json()
     await route.fulfill({
-      json: [{ ...cash, currency: 'USD', balance: '123456.78', deposits: '123843.78' }],
+      json: [{ ...cash, currency: 'USD', balance: '123456339.45', deposits: '123456726.45' }],
     })
   })
   await page.route('**/api/holdings?include_closed=true', async (route) => {
     const [holding] = await (await route.fetch()).json()
-    await route.fulfill({ json: [{ ...holding, currency: 'USD' }] })
+    await route.fulfill({ json: [{ ...holding, currency: 'USD', market_value: '450.00' }] })
   })
   await page.goto('/dashboard')
   await signIn()
   const panel = page.getByRole('region', { name: 'USD portfolio value' })
-  await expect(panel.getByText('USD 123,906.78')).toBeVisible()
-  await expectNoHorizontalOverflow(page.locator('html'))
-  const lines = await panel.locator('dd').evaluateAll((amounts) =>
-    amounts.map((amount) => {
-      const range = amount.ownerDocument.createRange()
-      range.selectNodeContents(amount)
-      return range.getClientRects().length
-    }),
-  )
-  expect(lines).toEqual([1, 1, 1])
+  await expect(panel.getByText('USD 123,456,789.45')).toBeVisible()
+  const root = page.locator('html')
+  const amounts = panel.locator('dd')
+  await expect(amounts).toHaveCount(3)
+  for (const size of ['100%', '150%']) {
+    await root.evaluate((node, value) => {
+      node.style.fontSize = value
+    }, size)
+    for (const amount of await amounts.all()) await expectIntactAmount(amount)
+    await expectNoHorizontalOverflow(root)
+  }
 })
 
 test('keeps a shared demo on the default dashboard', async ({ page, signIn }) => {

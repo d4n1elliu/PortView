@@ -152,8 +152,8 @@ function Mark({ mark, currency }: { mark: PositionMark; currency: string }) {
 
 function Cell({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <td className="align-top @4xl/positions:py-3 @4xl/positions:pl-3 print:table-cell print:py-2 print:pl-2">
-      <span className="block text-xs text-slate-500 @4xl/positions:hidden print:hidden">
+    <td className="align-top @5xl/positions:py-3 @5xl/positions:pl-3 print:table-cell print:py-2 print:pl-2">
+      <span className="block text-xs text-slate-500 @5xl/positions:hidden print:hidden">
         {label}
       </span>
       {children}
@@ -172,7 +172,7 @@ const PositionCells = memo(function PositionCells({
     <>
       <th
         scope="row"
-        className="col-span-full text-left align-top font-semibold @4xl/positions:max-w-48 @4xl/positions:py-3 print:max-w-36 print:py-2"
+        className="col-span-full text-left align-top font-semibold @5xl/positions:max-w-48 @5xl/positions:py-3 print:max-w-36 print:py-2"
       >
         {row.ticker}
         {row.oversold && <span className="ml-2 text-xs text-amber-800">Oversold</span>}
@@ -236,9 +236,9 @@ function Positions({ report, canExport }: StatementProps) {
       ) : (
         <table
           aria-label="Statement positions"
-          className="block w-full tabular-nums @4xl/positions:table @4xl/positions:table-fixed @4xl/positions:text-right print:table print:table-fixed print:text-right"
+          className="block w-full tabular-nums @5xl/positions:table @5xl/positions:table-fixed @5xl/positions:text-right print:table print:table-fixed print:text-right"
         >
-          <thead className="hidden text-xs text-slate-500 @4xl/positions:table-header-group print:table-header-group">
+          <thead className="hidden text-xs text-slate-500 @5xl/positions:table-header-group print:table-header-group">
             <tr>
               {[
                 'Security',
@@ -257,13 +257,13 @@ function Positions({ report, canExport }: StatementProps) {
               ))}
             </tr>
           </thead>
-          <tbody className="block divide-y divide-slate-100 @4xl/positions:table-row-group print:table-row-group">
+          <tbody className="block divide-y divide-slate-100 @5xl/positions:table-row-group print:table-row-group">
             {positions.map((row) => (
               <tr
                 key={row.ticker}
                 className={
                   matches(row)
-                    ? 'grid gap-3 py-4 @min-[19rem]/positions:grid-cols-2 @4xl/positions:table-row print:table-row'
+                    ? 'grid gap-3 py-4 @min-[20rem]/positions:grid-cols-2 @5xl/positions:table-row print:table-row'
                     : 'hidden print:table-row'
                 }
               >
@@ -282,7 +282,7 @@ export default function StatementReport({ report, canExport }: StatementProps) {
   return (
     <article
       aria-label="Portfolio statement"
-      className="statement-report space-y-6 rounded-xl border border-slate-200 bg-white p-4 text-sm wrap-anywhere shadow-sm sm:p-6 print:shadow-none"
+      className="statement-report space-y-6 rounded-xl border border-slate-200 bg-white p-4 text-sm wrap-anywhere shadow-sm @max-[14rem]/statement:px-2 sm:p-6 print:shadow-none"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>

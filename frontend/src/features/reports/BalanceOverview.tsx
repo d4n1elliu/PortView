@@ -42,11 +42,11 @@ export default function BalanceOverview({
         <div
           className={
             SUMMARY_BACKGROUND +
-            ' @container col-span-full flex min-w-0 flex-col justify-center rounded-t-xl p-3 text-slate-200 @sm/overview:p-5 @5xl/overview:col-span-1 @5xl/overview:rounded-l-xl @5xl/overview:rounded-tr-none print:col-span-1 print:rounded-none print:bg-none print:p-3 print:text-slate-700'
+            ' @container col-span-full flex min-w-0 flex-col justify-center rounded-t-xl p-3 text-slate-200 @max-[12rem]/overview:px-2 @sm/overview:p-5 @5xl/overview:col-span-1 @5xl/overview:rounded-l-xl @5xl/overview:rounded-tr-none print:col-span-1 print:rounded-none print:bg-none print:p-3 print:text-slate-700'
           }
         >
           <dt className="font-medium">Closing value</dt>
-          <dd className="mt-1 text-[clamp(0.875rem,10.5cqi,2.25rem)] leading-tight font-semibold tracking-tight text-white print:text-base print:text-slate-950">
+          <dd className="mt-1 text-[clamp(0.875rem,9cqi,2.25rem)] leading-tight font-semibold tracking-tight text-white print:text-base print:text-slate-950">
             {money(closing)}
           </dd>
           {invested !== null && (
@@ -78,12 +78,12 @@ export default function BalanceOverview({
         ].map(({ label, value, tone }) => (
           <div
             key={label}
-            className="@container flex min-w-0 flex-wrap items-baseline justify-between gap-1 border-slate-200 p-3 @max-xl/overview:[&:nth-child(n+3)]:border-t @xl/overview:flex-col @xl/overview:items-start @xl/overview:justify-center @xl/overview:p-5 @xl/overview:[&:nth-child(n+3)]:border-l print:block print:border-l print:p-3"
+            className="@container flex min-w-0 flex-wrap items-baseline justify-between gap-1 border-slate-200 p-3 @max-[12rem]/overview:px-2 @max-xl/overview:[&:nth-child(n+3)]:border-t @xl/overview:flex-col @xl/overview:items-start @xl/overview:justify-center @xl/overview:p-4 @xl/overview:[&:nth-child(n+3)]:border-l print:block print:border-l print:p-3"
           >
             <dt className="font-medium text-slate-600">{label}</dt>
             <dd
               className={
-                'text-[clamp(0.875rem,10.5cqi,1.25rem)] font-semibold tracking-tight print:text-base ' +
+                'text-[clamp(0.875rem,9cqi,1.25rem)] font-semibold tracking-tight print:text-base ' +
                 tone
               }
             >

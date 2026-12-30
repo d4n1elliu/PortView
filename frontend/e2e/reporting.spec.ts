@@ -1,24 +1,11 @@
 import { readFile } from 'node:fs/promises'
-import type { Locator } from '@playwright/test'
 import { parse } from 'csv-parse/sync'
-import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
+import {
+  checkAccessibility,
+  expectIntactAmount,
+  expectNoHorizontalOverflow,
+} from './accessibility.ts'
 import { expect, test } from './fixtures.ts'
-
-async function expectIntactAmount(amount: Locator) {
-  await expect(amount).toBeVisible()
-  const fits = await amount.evaluate((node) => {
-    const text = node.ownerDocument.createRange()
-    text.selectNodeContents(node)
-    const cell = node.closest('dd, td')!.getBoundingClientRect()
-    const bounds = text.getBoundingClientRect()
-    return (
-      text.getClientRects().length === 1 &&
-      bounds.left >= cell.left - 1 &&
-      bounds.right <= cell.right + 1
-    )
-  })
-  expect(fits).toBe(true)
-}
 
 test('large balances and losses keep their signs and cents on narrow screens', async ({
   page,

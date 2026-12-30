@@ -132,8 +132,8 @@ function ValueBreakdown({ history }: { history: History }) {
             key={label}
             className="@container flex flex-wrap items-baseline gap-x-2 gap-y-1 @sm/history:block"
           >
-            <dt className="text-sm text-slate-600">{label}</dt>
-            <dd className="ml-auto text-[clamp(0.875rem,10cqi,1.125rem)] font-semibold tabular-nums wrap-anywhere @sm/history:mt-1">
+            <dt className="flex-1 text-sm text-slate-600">{label}</dt>
+            <dd className="ml-auto text-[clamp(0.875rem,9cqi,1.125rem)] font-semibold tracking-tight tabular-nums wrap-anywhere @sm/history:mt-1">
               {value}
             </dd>
           </div>

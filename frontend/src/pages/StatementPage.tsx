@@ -197,7 +197,7 @@ export default function StatementPage() {
   const { state, reload } = useApiQuery(load)
   return (
     <PageLayout>
-      <div className="statement-page space-y-5">
+      <div className="statement-page @container/statement space-y-5">
         <ReportNavigation view="statement" />
         <h1 className="hidden text-2xl font-semibold print:block">Portfolio statement</h1>
         {state.status === 'loading' && (

@@ -1,7 +1,66 @@
 import { readFile } from 'node:fs/promises'
+import type { Locator } from '@playwright/test'
 import { parse } from 'csv-parse/sync'
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
 import { expect, test } from './fixtures.ts'
+
+async function expectIntactAmount(amount: Locator) {
+  await expect(amount).toBeVisible()
+  const fits = await amount.evaluate((node) => {
+    const text = node.ownerDocument.createRange()
+    text.selectNodeContents(node)
+    const cell = node.closest('dd, td')!.getBoundingClientRect()
+    const bounds = text.getBoundingClientRect()
+    return (
+      text.getClientRects().length === 1 &&
+      bounds.left >= cell.left - 1 &&
+      bounds.right <= cell.right + 1
+    )
+  })
+  expect(fits).toBe(true)
+}
+
+test('large balances and losses keep their signs and cents on narrow screens', async ({
+  page,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.route('**/api/portfolio/value-history?**', async (route) => {
+    const history = await (await route.fetch()).json()
+    history.investment_change = '-12345678.91'
+    history.points.at(-1).total = '1483156.45'
+    await route.fulfill({ json: history })
+  })
+  await page.route('**/api/portfolio/statement**', async (route) => {
+    const report = await (await route.fetch()).json()
+    report.closing.total = '123456789.45'
+    report.positions[0].pnl = '-12345678.91'
+    await route.fulfill({ json: report })
+  })
+  await page.goto('/dashboard')
+  await signIn()
+  const root = page.locator('html')
+  const history = page.locator('dl').filter({ hasText: 'Investment change' })
+  for (const size of ['100%', '150%']) {
+    await root.evaluate((node, value) => {
+      node.style.fontSize = value
+    }, size)
+    await expectIntactAmount(history.getByText('-$12,345,678.91', { exact: true }))
+    await expectIntactAmount(history.getByText('$1,483,156.45', { exact: true }))
+    await expectNoHorizontalOverflow(root)
+  }
+  await page.goto('/statement?date_from=2025-02-01&date_to=2025-02-28&currency=AUD')
+  const balances = page.getByRole('table', { name: 'Opening and closing balances' })
+  const positions = page.getByRole('table', { name: 'Statement positions' })
+  for (const size of ['100%', '150%']) {
+    await root.evaluate((node, value) => {
+      node.style.fontSize = value
+    }, size)
+    await expectIntactAmount(balances.getByText('$123,456,789.45', { exact: true }))
+    await expectIntactAmount(positions.getByText('-$12,345,678.91', { exact: true }))
+    await expectNoHorizontalOverflow(root)
+  }
+})
 
 test('a completed report opens the same statement and prints all positions after a search', async ({
   page,
@@ -53,7 +112,7 @@ test('a completed report opens the same statement and prints all positions after
     .getByRole('row', { name: /^Cash/ })
     .getByRole('cell')
     .last()
-  const closingCash = (await cash.innerText()).replace(/[$,]/g, '')
+  const closingCash = (await cash.getByText(/^\$/).innerText()).replace(/[$,]/g, '')
   expect(closingCash).toMatch(/^\d+\.\d{2}$/)
   await page.getByLabel('Broker cash (AUD)').fill(closingCash)
   await page.getByRole('button', { name: 'Compare balances' }).click()

@@ -120,17 +120,22 @@ function ValueBreakdown({ history }: { history: History }) {
   ]
 
   return (
-    <div className="space-y-4">
+    <div className="@container/history space-y-4">
       <p className={MUTED_TEXT}>
         {first.date !== last.date && formatDate(first.date) + ' – '}
         {formatDate(last.date)}
         {' · '}Investment change excludes deposits and withdrawals.
       </p>
-      <dl className="grid grid-cols-2 gap-4 border-y border-slate-100 py-4 sm:grid-cols-3 lg:grid-cols-5">
+      <dl className="grid gap-x-4 gap-y-2 border-y border-slate-100 py-4 @sm/history:grid-cols-2 @xl/history:grid-cols-3 @min-[60rem]/history:grid-cols-5">
         {stats.map(({ label, value }) => (
-          <div key={label}>
+          <div
+            key={label}
+            className="@container flex flex-wrap items-baseline gap-x-2 gap-y-1 @sm/history:block"
+          >
             <dt className="text-sm text-slate-600">{label}</dt>
-            <dd className="mt-1 text-lg font-semibold tabular-nums wrap-anywhere">{value}</dd>
+            <dd className="ml-auto text-[clamp(0.875rem,10cqi,1.125rem)] font-semibold tabular-nums wrap-anywhere @sm/history:mt-1">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>

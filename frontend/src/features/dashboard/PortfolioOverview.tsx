@@ -67,9 +67,9 @@ function CurrencySummary({ cash, coverage, multiple }: CurrencyProps) {
       {showMix ? (
         <div className="grid lg:grid-cols-[5fr_6fr]">
           <div className="flex min-w-0 flex-col justify-between gap-4 bg-linear-to-br from-slate-950 via-slate-900 to-blue-950 px-5 py-5 text-white sm:px-7 sm:py-6">
-            <dl className="wrap-anywhere">
+            <dl className="@container wrap-anywhere">
               <dt className="text-sm font-medium text-slate-200">Portfolio value ({currency})</dt>
-              <dd className="mt-1 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl lg:text-[2.5rem] lg:leading-tight">
+              <dd className="mt-1 text-[clamp(1rem,10.5cqi,2.5rem)] leading-tight font-semibold tracking-tight tabular-nums">
                 {formatCurrency(value, currency)}
               </dd>
             </dl>
@@ -95,9 +95,9 @@ function CurrencySummary({ cash, coverage, multiple }: CurrencyProps) {
         </div>
       ) : (
         <div className="grid items-center gap-4 px-5 py-4 text-sm text-slate-600 sm:px-6 md:grid-cols-[1fr_2fr_auto] [&_dd]:text-slate-900">
-          <dl className="wrap-anywhere">
+          <dl className="@container wrap-anywhere">
             <dt className="font-medium">Portfolio value ({currency})</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">
+            <dd className="mt-1 text-[clamp(0.875rem,10cqi,1.5rem)] font-semibold tabular-nums">
               {value === null ? NO_VALUE : formatCurrency(value, currency)}
             </dd>
           </dl>

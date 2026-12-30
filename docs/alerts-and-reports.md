@@ -42,7 +42,7 @@ Checks run when you load or refresh the dashboard. The authenticated `GET /portf
 
 Choose **View alerts** or **View checks** to change your drawdown limit (default 10%, range 0.01–100%). The limit follows your personal account across devices. If you previously set a browser-only limit, set it again once. PortView cannot tell which account saved the old value. Demo and password-locked accounts can try a temporary limit on the dashboard.
 
-**View drawdown** opens total return since inception. Drawdown checks need an open position, a single trading currency, current prices, no overselling and at least two valuations. The latest valuation must include the most recent trade.
+**View drawdown** opens total return since inception. Drawdown checks need an open position, a single trading currency, current prices, no overselling and at least two valuations. The latest valuation must include the most recent trade. If an earlier valuation excluded a holding, the check names the affected ticker and pauses until a historical close covers that date. A new quote can clear a current price alert while the historical gap remains.
 
 ## Personal health alert history and emails
 

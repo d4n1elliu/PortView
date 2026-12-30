@@ -83,7 +83,13 @@ def test_stale_missing_and_future_prices_clear_on_refresh(client, save):
     save(*closes(a, {TODAY: "10"}), *closes(b, {TODAY: "10"}))
     updated = health(client)
     assert [a["kind"] for a in updated["alerts"]] == ["concentration"]
-    assert updated["unavailable"] == []
+    assert updated["drawdown"] is None
+    assert updated["unavailable"] == ["Drawdown needs historical prices for CBA."]
+
+    save(*closes(b, {START: "10"}))
+    complete = health(client)
+    assert complete["unavailable"] == []
+    assert Decimal(complete["drawdown"]["decline_pct"]) == 0
 
 
 def test_historical_shortfall_and_closed_oversell_remain_visible(client, save):

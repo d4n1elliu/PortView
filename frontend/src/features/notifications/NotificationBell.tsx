@@ -17,7 +17,7 @@ export default function NotificationBell() {
   const unread = counts?.bell_unread ?? counts?.unread
   const muted = counts?.muted_categories?.length ?? 0
   return (
-    <div ref={container} className="shrink-0 sm:relative">
+    <div ref={container} className="shrink-0 @2xl/header:relative">
       <div className="relative">
         <button
           ref={toggle}
@@ -63,7 +63,7 @@ export default function NotificationBell() {
         <section
           id={panelId}
           aria-label="Notifications"
-          className="absolute top-full right-0 z-40 flex max-h-[calc(100dvh-6rem)] w-full flex-col overflow-hidden border-y border-slate-200 bg-white shadow-lg sm:mt-2 sm:w-96 sm:rounded-xl sm:border"
+          className="absolute top-full right-0 z-40 flex max-h-[calc(100dvh-6rem)] w-full flex-col overflow-hidden border-y border-slate-200 bg-white shadow-lg @2xl/header:mt-2 @2xl/header:w-96 @2xl/header:rounded-xl @2xl/header:border"
         >
           <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3">
             <h2 className="font-semibold">Notifications</h2>

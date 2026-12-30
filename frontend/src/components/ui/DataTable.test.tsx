@@ -30,7 +30,28 @@ function heading(name: string): HTMLElement {
   return screen.getByRole('columnheader', { name: new RegExp(name) })
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+it('scrolls a focused wide table without taking arrow keys from its controls', () => {
+  vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(800)
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(320)
+  render(
+    <DataTable label="Positions" columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.ticker} />,
+  )
+  const region = screen.getByRole('region', { name: 'Positions' })
+  region.focus()
+  fireEvent.keyDown(region, { key: 'ArrowRight' })
+  expect(region.scrollLeft).toBeGreaterThan(0)
+  const offset = region.scrollLeft
+  fireEvent.keyDown(region, { key: 'ArrowLeft', altKey: true })
+  fireEvent.keyDown(screen.getByRole('button', { name: /Ticker/ }), { key: 'ArrowLeft' })
+  expect(region.scrollLeft).toBe(offset)
+  fireEvent.keyDown(region, { key: 'ArrowLeft' })
+  expect(region.scrollLeft).toBe(0)
+})
 
 describe('a table that sorts its own rows', () => {
   it('sorts by a column with a sortValue when its heading is clicked', () => {

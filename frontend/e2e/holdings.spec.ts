@@ -1,4 +1,8 @@
-import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
+import {
+  checkAccessibility,
+  expectNoHorizontalOverflow,
+  expectTableScroll,
+} from './accessibility.ts'
 import { expect, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off', reducedMotion: 'reduce' })
@@ -45,7 +49,10 @@ test('mobile cards retain historical filters, selected fields and sorting across
     'aria-sort',
     'descending',
   )
-  await expect(page.getByRole('table').getByText('+12.50%')).toBeVisible()
+  const change = page.getByRole('table').getByText('+12.50%')
+  await expect(change).toBeVisible()
+  await expect(change).toContainText('31 Jan 2025 to 03 Feb 2025')
+  await expectTableScroll(page, 'Portfolio positions')
   await expect(page.getByRole('columnheader', { name: 'Weight' })).toHaveCount(0)
   await expect(page.getByLabel('As at', { exact: true })).toHaveValue('2025-02-03')
   await columns.click()

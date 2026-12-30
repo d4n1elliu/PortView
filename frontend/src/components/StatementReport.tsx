@@ -62,20 +62,20 @@ function CashSummary({ report }: { report: Statement }) {
   const { currency, opening, closing } = report
   return (
     <div className="grid gap-6 lg:grid-cols-2 lg:gap-12 print:grid-cols-2 print:break-inside-avoid">
-      <div>
+      <div className="@container/balances">
         <h3 className="mb-3 font-semibold">Portfolio value</h3>
         <table
           aria-label="Opening and closing balances"
-          className="w-full table-fixed text-right tabular-nums max-sm:text-xs"
+          className="w-full table-fixed text-right tabular-nums @max-sm/balances:block print:table"
         >
-          <thead className="text-xs text-slate-500">
+          <thead className="text-xs text-slate-500 @max-sm/balances:sr-only print:not-sr-only">
             <tr>
-              <th className="text-left font-medium">Balance</th>
+              <th className="w-1/4 text-left font-medium">Balance</th>
               <th className="font-medium">{formatDate(opening.as_of)}</th>
               <th className="font-medium">{formatDate(closing.as_of)}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 @max-sm/balances:block print:table-row-group">
             {(
               [
                 ['Holdings', 'holdings'],
@@ -83,12 +83,27 @@ function CashSummary({ report }: { report: Statement }) {
                 ['Total', 'total'],
               ] as const
             ).map(([label, key]) => (
-              <tr key={key} className={key === 'total' ? 'font-semibold' : ''}>
-                <th scope="row" className="py-2 text-left font-medium">
+              <tr
+                key={key}
+                className="last:font-semibold @max-sm/balances:grid @max-sm/balances:gap-1 @max-sm/balances:py-2 print:table-row"
+              >
+                <th scope="row" className="text-left font-medium @sm/balances:py-2">
                   {label}
                 </th>
-                <td>{money(opening[key], currency)}</td>
-                <td>{money(closing[key], currency)}</td>
+                {[opening, closing].map((balance) => (
+                  <td
+                    key={balance.as_of}
+                    className="@max-sm/balances:flex @max-sm/balances:flex-wrap @max-sm/balances:items-baseline @max-sm/balances:gap-x-2 print:table-cell"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="text-xs font-normal text-slate-600 @sm/balances:hidden print:hidden"
+                    >
+                      {formatDate(balance.as_of)}
+                    </span>
+                    <span className="ml-auto">{money(balance[key], currency)}</span>
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -104,9 +119,11 @@ function CashSummary({ report }: { report: Statement }) {
             ['Net sale proceeds', report.sales],
             ['Dividends and distributions', report.income],
           ].map(([label, amount]) => (
-            <div key={label} className="flex justify-between gap-2 py-1.5">
+            <div key={label} className="flex flex-wrap items-baseline gap-x-2 py-1.5">
               <dt className="text-slate-600">{label}</dt>
-              <dd>{amount === null ? NO_VALUE : formatProfit(amount, currency)}</dd>
+              <dd className="ml-auto">
+                {amount === null ? NO_VALUE : formatProfit(amount, currency)}
+              </dd>
             </div>
           ))}
         </dl>
@@ -135,8 +152,10 @@ function Mark({ mark, currency }: { mark: PositionMark; currency: string }) {
 
 function Cell({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <td className="align-top md:py-3 md:pl-3 print:table-cell print:py-2 print:pl-2">
-      <span className="block text-xs text-slate-500 md:hidden print:hidden">{label}</span>
+    <td className="align-top @5xl/positions:py-3 @5xl/positions:pl-3 print:table-cell print:py-2 print:pl-2">
+      <span className="block text-xs text-slate-500 @5xl/positions:hidden print:hidden">
+        {label}
+      </span>
       {children}
     </td>
   )
@@ -153,7 +172,7 @@ const PositionCells = memo(function PositionCells({
     <>
       <th
         scope="row"
-        className="col-span-2 text-left align-top font-semibold md:max-w-48 md:py-3 print:max-w-36 print:py-2"
+        className="col-span-full text-left align-top font-semibold @5xl/positions:max-w-48 @5xl/positions:py-3 print:max-w-36 print:py-2"
       >
         {row.ticker}
         {row.oversold && <span className="ml-2 text-xs text-amber-800">Oversold</span>}
@@ -187,7 +206,7 @@ function Positions({ report, canExport }: StatementProps) {
     !term || (position.ticker + ' ' + position.name).toUpperCase().includes(term)
   const found = term ? positions.filter(matches).length : positions.length
   return (
-    <div className="border-t border-slate-200 pt-5">
+    <div className="@container/positions border-t border-slate-200 pt-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-semibold">Positions</h3>
         {positions.length > 0 && (
@@ -217,9 +236,9 @@ function Positions({ report, canExport }: StatementProps) {
       ) : (
         <table
           aria-label="Statement positions"
-          className="block w-full tabular-nums md:table md:table-fixed md:text-right print:table print:table-fixed print:text-right"
+          className="block w-full tabular-nums @5xl/positions:table @5xl/positions:table-fixed @5xl/positions:text-right print:table print:table-fixed print:text-right"
         >
-          <thead className="hidden text-xs text-slate-500 md:table-header-group print:table-header-group">
+          <thead className="hidden text-xs text-slate-500 @5xl/positions:table-header-group print:table-header-group">
             <tr>
               {[
                 'Security',
@@ -238,13 +257,13 @@ function Positions({ report, canExport }: StatementProps) {
               ))}
             </tr>
           </thead>
-          <tbody className="block divide-y divide-slate-100 md:table-row-group print:table-row-group">
+          <tbody className="block divide-y divide-slate-100 @5xl/positions:table-row-group print:table-row-group">
             {positions.map((row) => (
               <tr
                 key={row.ticker}
                 className={
                   matches(row)
-                    ? 'grid grid-cols-2 gap-3 py-4 md:table-row print:table-row'
+                    ? 'grid gap-3 py-4 @min-[20rem]/positions:grid-cols-2 @5xl/positions:table-row print:table-row'
                     : 'hidden print:table-row'
                 }
               >
@@ -263,7 +282,7 @@ export default function StatementReport({ report, canExport }: StatementProps) {
   return (
     <article
       aria-label="Portfolio statement"
-      className="statement-report space-y-6 rounded-xl border border-slate-200 bg-white p-4 text-sm wrap-anywhere shadow-sm sm:p-6 print:shadow-none"
+      className="statement-report space-y-6 rounded-xl border border-slate-200 bg-white p-4 text-sm wrap-anywhere shadow-sm @max-[14rem]/statement:px-2 sm:p-6 print:shadow-none"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>

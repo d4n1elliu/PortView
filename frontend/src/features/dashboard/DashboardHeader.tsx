@@ -11,48 +11,40 @@ const links = [
 ]
 
 interface Props {
-  unread: number
+  unread: number | null
+  loadingLayout: boolean
   onCustomise?: () => void
 }
 
-export default function DashboardHeader({ unread, onCustomise }: Props) {
+export default function DashboardHeader({ unread, loadingLayout, onCustomise }: Props) {
+  const alertLabel = unread
+    ? formatCount(unread, 'unread price alert', 'unread price alerts')
+    : null
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-      <div className="mr-auto flex min-w-0 flex-1 flex-wrap items-center gap-3">
+      <div className="@container/title mr-auto flex min-h-11 min-w-0 flex-1 basis-32 flex-wrap items-center gap-2 sm:min-h-10">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
-        {unread > 0 && (
+        {unread === null && (
+          <span
+            aria-hidden="true"
+            className="h-8 w-20 rounded-full bg-slate-200 @min-[19rem]/title:w-38"
+          />
+        )}
+        {unread !== null && alertLabel && (
           <Link
-            className="rounded-full bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700"
+            className="inline-flex min-h-8 items-center rounded-full bg-slate-900 px-2 text-xs font-medium text-white hover:bg-slate-700 @min-[19rem]/title:px-3 @min-[19rem]/title:text-sm"
+            aria-label={alertLabel}
+            title={alertLabel}
             to={ROUTES.priceAlerts + '?unread=1'}
           >
-            {formatCount(unread, 'unread price alert', 'unread price alerts')}
+            <span className="@min-[19rem]/title:hidden">{unread} unread</span>
+            <span className="@max-[19rem]/title:hidden">{alertLabel}</span>
           </Link>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2 max-md:order-last max-md:w-full">
-        {links.map(({ to, label, icon }) => (
-          <Link
-            key={to}
-            to={to}
-            aria-label={'Portfolio ' + label.toLowerCase()}
-            className={HEADER_LINK + ' flex-1 sm:flex-none'}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              className="size-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d={icon} />
-            </svg>
-            {label}
-          </Link>
-        ))}
-      </div>
+      {loadingLayout && (
+        <span aria-hidden="true" className="h-11 w-32 rounded-lg bg-slate-200 sm:h-10" />
+      )}
       {onCustomise && (
         <Button
           variant="secondary"
@@ -76,6 +68,30 @@ export default function DashboardHeader({ unread, onCustomise }: Props) {
           Customise
         </Button>
       )}
+      <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+        {links.map(({ to, label, icon }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-label={'Portfolio ' + label.toLowerCase()}
+            className={HEADER_LINK + ' flex-1 sm:flex-none'}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d={icon} />
+            </svg>
+            {label}
+          </Link>
+        ))}
+      </div>
     </div>
   )
 }

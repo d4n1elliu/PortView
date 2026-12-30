@@ -1,6 +1,7 @@
 import { SUMMARY_BACKGROUND } from '../../lib/styles'
 
 const layouts = {
+  dashboard: 'min-h-122 max-lg:grid-rows-[17rem_1fr] lg:min-h-64 lg:grid-cols-[5fr_6fr]',
   holdings:
     'min-h-64 sm:min-h-70 md:min-h-40 md:grid-cols-[1fr_2fr] lg:min-h-30 lg:grid-cols-[1fr_3fr]',
   trades: 'min-h-50 sm:min-h-71 lg:min-h-41 lg:grid-cols-[5fr_7fr]',
@@ -8,7 +9,13 @@ const layouts = {
   cash: 'min-h-80 md:min-h-48 md:grid-cols-[5fr_7fr]',
 }
 
-export default function SummaryLoading({ section }: { section: keyof typeof layouts }) {
+export default function SummaryLoading({
+  section,
+  label = section,
+}: {
+  section: keyof typeof layouts
+  label?: string
+}) {
   return (
     <div
       role="status"
@@ -19,7 +26,7 @@ export default function SummaryLoading({ section }: { section: keyof typeof layo
           SUMMARY_BACKGROUND + ' flex min-w-0 flex-col justify-center gap-2 px-5 py-4 sm:px-6'
         }
       >
-        <p className="text-sm font-medium text-slate-200">Loading {section}…</p>
+        <p className="text-sm font-medium text-slate-200">Loading {label}…</p>
         <div aria-hidden="true" className="h-6 w-1/2 max-w-36 rounded bg-white/15" />
         <div aria-hidden="true" className="h-2 w-3/4 max-w-52 rounded bg-white/10" />
       </div>

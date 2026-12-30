@@ -1,6 +1,6 @@
 import type { SortBy } from '../lib/sorting'
 import type { TradeFilters } from '../lib/trades'
-import { request, requestFile, postForm, postJson } from './client'
+import { postForm, postJson, postNoContent, request, requestFile } from './client'
 import type {
   EntryPreview,
   ImportBatch,
@@ -64,7 +64,7 @@ export function recordTrade(input: TradeFields, review: string, allowMatch: bool
 }
 
 export function voidTrade(trade: Trade, reason: string) {
-  return postJson<void>('/trades/' + trade.id + '/void', { revision: trade.revision, reason })
+  return postNoContent('/trades/' + trade.id + '/void', { revision: trade.revision, reason })
 }
 
 export function previewTrades(file: File, keep: number[]) {

@@ -15,7 +15,6 @@ function ValuationSummary({ summary, profit, currency }: ValuationSummaryProps) 
   const suffix = summary && profit.totalPnl === null ? ' (partial)' : ''
   return (
     <StatTiles
-      compact
       stats={[
         {
           label: 'Total P&L',

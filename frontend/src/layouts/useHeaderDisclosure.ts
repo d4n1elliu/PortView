@@ -22,15 +22,19 @@ export function useHeaderDisclosure() {
       }
     }
 
-    // Match Tailwind's xl breakpoint so the menu stays closed after rotating back.
-    const desktop = window.matchMedia('(min-width: 80rem)')
-    const close = () => setOpen(false)
-    desktop.addEventListener('change', close)
+    // Changing the text size can hide the menu button without resizing the window.
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(([entry]) => {
+            if (entry.contentRect.width === 0) setOpen(false)
+          })
+    if (toggle.current) observer?.observe(toggle.current)
     document.addEventListener('pointerdown', closeOutside)
     document.addEventListener('focusin', closeOutside)
     document.addEventListener('keydown', handleKey)
     return () => {
-      desktop.removeEventListener('change', close)
+      observer?.disconnect()
       document.removeEventListener('pointerdown', closeOutside)
       document.removeEventListener('focusin', closeOutside)
       document.removeEventListener('keydown', handleKey)

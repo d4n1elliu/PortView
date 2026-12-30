@@ -83,8 +83,11 @@ function renderDashboard(
   pastHoldings?: Holding[],
   cash: cashApi.CashBalance[] = [],
   decline = '0',
+  override?: (url: string) => Response | Promise<Response> | undefined,
 ) {
   const fetch = vi.fn(async (url: string) => {
+    const response = override?.(url)
+    if (response) return response
     if (url.endsWith('/dashboard/layout')) return Response.json(layout)
     if (url.endsWith('/watchlist')) return Response.json([])
     if (url.includes('/watchlist/alerts?')) return Response.json({ unread: 2 })
@@ -182,6 +185,14 @@ function stat(label: string) {
   return screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent
 }
 
+function pauseRequests() {
+  let resume!: () => void
+  const pending = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  return { pending, resume }
+}
+
 const cashBalance: cashApi.CashBalance = {
   currency: 'AUD',
   balance: '120.00',
@@ -193,7 +204,76 @@ const cashBalance: cashApi.CashBalance = {
   oversold: false,
 }
 
+describe.each(['Dashboard', 'Holdings'])('%s response recovery', (page) => {
+  it.each(['', '{bad', 'null', '{}'])(
+    'retries an unusable holdings response (%j) and accepts an empty list',
+    async (body) => {
+      let attempts = 0
+      const openHoldings = page === 'Holdings'
+      renderDashboard([], false, openHoldings ? [] : undefined, [], '0', (url) => {
+        if (url.includes('/holdings?') && ++attempts === 1) return new Response(body)
+      })
+
+      const empty = openHoldings ? /No positions yet/ : /No trades yet/
+      await screen.findByText(/PortView returned an invalid response/)
+      expect(screen.queryByText(empty)).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      await screen.findByText(empty)
+      expect(attempts).toBe(2)
+      expect(screen.queryByText('Try again')).toBeNull()
+    },
+  )
+})
+
 describe('Cash on the dashboard', () => {
+  it('loads health and cash in parallel but never shows a cash-only total while holdings are pending', async () => {
+    const { pending, resume } = pauseRequests()
+    const fetch = renderDashboard([makeHolding()], false, undefined, [cashBalance], '0', (url) =>
+      url.includes('/holdings?') ? pending.then(() => Response.json([makeHolding()])) : undefined,
+    )
+    await checkSummaryRequests(fetch.mock.calls)
+    await screen.findByRole('link', { name: '2 unread price alerts' })
+    expect(screen.getByText('Loading dashboard…')).toBeTruthy()
+    expect(screen.queryByText('Portfolio value (AUD)')).toBeNull()
+    expect(screen.queryByText(/No trades yet/)).toBeNull()
+    expect(screen.queryByText('View checks')).toBeNull()
+    resume()
+    await screen.findByText('View checks')
+    expect(stat('Portfolio value (AUD)')).toBe('$4,620.00')
+    expect(screen.queryByText('Loading dashboard…')).toBeNull()
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith('/portfolio/health'))).toHaveLength(1)
+  })
+
+  it('keeps priced holdings usable while cash is delayed without implying a zero balance', async () => {
+    const { pending, resume } = pauseRequests()
+    renderDashboard([makeHolding()], false, undefined, [cashBalance], '0', (url) =>
+      url.endsWith('/cash/balances') ? pending.then(() => Response.json([cashBalance])) : undefined,
+    )
+    await screen.findByText('Loading cash…')
+    expect(stat('Market value')).toBe('$4,500.00')
+    expect(screen.queryByText('Cash balance')).toBeNull()
+    expect(screen.queryByText('Portfolio value (AUD)')).toBeNull()
+    resume()
+    await screen.findByText('Portfolio mix')
+    expect(stat('Portfolio value (AUD)')).toBe('$4,620.00')
+    expect(screen.queryByText('Loading cash…')).toBeNull()
+  })
+
+  it('keeps the loading summary until cash settles for a portfolio without trades', async () => {
+    const { pending, resume } = pauseRequests()
+    renderDashboard([], false, undefined, [], '0', (url) =>
+      url.endsWith('/cash/balances') ? pending.then(() => Response.json([])) : undefined,
+    )
+    await screen.findByRole('link', { name: '2 unread price alerts' })
+    expect(screen.getByText('Loading dashboard…')).toBeTruthy()
+    expect(screen.queryByText('No trades yet.')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Portfolio health' })).toBeNull()
+    resume()
+    await screen.findByText('No trades yet.')
+    expect(screen.getByRole('heading', { name: 'Portfolio health' })).toBeTruthy()
+    expect(screen.queryByText('Loading dashboard…')).toBeNull()
+  })
+
   it('loads value history for a cash-only portfolio before the first trade', async () => {
     const fetch = renderDashboard([], false, undefined, [
       {
@@ -644,7 +724,8 @@ describe('Dashboard trade warnings', () => {
       makeUnpricedHolding({ ticker: 'CBA' }),
     ])
 
-    const warning = await screen.findByRole('status')
+    await screen.findByText(/Some sales exceeded/)
+    const warning = screen.getByRole('status')
     expect(warning.textContent).toContain('1 unit oversold')
     expect(warning.textContent).toContain('0.000001 units oversold')
     expect(warning.textContent).not.toContain('CBA')
@@ -666,6 +747,26 @@ describe('Dashboard trade warnings', () => {
 })
 
 describe('Personal dashboard layout', () => {
+  it('keeps report links available while alerts and personal controls are pending', async () => {
+    const { pending, resume } = pauseRequests()
+    renderDashboard([makeHolding()], false, undefined, [], '0', (url) => {
+      if (url.includes('/watchlist/alerts?'))
+        return pending.then(() => Response.json({ unread: 2 }))
+      if (url.endsWith('/dashboard/layout')) return pending.then(() => Response.json(layout))
+    })
+    await screen.findByText('Total P&L')
+    const reports = screen.getByRole('link', { name: 'Portfolio reports' })
+    const statement = screen.getByRole('link', { name: 'Portfolio statement' })
+    expect(screen.queryByRole('button', { name: 'Customise dashboard' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /unread price/ })).toBeNull()
+    reports.focus()
+    resume()
+    await screen.findByRole('button', { name: 'Customise dashboard' })
+    await screen.findByRole('link', { name: '2 unread price alerts' })
+    expect(document.activeElement).toBe(reports)
+    expect(screen.getByRole('link', { name: 'Portfolio statement' })).toBe(statement)
+  })
+
   it('keeps health, stale prices and cash visible and skips hidden chart requests', async () => {
     vi.spyOn(dashboard, 'getLayout').mockResolvedValue({ ...layout, charts: [] })
     const fetch = renderDashboard([makeHolding({ price_status: 'stale' })], true, undefined, [

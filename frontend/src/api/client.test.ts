@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, request, requestFile, setSessionExpiredHandler } from './client'
+import {
+  ApiError,
+  postJson,
+  postNoContent,
+  request,
+  requestFile,
+  requestNoContent,
+  requestOrNull,
+  requestRows,
+  setSessionExpiredHandler,
+} from './client'
 
 function answerWith(status: number, body?: unknown, headers?: Record<string, string>) {
   const text = body === undefined ? null : JSON.stringify(body)
@@ -28,10 +38,63 @@ describe('request', () => {
     })
   })
 
-  it('returns null for an answer with no body', async () => {
+  it('accepts 204 for no-content actions but rejects it when data is required', async () => {
     answerWith(204)
 
-    expect(await request('/auth/logout')).toBeNull()
+    await expect(requestNoContent('/watchlist/BHP', { method: 'DELETE' })).resolves.toBeUndefined()
+    await expect(postNoContent('/auth/logout')).resolves.toBeUndefined()
+    await expect(request('/holdings')).rejects.toMatchObject({ status: 204 })
+    await expect(postJson('/auth/login')).rejects.toMatchObject({ status: 204 })
+  })
+
+  it.each(['', '  ', 'null', '<html>private content</html>', '{"private":'])(
+    'rejects unusable required JSON without echoing the body (%j)',
+    async (content) => {
+      const requestId = 'd'.repeat(32)
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(content, { headers: { 'X-Request-ID': requestId } })),
+      )
+      const error = await failureOf('/dashboard/layout')
+      expect(error.message).toBe('PortView returned an invalid response.')
+      expect(error).toMatchObject({ status: 200, requestId, body: null })
+    },
+  )
+
+  it.each([false, 0, ''])('keeps a valid JSON value of %j', async (value) => {
+    answerWith(200, value)
+    await expect(request('/value')).resolves.toBe(value)
+  })
+
+  it('distinguishes a missing optional value from unreadable JSON', async () => {
+    for (const status of [404, 204]) {
+      answerWith(status)
+      await expect(requestOrNull('/holdings/BHP')).resolves.toBeNull()
+    }
+    answerWith(200, null)
+    await expect(requestOrNull('/holdings/BHP')).resolves.toBeNull()
+    answerWith(200)
+    await expect(requestOrNull('/holdings/BHP')).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('rejects non-record rows and retains a valid empty list', async () => {
+    for (const body of [{}, [null], [[]], ['not a holding']]) {
+      answerWith(200, body)
+      await expect(requestRows('/holdings')).rejects.toBeInstanceOf(ApiError)
+    }
+    answerWith(200, [])
+    await expect(requestRows('/holdings')).resolves.toEqual([])
+  })
+
+  it.each([200, 503])('preserves cancellation during body parsing for HTTP %i', async (status) => {
+    const cancelled = new DOMException('Cancelled', 'AbortError')
+    const response = new Response(null, { status })
+    vi.spyOn(response, 'json').mockRejectedValue(cancelled)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => response),
+    )
+    await expect(request('/holdings')).rejects.toBe(cancelled)
   })
 
   it("throws the API's own message and how long to wait", async () => {

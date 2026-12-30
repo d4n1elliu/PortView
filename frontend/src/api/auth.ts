@@ -3,7 +3,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser'
 
-import { ApiError, NOT_SIGNED_IN, postJson, request } from './client'
+import { ApiError, NOT_SIGNED_IN, postJson, postNoContent, request } from './client'
 import type { components } from './generated/schema'
 import type { User } from './types'
 
@@ -25,7 +25,7 @@ export function verifyLogin(proof: VerifyFactor) {
 }
 
 export async function logout(): Promise<void> {
-  await postJson('/auth/logout')
+  await postNoContent('/auth/logout')
 }
 
 export async function requestRegistration(email: string): Promise<void> {
@@ -43,7 +43,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
 }
 
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
-  await postJson('/auth/reset-password', { token, new_password: newPassword })
+  await postNoContent('/auth/reset-password', { token, new_password: newPassword })
 }
 
 export async function getCurrentUser(signal?: AbortSignal): Promise<User | null> {
@@ -56,7 +56,7 @@ export async function getCurrentUser(signal?: AbortSignal): Promise<User | null>
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
-  await postJson('/auth/password', {
+  await postNoContent('/auth/password', {
     current_password: currentPassword,
     new_password: newPassword,
   })

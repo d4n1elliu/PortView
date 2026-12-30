@@ -53,11 +53,11 @@ function PageLayout({ title, children }: PageLayoutProps) {
           Skip to main content
         </a>
       )}
-      <header className="relative border-b border-slate-200 bg-white">
+      <header className="@container/header relative border-b border-slate-200 bg-white">
         <div
-          className={`${PAGE_WIDTH} flex items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-8 lg:py-4`}
+          className={`${PAGE_WIDTH} flex flex-wrap items-center justify-between gap-2 px-[min(1rem,5vw)] py-3 @2xl/header:gap-4 @2xl/header:px-8 lg:py-4`}
         >
-          <div className="@container min-w-0 flex-1">
+          <div className="@container min-w-[5.25rem] flex-1">
             {signedIn ? (
               <Link
                 className="inline-flex min-h-11 items-center gap-2 rounded-md text-lg font-semibold tracking-tight"
@@ -83,7 +83,7 @@ function PageLayout({ title, children }: PageLayoutProps) {
           {signedIn && (
             <NavBar key={key} user={state.user}>
               <LazyContent
-                loading={<span className="size-11 sm:w-48 xl:w-20" />}
+                loading={<span className="size-11 @2xl/header:w-48 @7xl/header:w-20" />}
                 error={
                   <Link
                     to={ROUTES.catalogue}

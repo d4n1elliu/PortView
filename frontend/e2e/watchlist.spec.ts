@@ -1,4 +1,8 @@
-import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
+import {
+  checkAccessibility,
+  expectNoHorizontalOverflow,
+  expectTableScroll,
+} from './accessibility.ts'
 import { expect, test } from './fixtures.ts'
 
 test.use({ portfolio: 'empty', trace: 'off', screenshot: 'off', reducedMotion: 'reduce' })
@@ -32,6 +36,10 @@ test('watch unowned securities and compare targets across cards and the table', 
   await expect(cards.getByRole('link').first()).toHaveText('CBA')
   await expectNoHorizontalOverflow(page.locator('html'))
   await checkAccessibility(page)
+
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
+  await expect(table.getByText('-20.00%')).toContainText(/from .+ to .+/)
+  await expectTableScroll(page, 'Watched securities')
 
   await page.setViewportSize({ width: 1280, height: 820 })
   await expect(table.getByRole('columnheader', { name: 'Target distance' })).toHaveAttribute(

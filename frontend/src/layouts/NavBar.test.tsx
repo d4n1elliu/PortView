@@ -19,8 +19,6 @@ const user: User = {
 }
 
 function renderPage(state: AuthState = { status: 'signedIn', user }) {
-  const desktop = new EventTarget()
-  vi.stubGlobal('matchMedia', () => desktop)
   const signOut = vi.fn()
   render(
     <MemoryRouter initialEntries={[ROUTES.dashboard]}>
@@ -31,7 +29,7 @@ function renderPage(state: AuthState = { status: 'signedIn', user }) {
       </AuthContext>
     </MemoryRouter>,
   )
-  return { desktop, signOut }
+  return { signOut }
 }
 
 function menuButton() {
@@ -42,7 +40,10 @@ function expanded() {
   return menuButton().getAttribute('aria-expanded')
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('Header navigation', () => {
   it('shares one set of page links and account controls with the menu button', () => {
@@ -132,12 +133,27 @@ describe('Header navigation', () => {
     }
   })
 
-  it('resets the menu on a switch to the desktop layout', () => {
-    const { desktop } = renderPage()
+  it('resets the menu when its button is hidden by a layout change', () => {
+    let resize!: (entries: { contentRect: { width: number } }[]) => void
+    const observe = vi.fn()
+    const disconnect = vi.fn()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: typeof resize) {
+          resize = callback
+        }
+        observe = observe
+        disconnect = disconnect
+      },
+    )
+    renderPage()
     fireEvent.click(menuButton())
-    act(() => {
-      desktop.dispatchEvent(new Event('change'))
-    })
+    expect(observe).toHaveBeenCalledWith(menuButton())
+    act(() => resize([{ contentRect: { width: 44 } }]))
+    expect(expanded()).toBe('true')
+    act(() => resize([{ contentRect: { width: 0 } }]))
     expect(expanded()).toBe('false')
+    expect(disconnect).toHaveBeenCalledOnce()
   })
 })

@@ -120,6 +120,41 @@ test.describe('touch controls on a short screen', () => {
   })
 })
 
+test('the header adapts to larger text without covering the brand or leaving the menu open', async ({
+  page,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/dashboard')
+  await signIn()
+  const root = page.locator('html')
+  const menu = page.getByRole('button', { name: 'Menu', exact: true })
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await expect(nav).toBeVisible()
+  const larger = await page.addStyleTag({ content: 'html { font-size: 150% }' })
+  await expect(menu).toBeVisible()
+  await expectNoHorizontalOverflow(root)
+  await menu.click()
+  await expect(nav).toBeVisible()
+  await larger.evaluate((node) => node.remove())
+  await expect(menu).toBeHidden()
+  await expect(page.locator('header button').filter({ hasText: 'Menu' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.addStyleTag({ content: 'html { font-size: 150% }' })
+  await expect(nav).toBeHidden()
+  const brand = await page.getByRole('link', { name: 'PortView home' }).boundingBox()
+  const search = await page.getByRole('button', { name: /Search PortView/ }).boundingBox()
+  expect(brand!.x + brand!.width <= search!.x || brand!.y + brand!.height <= search!.y).toBe(true)
+  await expectNoHorizontalOverflow(root)
+  await menu.press('Enter')
+  await expect(nav).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+})
+
 test('the open menu and trade filters fit mobile, tablet and desktop layouts', async ({
   page,
   signIn,

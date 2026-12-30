@@ -5,38 +5,31 @@ interface Stat {
   value: ReactNode
 }
 
-const styles = {
-  cards: {
-    grid: 'gap-4',
-    tile: 'rounded-lg border border-slate-200 p-4',
-    label: 'text-xs uppercase tracking-wide text-slate-500',
-    value: 'text-xl sm:text-2xl',
-  },
-  compact: {
-    grid: 'gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200',
-    tile: '@container px-3 py-4 sm:px-5',
-    label: 'text-sm font-medium text-slate-600',
-    value: 'text-[clamp(0.875rem,11.5cqi,1.25rem)]',
-  },
+const grid =
+  '@container/stats grid grid-cols-6 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200'
+const tile =
+  '@container col-span-full flex min-w-0 flex-wrap justify-between gap-x-2 gap-y-1 bg-white px-2 py-3 @max-[21rem]/stats:items-baseline @min-[21rem]/stats:col-span-3 @min-[21rem]/stats:flex-col @min-[21rem]/stats:py-4 @xl/stats:col-span-2 @xl/stats:px-4 @6xl/stats:col-span-1'
+
+export function StatTilesLoading() {
+  return (
+    <div className={grid} aria-hidden="true">
+      {[0, 1, 2, 3, 4, 5].map((index) => (
+        <div key={index} className={tile}>
+          <div className="my-1 h-3 w-2/5 rounded bg-slate-100" />
+          <div className="my-1 h-4 w-1/2 rounded bg-slate-200" />
+        </div>
+      ))}
+    </div>
+  )
 }
 
-function StatTiles({ stats, compact = false }: { stats: Stat[]; compact?: boolean }) {
-  const style = compact ? styles.compact : styles.cards
-  const columns =
-    stats.length === 6
-      ? (compact ? 'grid-cols-2' : 'sm:grid-cols-2') + ' md:grid-cols-3 xl:grid-cols-6'
-      : stats.length === 8
-        ? 'sm:grid-cols-2 lg:grid-cols-4'
-        : 'grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]'
+function StatTiles({ stats }: { stats: Stat[] }) {
   return (
-    <dl className={'grid ' + style.grid + ' ' + columns}>
+    <dl className={grid}>
       {stats.map((stat) => (
-        <div
-          key={stat.label}
-          className={'flex min-w-0 flex-col justify-between bg-white ' + style.tile}
-        >
-          <dt className={style.label}>{stat.label}</dt>
-          <dd className={'mt-1 font-semibold tabular-nums wrap-anywhere ' + style.value}>
+        <div key={stat.label} className={tile}>
+          <dt className="text-sm font-medium text-slate-600">{stat.label}</dt>
+          <dd className="text-[clamp(0.875rem,9cqi,1.25rem)] font-semibold tracking-tight tabular-nums wrap-anywhere @max-[21rem]/stats:ml-auto">
             {stat.value}
           </dd>
         </div>

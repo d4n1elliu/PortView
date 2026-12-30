@@ -3,7 +3,7 @@ import { NavLink } from 'react-router'
 
 import { FOCUS_OUTLINE } from '../lib/styles'
 
-const BASE = `flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium xl:min-h-10 xl:px-2 ${FOCUS_OUTLINE}`
+const BASE = `flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium @7xl/header:min-h-10 @7xl/header:px-2 ${FOCUS_OUTLINE}`
 const ACTIVE = 'bg-slate-900 text-white'
 const INACTIVE = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
 

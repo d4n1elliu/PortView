@@ -50,14 +50,14 @@ export default function GlobalSearch({ user }: { user: User }) {
         title={title + ' (' + shortcut + ')'}
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+k Meta+k"
-        className={`flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full text-slate-700 hover:bg-slate-100 sm:rounded-lg sm:px-2 ${FOCUS_OUTLINE}`}
+        className={`flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full text-slate-700 hover:bg-slate-100 @2xl/header:rounded-lg @2xl/header:px-2 ${FOCUS_OUTLINE}`}
         onClick={() => setOpen(true)}
       >
         <SearchIcon />
-        <span className="sr-only sm:max-xl:not-sr-only sm:max-xl:text-sm sm:max-xl:font-medium">
+        <span className="sr-only @2xl/header:@max-7xl/header:not-sr-only @2xl/header:@max-7xl/header:text-sm @2xl/header:@max-7xl/header:font-medium">
           {title}
         </span>{' '}
-        <kbd className="hidden rounded border border-slate-300 px-1.5 py-0.5 font-sans text-xs font-medium text-slate-600 sm:inline-block">
+        <kbd className="hidden rounded border border-slate-300 px-1.5 py-0.5 font-sans text-xs font-medium text-slate-600 @2xl/header:inline-block">
           {shortcut}
         </kbd>
       </button>

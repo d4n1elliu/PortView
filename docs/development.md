@@ -61,7 +61,7 @@ python -m scripts.seed_users
 cd ..
 ```
 
-This loads the ASX catalogue, historical closing prices and team accounts. You can import [sample trades](../backend/sample_data/trades_sample.csv) from **Trades → Import CSV**.
+This loads the ASX catalogue, historical closing prices and team accounts. For a complete cash and trade history, follow the [funded example](#funded-example) after starting the app. The separate [trades-only sample](../backend/sample_data/trades_sample.csv) is useful for testing imports without funding.
 
 ### 4. Start the app
 
@@ -70,6 +70,38 @@ make dev
 ```
 
 Open [PortView](http://localhost:5173) and sign in with a team account. The [API](http://localhost:8000) and its [interactive documentation](http://localhost:8000/docs) run on port 8000. Press **Ctrl+C** to stop both servers. The database keeps running.
+
+### Funded example
+
+Sign in as **Operations** in an empty local portfolio with the historical prices from step 3. The public demo and the temporary preview have their own data. Use a separate empty portfolio if you already have transactions you want to keep.
+
+Select **Import CSV** on each page, preview the rows and confirm each file once, in order. Stop if the preview finds duplicates.
+
+1. **Cash** — [funded_cash.csv](../backend/sample_data/funded_cash.csv) adds AUD 100,000 on 13 November 2025 and another AUD 20,000 on 12 May 2026.
+2. **Trades** — [funded_trades.csv](../backend/sample_data/funded_trades.csv) contains 16 buys and three sales, each with AUD 9.95 brokerage. The fictional fills are within 0.2% of the stored closes on the trade dates.
+3. **Income** — [funded_income.csv](../backend/sample_data/funded_income.csv) contains 15 dividends totalling AUD 2,334.70 and four VAS distributions totalling AUD 869.20. Each fictional payment is the net amount received for the whole position.
+
+Open **Dashboard → Statement**. Set **From** to 13 November 2025, **To** to 13 November 2026 and **Currency** to AUD. Choose **Apply filters**. The statement should show the following amounts.
+
+| Item | AUD |
+| --- | ---: |
+| Net deposits | 120,000.00 |
+| Purchases including fees | 127,690.80 |
+| Sale proceeds after fees | 12,724.15 |
+| Net income | 3,203.90 |
+| Closing cash | 8,237.25 |
+| Closing holdings | 134,736.98 |
+| Portfolio value | 142,974.23 |
+| Total P&L | 22,974.23 |
+
+Choose **Compare with broker**, select [funded_positions.csv](../backend/sample_data/funded_positions.csv) and enter `8237.25` as broker cash. Choose **Compare balances**. All nine open positions and cash should match. RIO was sold in full. Use this fourth file only for comparison.
+
+**Returns at the final close.** The [reconciliation test](../backend/tests/unit/test_portfolio_reconciliation.py) fixes the market date at 13 November 2026.
+
+- **Returns including cash** shows an annual money-weighted return (XIRR) of **20.95%** for the two deposits and closing value. The time-weighted return is **20.21%**, linking the periods before and after the May deposit using the 12 May closing value of AUD 125,596.60.
+- **Performance → Since inception** measures the invested positions alone. The cards show **+16.1%** for price return and **+19.4%** for total return including income. This series starts on the first trade, four days after the initial deposit.
+
+The live dashboard uses the current market date. Later prices can change the results, and stale closing prices can make returns including cash unavailable. Use the dated statement above to reproduce the balances.
 
 ### Optional research features
 

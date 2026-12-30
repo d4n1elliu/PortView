@@ -7,6 +7,7 @@
 - **Look around.** Open the [read-only demo](https://portview.dev/demo) to explore a fictional portfolio. It runs in your browser and resets on each visit.
 - **Build a sample portfolio.** [Create an account](https://portview.dev/create-account), follow the link in your email and choose a display name and password. You’ll start with an empty portfolio. Record an opening deposit in **Cash**, then add a purchase in **Trades**.
 - **Try team features locally.** Run the [local preview](development.md#local-production-preview) with temporary accounts and sample data.
+- **Check the numbers.** Use the [funded example](development.md#funded-example) in a fresh local portfolio to compare a full year of transactions with a fictional broker statement.
 
 PortView is a personal project built around a fictional fund. It contains no real client data and is unaffiliated with any investment firm. Use sample financial data only.
 

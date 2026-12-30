@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 from sqlalchemy import select, text
+from sqlalchemy.orm import Session
 
 from app.models import PortfolioAlert, PriceAlert, Role, StockSplit, Trade, WatchlistEntry
 from app.modules.health_alerts.service import record_health_alerts
@@ -10,6 +11,7 @@ from app.modules.watchlist.alerts import record_price_alerts
 from app.portfolio_scope import current_owner, portfolio_for
 from app.services.market_time import market_today
 from factories import buy, closes, make_security, make_user
+from scripts.verify_release import database_checks
 
 CSV = "trade_date,ticker,side,quantity,price,fees\n2026-02-02,BHP,BUY,10,20,1"
 DEPOSIT = {
@@ -30,6 +32,14 @@ def members(save):
     alice.email, bob.email = "alice@example.org", "bob@example.org"
     alice.name, bob.name = "Alice", "Bob"
     return save(team, alice, bob)
+
+
+def test_release_check_finds_forced_policies_in_a_read_only_transaction(migrated_engine):
+    with Session(migrated_engine) as session:
+        checks = database_checks(session)
+        assert session.scalar(text("SHOW transaction_read_only")) == "on"
+    # CI's PostgreSQL service uses a superuser. Check the policies independently of the role.
+    assert any(label.startswith("Forced row security") and passed for label, passed in checks)
 
 
 def test_identical_portfolios_have_separate_imports_balances_events_and_targets(

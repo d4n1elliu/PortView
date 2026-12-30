@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY alembic.ini .
 COPY alembic ./alembic
-COPY scripts/__init__.py scripts/seed.py scripts/seed_users.py ./scripts/
+COPY scripts/__init__.py scripts/seed.py scripts/seed_users.py scripts/verify_release.py ./scripts/
 COPY app ./app
 
 RUN useradd --create-home --uid 1000 appuser

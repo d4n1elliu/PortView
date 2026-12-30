@@ -14,6 +14,34 @@ Before sharing a deployment, review the contact instructions, provider locations
 
 Production Compose uses published images. The VPS needs only `docker-compose.prod.yml` and `.env.prod` in `~/portfolio-analytics/`. For manual deployments, export `IMAGE_TAG` with the full release commit SHA to select both images. To build locally from the repository root, run `docker build -t portview-backend ./backend` and `docker build -t portview-web ./frontend`.
 
+## Verify a release
+
+Run the following from the deployment directory against an authorised, running backend. The command checks the container's injected settings, ignores local dotenv files and prints no configuration values. It does not start workers, send mail, contact a monitoring service or access the database by default.
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T backend python -m scripts.verify_release
+```
+
+- Confirm the site and passkey origin, cookie flags, session lifetime and signing key checks pass. The signing key check covers length and the example placeholder. Keep the generated key private.
+- Append `--require-mail` when verifying registration, recovery, alerts and reports. Otherwise an intentionally disabled sender appears as `OFF`. Incomplete SMTP settings fail. A configured sender still needs an inbox test.
+- Append `--database` only when authorised to query that database. The command opens a read-only transaction using the backend role. It checks role privileges, forced row security and policy presence on portfolio tables, password locks for active demo users, and dated price coverage for the active catalogue. No active securities, stale prices or missing prices fail the coverage check. Review `PASSWORD_LOCKED_EMAILS` for additional shared accounts.
+- Exit codes are `0` for the requested checks passing, `1` for failed checks and `2` for incomplete verification. Review skipped checks separately. Confirm the scheduled **Refresh prices** job uses the same release and lock list. Check where errors go and whether AI tracing is intentionally enabled.
+
+### Account and delivery checks on staging
+
+Use an isolated staging database with fictional data, two controlled inboxes and separate browser profiles. These steps create records and send mail. Keep automated [integration and browser tests](testing.md) on their own disposable databases.
+
+| Check | Expected result |
+| --- | --- |
+| Register two personal accounts | Each address receives one verification message. Each HTTPS link uses the staging host, works once and opens a separate empty portfolio. |
+| Check access and sign out | Record a fictional transfer in one account. Only that account sees it in Cash, Dashboard and statements. Sign out, reload a protected page and confirm access ends. The other account stays signed in. |
+| Reset a password | Use a fresh reset link once. A second use fails. Earlier sessions end and one password-change confirmation arrives. |
+| Exercise each enabled sender | Opt one account into a test price alert, health alert and scheduled report. Compare one qualifying event or period per sender with delivery history and the inbox. Confirm one delivery each, no duplicate after the next poll, and no message for the other account. |
+| Check request controls | Review the login-limit and cross-origin tests in CI. Confirm the staging proxy supplies distinct client addresses and the API port stays private. Limits apply per backend process. |
+| Trace a safe failure | Use a controlled failure in the staging test harness. Match its request ID to the redacted event. Check that credentials, addresses, request bodies and tokens are absent. Confirm delivery in the monitoring project if enabled. |
+
+Record the commit, UTC check time, environment, individual results, price dates and delivery counts in the private release notes. Mark outstanding checks as unverified. Never attach raw logs, credentials, email links, cookie values or personal account details.
+
 ## Configuration and price refresh
 
 The server's settings are listed in `.env.prod.example`. Closing prices are refreshed by a scheduled workflow on weekdays.

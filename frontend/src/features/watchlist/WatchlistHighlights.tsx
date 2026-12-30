@@ -8,7 +8,15 @@ import { ROUTES } from '../../routes'
 import type { WatchlistItem } from './api'
 
 export default function WatchlistHighlights({ state }: { state: QueryState<WatchlistItem[]> }) {
-  if (state.status === 'loading') return null
+  if (state.status === 'loading')
+    return (
+      <div
+        aria-hidden="true"
+        className="flex min-h-25 items-center rounded-lg border border-slate-200 bg-white px-4 sm:min-h-14"
+      >
+        <div className="h-3 w-1/3 rounded bg-slate-100" />
+      </div>
+    )
   if (state.status === 'error') {
     return (
       <Link className={ACTION_BUTTON} to={ROUTES.watchlist}>

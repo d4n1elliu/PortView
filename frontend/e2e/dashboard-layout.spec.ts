@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, holdNextRequest, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off' })
 
@@ -201,6 +201,46 @@ test('switches from assets to a holding with the keyboard on a narrow screen', a
   await expect(mix.getByRole('link', { name: 'BHP' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL('/securities/BHP')
+})
+
+test('report actions and the overview stay in place while dashboard data arrives', async ({
+  page,
+  signIn,
+}) => {
+  await page.goto('/dashboard')
+  await signIn()
+  const overview = page.getByRole('region', { name: 'AUD portfolio value' })
+  const reports = page.getByRole('link', { name: 'Portfolio reports' })
+  const position = () =>
+    reports.evaluate((node) => {
+      const { x, y } = node.getBoundingClientRect()
+      return [x, y]
+    })
+  await expect(overview).toBeVisible()
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    const resume = await Promise.all([
+      holdNextRequest(page, '**/api/holdings?include_closed=true'),
+      holdNextRequest(page, '**/api/dashboard/layout'),
+      holdNextRequest(page, '**/api/watchlist/alerts?**'),
+    ])
+    const loading = page.getByRole('status').filter({ hasText: 'Loading dashboard…' })
+    let before: number[]
+    let top: number
+    try {
+      await page.reload()
+      await expect(loading).toBeVisible()
+      await expect(page.locator('main')).toHaveCSS('opacity', '1')
+      before = await position()
+      top = await loading.evaluate((node) => node.getBoundingClientRect().top)
+    } finally {
+      resume.forEach((release) => release())
+    }
+    await expect(overview).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Portfolio value over time' })).toBeVisible()
+    expect(await position()).toEqual(before)
+    expect(await overview.evaluate((node) => node.getBoundingClientRect().top)).toBe(top)
+  }
 })
 
 test('keeps large currency amounts on one line on mobile', async ({ page, signIn }) => {

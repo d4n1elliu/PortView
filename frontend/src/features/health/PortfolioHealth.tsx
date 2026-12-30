@@ -62,14 +62,30 @@ function SeverityFilters({
   )
 }
 
-export default function PortfolioHealth({ onRefresh }: { onRefresh: () => void }) {
+export default function PortfolioHealth({
+  onRefresh,
+  loadingSummary = false,
+}: {
+  onRefresh: () => void
+  loadingSummary?: boolean
+}) {
   const { state, reload } = useApiQuery(getPortfolioHealth)
   const [appliedLimit, setAppliedLimit] = useState<number | null>(null)
 
   const [expanded, setExpanded] = useState(false)
   const [filter, setFilter] = useState<Filter>('All')
 
-  if (state.status === 'loading') return <p className={MUTED_TEXT}>Checking portfolio health…</p>
+  if (loadingSummary || state.status === 'loading')
+    return (
+      <p
+        className={
+          MUTED_TEXT +
+          ' flex min-h-45 items-center rounded-lg border border-slate-200 bg-white px-5 sm:min-h-20 sm:px-6'
+        }
+      >
+        Checking portfolio health…
+      </p>
+    )
   if (state.status === 'error')
     return (
       <LoadError message={'Could not check portfolio health. ' + state.message} onRetry={reload} />

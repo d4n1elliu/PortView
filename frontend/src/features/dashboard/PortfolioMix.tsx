@@ -106,7 +106,7 @@ export default function PortfolioMix({
           </div>
         </div>
         <ul
-          className="min-w-[min(8.5rem,100%)] flex-1 divide-y divide-slate-100 text-sm tabular-nums"
+          className="min-w-[min(10rem,100%)] flex-1 divide-y divide-slate-100 text-sm tabular-nums"
           aria-label={currency + ' share of portfolio value'}
         >
           {rows.map((row) => (

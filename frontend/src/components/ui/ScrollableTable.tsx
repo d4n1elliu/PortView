@@ -1,9 +1,24 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 interface Props {
   label: string
   className: string
   children: ReactNode
+}
+
+// Mobile WebKit doesn't reliably scroll a focused region with the arrow keys.
+function scrollWithArrows(event: KeyboardEvent<HTMLDivElement>) {
+  if (
+    event.target !== event.currentTarget ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey
+  )
+    return
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+  event.preventDefault()
+  event.currentTarget.scrollLeft += event.key === 'ArrowRight' ? 40 : -40
 }
 
 export default function ScrollableTable({ label, className, children }: Props) {
@@ -40,6 +55,7 @@ export default function ScrollableTable({ label, className, children }: Props) {
         aria-label={overflows ? label : undefined}
         aria-describedby={overflows ? hint : undefined}
         tabIndex={overflows ? 0 : undefined}
+        onKeyDown={overflows ? scrollWithArrows : undefined}
       >
         <table ref={table} className={className}>
           <caption className="sr-only">{label}</caption>

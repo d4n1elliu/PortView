@@ -24,7 +24,7 @@ export default function DayChange({ price }: { price: Price }) {
     <span
       title={period}
       className={
-        'inline-block rounded-md px-2 py-1 text-xs font-semibold tabular-nums ' +
+        'relative inline-block rounded-md px-2 py-1 text-xs font-semibold tabular-nums ' +
         tone +
         ' ' +
         profitColour(amount)

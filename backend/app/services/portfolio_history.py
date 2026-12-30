@@ -8,6 +8,8 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.models import Price, StockSplit, Trade
+from app.services.ledger_errors import InvalidEntry
+from app.services.market_time import market_today
 from app.services.positions import EMPTY_POSITION, ZERO, Position, apply_split, apply_trade
 from app.services.prices import list_prices_of_traded_securities
 from app.services.splits import active_splits, by_ticker, event_key, price_in_units, timeline
@@ -24,6 +26,13 @@ class HistoryPoint:
     unrealised_pnl: Decimal
     # Purchases plus fees, less net sale proceeds.
     net_flow: Decimal
+    currency: str | None
+    unpriced: tuple[str, ...]
+    carried_forward: tuple[str, ...]
+
+    @property
+    def entirely_unpriced(self) -> bool:
+        return bool(self.unpriced) and self.market_value == ZERO
 
 
 @dataclass(frozen=True)
@@ -31,16 +40,17 @@ class DailyValuation:
     point: HistoryPoint
     values: dict[str, Decimal]
     flows: dict[str, Decimal]
-    unpriced: set[str]
-    carried: set[str]
     oldest_close: date | None
     oversold: bool
 
 
 def list_portfolio_history(db: Session) -> list[HistoryPoint]:
     """Return one point per priced date, oldest first."""
+    today = market_today()
     return build_portfolio_history(
-        list_trades_oldest_first(db), list_prices_of_traded_securities(db), active_splits(db)
+        list_trades_oldest_first(db, up_to=today),
+        list_prices_of_traded_securities(db, up_to=today),
+        active_splits(db),
     )
 
 
@@ -68,6 +78,11 @@ def daily_valuations(
     """
     splits = list(splits)
     events = timeline(trades, splits)
+    # Closed trades still affect historical flows and returns.
+    currencies = {event.security.currency for event in events if isinstance(event, Trade)}
+    if len(currencies) > 1:
+        raise InvalidEntry("Portfolio analytics require a single portfolio currency.")
+    currency = next(iter(currencies), None)
     actions = by_ticker(splits)
     prices_by_date = _group_by_date(prices)
     requested = set(extra_dates)
@@ -122,12 +137,19 @@ def daily_valuations(
         market_value = sum(values.values(), ZERO)
         cost_basis = sum((open_positions[ticker].cost_basis for ticker in values), ZERO)
         point = HistoryPoint(
-            day, market_value, cost_basis, market_value - cost_basis, sum(flows.values(), ZERO)
+            day,
+            market_value,
+            cost_basis,
+            market_value - cost_basis,
+            sum(flows.values(), ZERO),
+            currency,
+            tuple(sorted(unpriced)),
+            tuple(sorted(carried)),
         )
         oldest = min(
             (latest_price[ticker].price_date for ticker in carried), default=day if values else None
         )
-        yield DailyValuation(point, values, flows, unpriced, carried, oldest, oversold)
+        yield DailyValuation(point, values, flows, oldest, oversold)
 
 
 def _group_by_date(prices: Iterable[Price]) -> dict[date, list[Price]]:

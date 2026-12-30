@@ -2,7 +2,9 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from app.schemas.portfolio_history import PriceCoverage
 
 RiskPeriod = Literal["1m", "3m", "ytd", "1y", "inception"]
 ReturnBasis = Literal["price", "total"]
@@ -27,7 +29,7 @@ class DrawdownPoint(BaseModel):
     benchmark: Decimal | None
 
 
-class RiskReport(BaseModel):
+class RiskReport(PriceCoverage):
     basis: ReturnBasis
     period: RiskPeriod
     start_date: date | None
@@ -37,4 +39,4 @@ class RiskReport(BaseModel):
     portfolio: RiskMetrics | None = None
     benchmark: RiskMetrics | None = None
     benchmark_ticker: str | None = None
-    drawdowns: list[DrawdownPoint] = []
+    drawdowns: list[DrawdownPoint] = Field(default_factory=list)

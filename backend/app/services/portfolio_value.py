@@ -70,13 +70,13 @@ def portfolio_value_history(
             result.cash_incomplete_from = on
         if on < start and on != boundary:
             continue
-        if on not in dates and not day.values and not day.unpriced:
+        if on not in dates and not day.values and not day.point.unpriced:
             continue
 
         # Match the statement's per-position rounding and never chart a partial sum.
         holdings = (
             None
-            if day.unpriced
+            if day.point.unpriced
             else sum((round_decimal(value, CENTS) for value in day.values.values()), ZERO)
         )
         balance = None if result.cash_incomplete_from else cash

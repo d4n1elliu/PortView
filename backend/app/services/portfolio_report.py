@@ -58,7 +58,7 @@ def _performance(db: Session, statement: Statement) -> list[str]:
     if (
         price_status(first, opening) != "current"
         or price_status(last, end) != "current"
-        or any(day.unpriced for day in window)
+        or any(day.point.unpriced for day in window)
         or trades[-1].trade_date > last
     ):
         return ["Return and risk need current valuations covering all holdings and trades."]
@@ -96,8 +96,9 @@ def _performance(db: Session, statement: Statement) -> list[str]:
         lines.append(f"Annualised volatility {risk.annualised_volatility:.2%}")
     else:
         lines.append("Annualised volatility needs more frequent valuations.")
-    if any(day.carried for day in window):
-        lines.append("Some daily valuations use earlier closes.")
+    carried = sorted({ticker for day in window for ticker in day.point.carried_forward})
+    if carried:
+        lines.append(f"Some daily valuations use earlier closes for {', '.join(carried)}.")
     return lines
 
 

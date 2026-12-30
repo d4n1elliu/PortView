@@ -59,6 +59,11 @@ class FakeSession:
 
 
 @pytest.fixture
+def fake_session():
+    return FakeSession
+
+
+@pytest.fixture
 def client_with_data(client_with_session):
     return lambda trades, prices=(): client_with_session(
         FakeSession(trades, prices), signed_in_as=make_user(Role.OPERATIONS)

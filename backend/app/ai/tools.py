@@ -114,9 +114,13 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
 
         Give date_from and date_to (YYYY-MM-DD) to limit the dates. Both are included.
         """
+        try:
+            history = portfolio_history.list_portfolio_history(db)
+        except InvalidEntry as error:
+            return _error(str(error))
         points = [
             PortfolioHistoryPoint.from_point(point)
-            for point in portfolio_history.list_portfolio_history(db)
+            for point in history
             if _in_range(point.as_of, date_from, date_to)
         ]
         return _latest_rows(points)
@@ -129,15 +133,15 @@ def portfolio_tools(db: Session) -> list[BaseTool]:
         Both exclude idle cash, deposits and withdrawals.
         Returns and income contributions are fractions. Only compare the same basis.
         """
-        if basis == "total":
-            try:
+        try:
+            if basis == "total":
                 performance = TotalReturnRead.from_total(list_total_return(db))
-            except InvalidEntry as error:
-                return _json({"basis": basis, "error": str(error)})
-        else:
-            performance = PerformanceRead.from_performance(
-                portfolio_performance.list_performance(db)
-            )
+            else:
+                performance = PerformanceRead.from_performance(
+                    portfolio_performance.list_performance(db)
+                )
+        except InvalidEntry as error:
+            return _json({"basis": basis, "error": str(error)})
         return _json({"basis": basis, **performance.model_dump(mode="json", exclude={"growth"})})
 
     @tool

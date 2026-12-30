@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 from app.config import BENCHMARK_TICKER
 from app.models import BenchmarkPrice, Price, Security
 from app.modules.income.repository import daily_income_by_security
-from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
 from app.services.portfolio_history import HistoryPoint, build_portfolio_history
 from app.services.portfolio_performance import (
@@ -59,8 +58,10 @@ def match_income(
     prices: Sequence[Price],
     points: Sequence[HistoryPoint],
     *,
-    currency: str | None = None,
+    currency: str | None,
 ) -> MatchedIncome:
+    if currency is None:
+        return MatchedIncome({})
     first_close = {}
     for price in prices:
         first_close[price.security_id] = min(
@@ -98,13 +99,10 @@ def adjusted_closes(db: Session, currency: str | None, today: date) -> dict[date
 def list_total_return(db: Session, *, as_of: date | None = None) -> TotalReturn:
     today = as_of or market_today()
     trades = list_trades_oldest_first(db, up_to=today)
-    currencies = {trade.security.currency for trade in trades}
-    if len(currencies) > 1:
-        raise InvalidEntry("Total return requires a single portfolio currency.")
-    currency = next(iter(currencies), None)
     prices = list_prices_of_traded_securities(db, up_to=today)
     points = build_portfolio_history(trades, prices, active_splits(db))
-    income = match_income(db, today, prices, points)
+    currency = trades[0].security.currency if trades else None
+    income = match_income(db, today, prices, points, currency=currency)
     adjusted = adjusted_closes(db, currency, today)
     return build_total_return(
         points,

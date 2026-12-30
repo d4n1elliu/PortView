@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 from app.schemas.common import CENTS, FRACTION_PLACES, round_decimal
 from app.schemas.contributions import Contribution, ContributionReport, HoldingContribution
 from app.schemas.portfolio_risk import ReturnBasis, RiskPeriod
-from app.services.ledger_errors import InvalidEntry
 from app.services.market_time import market_today
 from app.services.portfolio_history import DailyValuation, daily_valuations
 from app.services.portfolio_performance import (
@@ -15,8 +14,7 @@ from app.services.portfolio_performance import (
     SINCE_INCEPTION,
     GrowthPoint,
     build_growth,
-    period_start,
-    return_since,
+    measure_period,
 )
 from app.services.positions import ZERO
 from app.services.prices import list_prices_of_traded_securities
@@ -28,32 +26,34 @@ from app.services.trades import list_trades_oldest_first
 def list_contributions(db: Session, basis: ReturnBasis, period: RiskPeriod) -> ContributionReport:
     today = market_today()
     trades = list_trades_oldest_first(db, up_to=today)
-    currencies = {t.security.currency for t in trades}
-    if len(currencies) > 1:
-        raise InvalidEntry("Return contributions require a single portfolio currency.")
-    prices = list_prices_of_traded_securities(db)
+    prices = list_prices_of_traded_securities(db, up_to=today)
     days = list(daily_valuations(trades, prices, active_splits(db)))
     points = [day.point for day in days]
-    income = match_income(db, today, prices, points) if basis == "total" else MatchedIncome({})
+    currency = trades[0].security.currency if trades else None
+    income = (
+        match_income(db, today, prices, points, currency=currency)
+        if basis == "total"
+        else MatchedIncome({})
+    )
     growth = build_growth(points, income=income.totals)
     report = ContributionReport(
         basis=basis,
         period=period,
-        currency=next(iter(currencies), None),
+        currency=currency,
         as_of=points[-1].as_of if points else None,
         start_date=None,
         portfolio_return=None,
     )
     if not growth:
         return report
-    result, start, _ = return_since(growth, period_start(period, growth[-1].as_of))
-    if start is None or result is None:
+    selected = measure_period(points, growth, period)
+    report.unpriced = list(selected.unpriced)
+    report.carried_forward = list(selected.carried_forward)
+    if selected.start is None or selected.portfolio_return is None:
         return report
-    report.start_date = start
-    report.portfolio_return = round_decimal(result, FRACTION_PLACES)
-    start_index = next(i for i, day in enumerate(points) if day.as_of == start)
-    report.unpriced = sorted({t for day in days[start_index:] for t in day.unpriced})
-    report.carried_forward = sorted({t for day in days[start_index:] for t in day.carried})
+    report.start_date = selected.start
+    report.portfolio_return = round_decimal(selected.portfolio_return, FRACTION_PLACES)
+    start_index = next(i for i, day in enumerate(points) if day.as_of == selected.start)
     first = 0 if period == SINCE_INCEPTION else start_index + 1
     contributions, payments = _link(days, growth, income, first)
     sectors = {t.security.ticker: t.security.sector for t in trades}
@@ -67,7 +67,7 @@ def list_contributions(db: Session, basis: ReturnBasis, period: RiskPeriod) -> C
             HoldingContribution(
                 ticker=ticker,
                 sector=sector,
-                closed=ticker not in days[-1].values and ticker not in days[-1].unpriced,
+                closed=ticker not in days[-1].values and ticker not in points[-1].unpriced,
                 contribution=round_decimal(amount, FRACTION_PLACES),
                 cash_income=round_decimal(payments[ticker], CENTS) if basis == "total" else None,
             )

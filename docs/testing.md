@@ -41,7 +41,7 @@ make test-e2e
 
 Playwright starts the production web and API images with a separate PostgreSQL database using `docker-compose.e2e.yml`. Keep `127.0.0.1:4173` free. The test API runs migrations, seeds a small portfolio and captures registration and password reset emails inside its container. It uses temporary credentials and needs no local environment files, running development servers or SMTP account. The stack is removed after the run.
 
-Run `npm --prefix frontend run test:e2e -- visitors.spec.ts` to test email verification, a first sign-in to an empty portfolio and the public demo without API access.
+Run `npm --prefix frontend run test:e2e -- visitors.spec.ts legal.spec.ts` to check the homepage and demo without API access, keyboard navigation in the preview chart, email verification, first sign-in and the return from policy pages with and without a session.
 
 The suite covers sign-in and recovery, permissions, trade, cash and income imports, duplicate detection, rollback, charts, failed page downloads and mobile navigation. Run `npm --prefix frontend run test:e2e -- cash-import.spec.ts income-import.spec.ts` to check both statement imports and simultaneous confirmations. When a failed test has a trace, open it from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
 

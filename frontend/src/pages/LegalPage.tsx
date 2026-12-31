@@ -8,6 +8,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import SiteFooter from '../layouts/SiteFooter'
 import { formatDate } from '../lib/format'
 import { ACTION_BUTTON, HEADER_LINK, SUMMARY_BACKGROUND } from '../lib/styles'
+import { ROUTES } from '../routes'
 
 export default function LegalPage({ path }: { path: LegalPath }) {
   const { title, updated, summary, sections } = documents[path]
@@ -41,7 +42,7 @@ export default function LegalPage({ path }: { path: LegalPath }) {
             <img src="/favicon.svg" alt="" width="30" height="30" />
             {APP_NAME}
           </div>
-          <Link to="/" className={HEADER_LINK + ' print:hidden'}>
+          <Link to={ROUTES.landing} className={HEADER_LINK + ' print:hidden'}>
             <ActionIcon name="left" /> Back to PortView
           </Link>
         </div>

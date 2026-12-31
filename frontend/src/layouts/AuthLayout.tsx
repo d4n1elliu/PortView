@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
-import { APP_NAME, APP_TAGLINE } from '../config'
+import { APP_TAGLINE } from '../config'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { SUMMARY_BACKGROUND } from '../lib/styles'
 import portfolioLines from './portfolio-lines.svg'
+import PublicHomeLink from './PublicHomeLink'
 import SiteFooter from './SiteFooter'
 
 interface AuthLayoutProps {
@@ -29,16 +30,7 @@ export default function AuthLayout({ title, children, preserveForm }: AuthLayout
               ' relative flex min-w-0 flex-col overflow-hidden p-[min(1.25rem,6vw)] text-white sm:p-7 @min-[60rem]/auth:p-10 @min-[76rem]/auth:p-12'
             }
           >
-            <div className="flex flex-wrap items-center gap-2.5 text-xl font-semibold tracking-tight sm:text-2xl">
-              <img
-                src="/favicon.svg"
-                width="34"
-                height="34"
-                alt=""
-                className="size-8 @min-[60rem]/auth:size-9"
-              />
-              {APP_NAME}
-            </div>
+            <PublicHomeLink className="relative z-10 text-xl font-semibold focus-visible:outline-white sm:text-2xl" />
             <p className="relative z-10 mt-3 max-w-sm text-sm leading-relaxed text-slate-200 max-sm:[@media(max-height:32rem)]:sr-only @min-[60rem]/auth:mt-14 @min-[60rem]/auth:text-[1.65rem] @min-[60rem]/auth:leading-snug @min-[60rem]/auth:font-medium @min-[60rem]/auth:tracking-tight @min-[60rem]/auth:text-white">
               {APP_TAGLINE}
             </p>

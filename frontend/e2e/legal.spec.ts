@@ -43,6 +43,8 @@ test('keyboard users can read a section and return to their signed-in portfolio'
   await page.goto('/login')
   await page.getByRole('link', { name: 'Terms of Use' }).click()
   await page.getByRole('link', { name: 'Back to PortView' }).click()
+  await expect(page).toHaveURL('/')
+  await page.getByRole('link', { name: 'Sign in' }).press('Enter')
   await expect(page).toHaveURL('/login')
   await signIn()
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()

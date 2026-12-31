@@ -1,6 +1,6 @@
 # PortView
 
-PortView tracks Australian shares, dividends and cash.
+[PortView](https://portview.dev/) tracks Australian shares, dividends and cash.
 It shows what your portfolio is worth and how much you’ve gained or lost after accounting for deposits and withdrawals.
 
 **[Explore the demo](https://portview.dev/demo)** · [Create an account](https://portview.dev/create-account) · [Sign in](https://portview.dev/login)
@@ -29,8 +29,8 @@ You’ll need Python 3, Make and Docker with Compose. Start Docker, then run thi
 make preview
 ```
 
-Open [localhost:4174](http://localhost:4174/login) and sign in as `operations@example.com`
-with the temporary password shown in your terminal.
+Open [localhost:4174](http://localhost:4174/) and choose **Sign in**.
+Use `operations@example.com` and the temporary password shown in your terminal.
 Press **Enter** in that terminal to stop the preview and discard its data.
 
 ## Documentation

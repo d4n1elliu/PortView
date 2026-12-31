@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react'
-
-import { Link } from 'react-router'
+import { Link, Outlet } from 'react-router'
 
 import PageLayout from '../layouts/PageLayout'
 import { useAuth } from '../lib/auth'
@@ -8,7 +6,7 @@ import { HEADER_LINK, MUTED_TEXT } from '../lib/styles'
 import { ROUTES } from '../routes'
 import LoadError from './ui/LoadError'
 
-function SessionGate({ children }: { children: ReactNode }) {
+function SessionGate() {
   const { state } = useAuth()
 
   if (state.status === 'unavailable') {
@@ -31,7 +29,7 @@ function SessionGate({ children }: { children: ReactNode }) {
       </PageLayout>
     )
   }
-  return children
+  return <Outlet />
 }
 
 export default SessionGate

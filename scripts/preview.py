@@ -40,7 +40,7 @@ def main() -> int:
     try:
         result = compose("up", "--build", "--wait", "--wait-timeout", "120")
         if result == 0:
-            print(f"\nPortView preview · http://localhost:{PORT}/login")
+            print(f"\nPortView preview · http://localhost:{PORT}/")
             if research:
                 print(
                     "Open /research. Use analyst@example.com to upload or pm@example.com to read."

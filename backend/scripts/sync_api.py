@@ -74,7 +74,7 @@ def main() -> None:
             for issue in issues:
                 print(f"  {issue}", file=sys.stderr)
             if not args.allow_drift:
-                raise SystemExit("Stopped before generation. See docs/development.md#api-contract.")
+                raise SystemExit("Stopped before generation. See README.md#api-contract.")
             print("Diagnostic comparison only. The environment is unverified.", file=sys.stderr)
 
         flags = ["--check"] if args.check else []
@@ -86,9 +86,7 @@ def main() -> None:
         )
         subprocess.run(["npm", "run", "generate", "--", *flags], cwd=ROOT / "contracts", check=True)
     except FileNotFoundError as error:
-        raise SystemExit(
-            f"Missing {error.filename}. See docs/development.md#api-contract."
-        ) from None
+        raise SystemExit(f"Missing {error.filename}. See README.md#api-contract.") from None
     except subprocess.CalledProcessError as error:
         raise SystemExit(error.returncode) from None
 

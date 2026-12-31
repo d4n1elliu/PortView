@@ -20,12 +20,13 @@ const positions = [
     cost: 25.75,
     price: 24.2,
   },
-]
+] as const
 
 export const holdings = positions.map((row) => ({
   ...row,
   market_value: (row.units * row.price).toFixed(2),
   gain: row.units * (row.price - row.cost),
+  returnFraction: row.price / row.cost - 1,
 }))
 
 export const deposits = 100000

@@ -22,7 +22,15 @@ export default function ChartCanvas({ option, label, height }: ChartProps) {
 
     const chart = initChart(container)
     chartRef.current = chart
-    const observer = new ResizeObserver(() => chart.resize())
+    const observer = new ResizeObserver(() => {
+      // The initial notification can cancel ECharts' line draw even when the size is unchanged.
+      if (
+        chart.getWidth() !== container.clientWidth ||
+        chart.getHeight() !== container.clientHeight
+      ) {
+        chart.resize()
+      }
+    })
     observer.observe(container)
 
     return () => {

@@ -9,6 +9,10 @@ it('reconciles every sample holding with the opening and closing portfolio value
   expect(cash + invested).toBeCloseTo(deposits)
   expect(cash + value).toBeCloseTo(total)
   expect(gain).toBeCloseTo(total - deposits)
+  for (const position of holdings) {
+    const basis = position.cost * position.units
+    expect(position.returnFraction * basis).toBeCloseTo(position.gain)
+  }
   expect(valueHistory('1 year').values[0]).toBe(deposits)
 })
 

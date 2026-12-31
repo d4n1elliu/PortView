@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router'
 import ActionIcon from '../components/ui/ActionIcon'
 import PortfolioPreview from '../features/landing/PortfolioPreview'
 import harbour from '../features/landing/sydney-harbour.svg'
+import { usePublicMotion } from '../features/landing/usePublicMotion'
 import { usePageTitle } from '../hooks/usePageTitle'
 import PublicHomeLink from '../layouts/PublicHomeLink'
 import SiteFooter from '../layouts/SiteFooter'
@@ -14,7 +15,7 @@ const repository = 'https://github.com/d4n1elliu/PortView'
 const container = 'mx-auto w-full max-w-7xl px-[min(5vw,1.25rem)] sm:px-8 lg:px-12'
 const primary =
   BUTTON_BASE +
-  ' min-h-12 bg-blue-700 px-4 py-3 text-white hover:bg-blue-800 sm:px-5 ' +
+  ' public-action min-h-12 bg-blue-700 px-4 py-3 text-white hover:bg-blue-800 sm:px-5 ' +
   COLOUR_TRANSITION
 const navLink =
   'inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-slate-700 hover:text-blue-700'
@@ -50,7 +51,7 @@ function PublicHeader() {
             to={ROUTES.createAccount}
             className={
               BUTTON_BASE +
-              ' min-h-11 bg-slate-900 px-3 py-2 text-white hover:bg-slate-700 max-[22rem]:px-2 sm:px-5 ' +
+              ' public-action min-h-11 bg-slate-900 px-3 py-2 text-white hover:bg-slate-700 max-[22rem]:px-2 sm:px-5 ' +
               COLOUR_TRANSITION
             }
           >
@@ -64,7 +65,7 @@ function PublicHeader() {
 
 function Introduction() {
   return (
-    <div className="@container/hero bg-linear-to-b from-[#fbfdff] via-[#ecf5ff] to-[#bfddff]">
+    <div className="@container/hero overflow-clip bg-linear-to-b from-[#fbfdff] via-[#ecf5ff] to-[#bfddff]">
       <div
         className={
           container +
@@ -77,19 +78,22 @@ function Introduction() {
             tabIndex={-1}
             className="text-[clamp(1.65rem,11vw,4rem)] leading-[1.06] font-semibold tracking-[-0.037em] text-balance focus:outline-none @min-[60rem]/hero:text-[clamp(3.25rem,5vw,4.25rem)]"
           >
-            See what drives <span className="block text-blue-700">your returns.</span>
+            <span className="public-enter block">See what drives</span>{' '}
+            <span className="public-enter block text-blue-700 [--delay:65ms]">your returns.</span>
           </h1>
-          <p className="mt-5 max-w-[29rem] text-base leading-relaxed text-pretty text-slate-600 sm:text-lg @max-[60rem]/hero:mx-auto">
+          <p className="public-enter mt-5 max-w-[29rem] text-base leading-relaxed text-pretty text-slate-600 [--delay:110ms] sm:text-lg @max-[60rem]/hero:mx-auto">
             Track Australian shares, dividends and cash. Measure your gains and losses after
             deposits and withdrawals.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-2 sm:mt-7 sm:gap-3 @max-[60rem]/hero:justify-center">
+          <div className="public-enter mt-6 flex flex-wrap items-center gap-2 [--delay:165ms] sm:mt-7 sm:gap-3 @max-[60rem]/hero:justify-center">
             <Link to={ROUTES.demo} className={primary}>
-              Explore demo <ActionIcon name="right" />
+              Explore demo <ActionIcon name="right" className="public-arrow" />
             </Link>
             <a
               href={repository}
-              className={BUTTON_BASE + ' min-h-12 px-4 py-3 sm:px-5 ' + SECONDARY_BUTTON}
+              className={
+                BUTTON_BASE + ' public-action min-h-12 px-4 py-3 sm:px-5 ' + SECONDARY_BUTTON
+              }
             >
               <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 .5a11.8 11.8 0 0 0-3.73 23c.59.1.81-.26.81-.57v-2.2c-3.29.72-3.98-1.39-3.98-1.39-.54-1.37-1.32-1.73-1.32-1.73-1.07-.73.08-.72.08-.72 1.19.08 1.82 1.22 1.82 1.22 1.05 1.81 2.76 1.29 3.44.99.11-.77.41-1.29.75-1.59-2.62-.3-5.38-1.31-5.38-5.83 0-1.29.46-2.34 1.21-3.17-.12-.3-.52-1.5.12-3.12 0 0 .99-.32 3.25 1.21a11.1 11.1 0 0 1 5.91 0c2.25-1.53 3.24-1.21 3.24-1.21.65 1.62.24 2.82.12 3.12.76.83 1.22 1.88 1.22 3.17 0 4.53-2.77 5.53-5.4 5.82.43.37.8 1.09.8 2.2v3.23c0 .31.22.68.82.57A11.8 11.8 0 0 0 12 .5Z" />
@@ -99,18 +103,21 @@ function Introduction() {
               </span>
             </a>
           </div>
-          <p className="mt-3 text-sm text-slate-600">Fictional portfolio. No sign-in required.</p>
+          <p className="public-enter mt-3 text-sm text-slate-600 [--delay:210ms]">
+            Fictional portfolio. No sign-in required.
+          </p>
         </div>
-        <div className="mx-auto w-full min-w-0 max-w-xl">
+        <div data-reveal className="mx-auto w-full min-w-0 max-w-xl [--delay:100ms]">
           <PortfolioPreview />
         </div>
       </div>
       <img
+        data-reveal
         alt=""
         src={harbour}
         width="1600"
         height="264"
-        className="pointer-events-none h-36 w-full object-cover object-[42%_bottom] sm:h-48 lg:h-auto"
+        className="public-harbour pointer-events-none h-36 w-full object-cover object-[42%_bottom] sm:h-48 lg:h-auto"
       />
     </div>
   )
@@ -146,7 +153,7 @@ function Features() {
       }
     >
       {features.map(({ title, icon, description }) => (
-        <div key={title} className="md:px-6 md:first:pl-0 md:last:pr-0 lg:px-12">
+        <div data-reveal key={title} className="md:px-6 md:first:pl-0 md:last:pr-0 lg:px-12">
           <svg
             aria-hidden="true"
             className="size-8 text-blue-700"
@@ -157,7 +164,7 @@ function Features() {
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <path d={icon} />
+            <path d={icon} pathLength="1" />
           </svg>
           <h2 className="mt-4 text-xl font-semibold tracking-tight">{title}</h2>
           <p className="mt-2 leading-relaxed text-slate-600">{description}</p>
@@ -194,13 +201,16 @@ function Questions() {
       aria-labelledby="faq-title"
       className="border-y border-slate-200 bg-slate-50 focus:outline-none"
     >
-      <div className={container + ' grid gap-6 py-12 sm:py-16 lg:grid-cols-[2fr_3fr] lg:gap-16'}>
+      <div
+        data-reveal
+        className={container + ' grid gap-6 py-12 sm:py-16 lg:grid-cols-[2fr_3fr] lg:gap-16'}
+      >
         <div>
           <h2 id="faq-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Common questions
           </h2>
           <Link to={ROUTES.demo} className={primary + ' mt-6'}>
-            Open demo portfolio <ActionIcon name="right" />
+            Open demo portfolio <ActionIcon name="right" className="public-arrow" />
           </Link>
         </div>
         <div className="min-w-0 divide-y divide-slate-200">
@@ -221,6 +231,7 @@ function Questions() {
 
 export default function LandingPage() {
   const location = useLocation()
+  const page = usePublicMotion()
   usePageTitle('Portfolio analytics for Australian shares')
 
   useLayoutEffect(() => {
@@ -234,7 +245,7 @@ export default function LandingPage() {
   }, [location])
 
   return (
-    <div id="home" className="bg-white text-slate-950 wrap-anywhere">
+    <div ref={page} id="home" className="public-page bg-white text-slate-950 wrap-anywhere">
       <Link
         to="#overview"
         className="sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:not-sr-only focus:rounded-lg focus:bg-white focus:p-3"
@@ -248,6 +259,7 @@ export default function LandingPage() {
         <Questions />
         <section
           id="about"
+          data-reveal
           aria-label="About PortView"
           tabIndex={-1}
           className={
@@ -261,10 +273,10 @@ export default function LandingPage() {
             </p>
           </div>
           <a
-            className={BUTTON_BASE + ' min-h-11 px-4 ' + SECONDARY_BUTTON}
+            className={BUTTON_BASE + ' public-action min-h-11 px-4 ' + SECONDARY_BUTTON}
             href={repository + '/blob/main/README.md#architecture'}
           >
-            View architecture <ActionIcon name="right" />
+            View architecture <ActionIcon name="right" className="public-arrow" />
           </a>
         </section>
       </main>

@@ -12,6 +12,7 @@ const HOVER_DOT_SIZE = 8
 const LEGEND_HEIGHT = 40
 const MARKER_SIZE = 12
 const MARKER_GAP = 12
+const SHORTEST_MONTH_MS = 28 * 24 * 60 * 60 * 1000
 
 const NO_MARKERS: TimeSeriesMarker[] = []
 
@@ -39,6 +40,8 @@ interface TimeSeriesChartProps {
   label: string
   hasDataTable?: boolean
   fitValueAxis?: boolean
+  /** A single trend with monthly ticks and a highlighted closing value. */
+  monthlyOverview?: boolean
   children?: ReactNode
   renderFigure?: (index: number) => ReactNode
   extraColumns?: Column<number>[]
@@ -55,10 +58,20 @@ function TimeSeriesChart(props: TimeSeriesChartProps) {
     formatValue,
     formatAxisValue,
     fitValueAxis,
+    monthlyOverview,
   } = props
   const option = useMemo(
-    () => timeSeriesOption(dates, lines, markers, formatValue, formatAxisValue, fitValueAxis),
-    [dates, lines, markers, formatValue, formatAxisValue, fitValueAxis],
+    () =>
+      timeSeriesOption(
+        dates,
+        lines,
+        markers,
+        formatValue,
+        formatAxisValue,
+        fitValueAxis,
+        monthlyOverview,
+      ),
+    [dates, lines, markers, formatValue, formatAxisValue, fitValueAxis, monthlyOverview],
   )
   return (
     <>
@@ -121,19 +134,22 @@ function timeSeriesOption(
   formatValue: (value: number) => string,
   formatAxisValue: (value: number) => string,
   fitValueAxis = false,
+  monthlyOverview = false,
 ): ChartOption {
   const mutedLabel = { color: CHART_COLOURS.mutedText }
   const spansYears = dates[0]?.slice(0, 4) !== dates.at(-1)?.slice(0, 4)
+  const highlight = monthlyOverview && lines.length === 1 && markers.length === 0
 
   return {
+    ...(highlight && { animationDuration: 650, animationEasing: 'cubicOut' }),
     textStyle: CHART_TEXT_STYLE,
     grid: {
-      top: LEGEND_HEIGHT,
+      top: highlight ? 16 : LEGEND_HEIGHT,
       bottom: CHART_EDGE_PADDING,
       left: CHART_EDGE_PADDING,
       right: CHART_EDGE_PADDING,
     },
-    legend: { top: 0, left: 0, textStyle: mutedLabel },
+    legend: { show: !highlight, top: 0, left: 0, textStyle: mutedLabel },
     tooltip: {
       trigger: 'axis',
       textStyle: CHART_TEXT_STYLE,
@@ -143,6 +159,7 @@ function timeSeriesOption(
     },
     xAxis: {
       type: 'time',
+      ...(highlight && { minInterval: SHORTEST_MONTH_MS }),
       axisLine: { lineStyle: { color: CHART_COLOURS.baseline } },
       axisTick: { show: false },
       axisLabel: {
@@ -179,12 +196,52 @@ function timeSeriesOption(
               : 0
         : HOVER_DOT_SIZE,
       itemStyle: { color: line.colour },
-      lineStyle: { color: line.colour, width: LINE_WIDTH, type: line.dashed ? 'dashed' : 'solid' },
+      lineStyle: {
+        color: line.colour,
+        width: highlight ? 3 : LINE_WIDTH,
+        type: line.dashed ? 'dashed' : 'solid',
+      },
       areaStyle: line.shade
-        ? { color: line.colour, opacity: 0.1, origin: line.shade === 'below' ? 'start' : 'end' }
+        ? {
+            color: highlight ? overviewFill(line.colour) : line.colour,
+            opacity: highlight ? 0.24 : 0.1,
+            origin: line.shade === 'below' ? 'start' : 'end',
+          }
         : undefined,
-      markPoint: index === 0 && markers.length > 0 ? markPoints(markers) : undefined,
+      markPoint: highlight
+        ? latestPoint(dates, line)
+        : index === 0 && markers.length > 0
+          ? markPoints(markers)
+          : undefined,
     })),
+  }
+}
+
+function overviewFill(colour: string) {
+  return {
+    type: 'linear' as const,
+    x: 0,
+    y: 0,
+    x2: 0,
+    y2: 1,
+    colorStops: [
+      { offset: 0, color: colour },
+      { offset: 1, color: '#fff' },
+    ],
+  }
+}
+
+function latestPoint(dates: string[], line: TimeSeriesLine): MarkPointComponentOption | undefined {
+  const value = line.values.at(-1)
+  const date = dates.at(-1)
+  if (!date || value == null) return
+  return {
+    silent: true,
+    symbol: 'circle',
+    symbolSize: 10,
+    label: { show: false },
+    itemStyle: { color: line.colour, borderColor: '#fff', borderWidth: 2 },
+    data: [{ name: line.name, coord: [date, value] }],
   }
 }
 

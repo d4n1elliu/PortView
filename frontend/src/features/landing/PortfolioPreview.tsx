@@ -18,6 +18,7 @@ const month = new Intl.DateTimeFormat(LOCALE, { month: 'short' })
 function ValueChart({ dates, values }: Pick<ReturnType<typeof valueHistory>, 'dates' | 'values'>) {
   const fill = useId()
   const [selected, setSelected] = useState<number | null>(null)
+  const [inspected, setInspected] = useState(false)
   const last = values.length - 1
   const high = Math.ceil(Math.max(...values) / 1000) * 1000
   const range = high - Math.min(...values)
@@ -29,6 +30,11 @@ function ValueChart({ dates, values }: Pick<ReturnType<typeof valueHistory>, 'da
   const index = selected ?? last
   const reading = formatDate(dates[index]) + ' · ' + formatCurrency(values[index])
 
+  function inspect(point: number) {
+    setInspected(true)
+    setSelected(point)
+  }
+
   return (
     <div className="mt-7 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-xs text-slate-600">
       <div aria-hidden="true" className="-my-2 flex flex-col justify-between tabular-nums">
@@ -36,14 +42,17 @@ function ValueChart({ dates, values }: Pick<ReturnType<typeof valueHistory>, 'da
           <span key={i}>{formatCompactCurrency(high - step * i, 'AUD')}</span>
         ))}
       </div>
-      <div className="relative h-32 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-blue-700 sm:h-40">
+      <div
+        data-inspected={inspected || undefined}
+        className="relative h-32 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-blue-700 sm:h-40"
+      >
         <div aria-hidden="true" className="absolute inset-0 flex flex-col justify-between">
           {Array.from({ length: intervals + 1 }, (_, i) => (
             <div key={i} className="border-t border-slate-200" />
           ))}
         </div>
         <svg
-          className="absolute inset-0 size-full overflow-visible"
+          className="preview-line absolute inset-0 size-full overflow-visible"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           aria-hidden="true"
@@ -67,7 +76,7 @@ function ValueChart({ dates, values }: Pick<ReturnType<typeof valueHistory>, 'da
         </svg>
         <span
           aria-hidden="true"
-          className="absolute size-3 -translate-1/2 rounded-full border-2 border-white bg-blue-600 ring-4 ring-blue-600/15"
+          className="preview-point absolute size-3 -translate-1/2 rounded-full border-2 border-white bg-blue-600 ring-4 ring-blue-600/15"
           style={{ left: x(index) + '%', top: y(values[index]) + '%' }}
         />
         {selected !== null && (
@@ -94,8 +103,8 @@ function ValueChart({ dates, values }: Pick<ReturnType<typeof valueHistory>, 'da
           max={last}
           value={index}
           className="absolute inset-0 size-full cursor-crosshair touch-pan-y opacity-0"
-          onChange={(event) => setSelected(event.currentTarget.valueAsNumber)}
-          onFocus={() => setSelected(index)}
+          onChange={(event) => inspect(event.currentTarget.valueAsNumber)}
+          onFocus={() => inspect(index)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') setSelected(null)
           }}
@@ -103,7 +112,7 @@ function ValueChart({ dates, values }: Pick<ReturnType<typeof valueHistory>, 'da
             if (event.pointerType !== 'mouse') return
             const { left, width } = event.currentTarget.getBoundingClientRect()
             const point = Math.round(((event.clientX - left) / width) * last)
-            setSelected(Math.max(0, Math.min(point, last)))
+            inspect(Math.max(0, Math.min(point, last)))
           }}
           onPointerLeave={(event) => {
             if (event.pointerType === 'mouse') setSelected(null)
@@ -146,33 +155,38 @@ export default function PortfolioPreview() {
         <h2 className="text-sm font-medium text-slate-600">
           Demo<span className="@max-[18rem]:sr-only"> portfolio</span> · AUD
         </h2>
-        <div role="group" aria-label="Chart period" className="-mr-2 flex text-sm font-semibold">
+        <div
+          role="group"
+          aria-label="Chart period"
+          className="relative isolate -mr-2 grid w-33 max-w-full grid-cols-3 text-sm font-semibold"
+        >
+          <span
+            aria-hidden="true"
+            className="preview-selection pointer-events-none absolute inset-y-2 -z-10 w-1/3 px-1"
+            style={{ transform: 'translateX(' + periods.indexOf(period) * 100 + '%)' }}
+          >
+            <span className="block size-full rounded-lg bg-blue-100" />
+          </span>
           {periods.map((choice) => (
             <button
               key={choice}
               type="button"
               aria-label={shortPeriods[choice] + ', ' + choice}
               aria-pressed={choice === period}
-              className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-600 hover:text-blue-800"
+              className="grid min-h-11 place-items-center rounded-lg text-slate-600 hover:text-blue-800 aria-pressed:text-blue-800"
               onClick={() => setPeriod(choice)}
             >
-              <span
-                className={
-                  choice === period ? 'rounded-lg bg-blue-100 px-2.5 py-1 text-blue-800' : ''
-                }
-              >
-                {shortPeriods[choice]}
-              </span>
+              {shortPeriods[choice]}
             </button>
           ))}
         </div>
       </div>
-      <p className="text-[clamp(1.25rem,10cqi,2.4rem)] leading-tight font-semibold tracking-tight">
+      <p className="public-figure text-[clamp(1.25rem,10cqi,2.4rem)] leading-tight font-semibold tracking-tight tabular-nums">
         <span className="sr-only">Portfolio value on {formatDate(asOf)} </span>
         {formatCurrency(total)}
       </p>
       <p role="status" className="mt-1 flex flex-wrap gap-x-2 text-sm text-slate-600">
-        <span className="font-semibold text-emerald-700">
+        <span key={period} className="public-figure font-semibold text-emerald-700 tabular-nums">
           {formatProfit(change)} ({formatSignedPercent(fraction)})
         </span>
         <span>
@@ -180,7 +194,13 @@ export default function PortfolioPreview() {
         </span>
       </p>
       <ValueChart key={period} dates={dates} values={values} />
-      <dl className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-3 border-t border-slate-200 pt-4">
+      <div
+        aria-hidden="true"
+        className="public-bar mt-5 flex h-1 overflow-hidden rounded-full bg-teal-500"
+      >
+        <span className="bg-blue-600" style={{ width: ((total - cash) / total) * 100 + '%' }} />
+      </div>
+      <dl className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-3">
         {[
           { label: 'Shares', amount: total - cash, colour: 'bg-blue-600' },
           { label: 'Cash', amount: cash, colour: 'bg-teal-500' },
@@ -193,7 +213,7 @@ export default function PortfolioPreview() {
               <span className={'size-2 rounded-full ' + colour} />
               {label}
             </dt>
-            <dd className="font-semibold">{formatCurrency(amount)}</dd>
+            <dd className="public-figure font-semibold tabular-nums">{formatCurrency(amount)}</dd>
           </div>
         ))}
       </dl>

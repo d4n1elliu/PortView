@@ -16,6 +16,15 @@ Production Compose uses published images. The VPS needs only `docker-compose.pro
 
 ## Verify a release
 
+### Public site
+
+1. Match the successful **CI** run on `main` to the **Deploy** run for the same commit. Check the **Deploy to server** job ran. A skipped job does not verify a release.
+2. Check [API health](https://portview.dev/api/health) and [database connectivity](https://portview.dev/api/health/db). Expect HTTP 200 with `status` set to `ok` and the second response to include `database` set to `connected`.
+3. From the repository root, run `npm --prefix frontend run review:public` for the [signed-out browser review](testing.md#public-release-review). It checks the deployed frontend independently of the API.
+4. Check the latest **Refresh prices** summary for failed, stale or missing prices. The public demo always uses fixed sample prices. Verify that the [privacy contact instructions](https://portview.dev/privacy#contact) give visitors a working private way to reach the operator.
+
+### Running backend
+
 Run the following from the deployment directory against an authorised, running backend. The command checks the container's injected settings, ignores local dotenv files and prints no configuration values. It does not start workers, send mail, contact a monitoring service or access the database by default.
 
 ```bash

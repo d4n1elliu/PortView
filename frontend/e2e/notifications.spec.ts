@@ -33,18 +33,24 @@ test('the inbox shares read status with Watchlist and other sessions without res
   await expectNoHorizontalOverflow(page.locator('html'))
   await checkAccessibility(page)
 
+  await page.setViewportSize({ width: 320, height: 480 })
   await bell.press('Enter')
   const preview = page.getByRole('list', { name: 'Recent notifications' })
   await expect(preview.getByRole('listitem')).toHaveCount(5)
   await expectNoHorizontalOverflow(page.locator('html'))
   await checkAccessibility(page)
-  await page.keyboard.press(tabKey)
-  await expect(preview.getByRole('link').first()).toBeFocused()
+  const links = preview.getByRole('link')
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press(tabKey)
+    await expect(links.nth(i)).toBeFocused()
+  }
+  await expect(links.last()).toBeInViewport()
   await page.keyboard.press('Escape')
   await expect(bell).toBeFocused()
   await expect(preview).toHaveCount(0)
   await expect(bell).toHaveAccessibleName('Notifications, 6 unread')
 
+  await page.setViewportSize({ width: 320, height: 640 })
   await filters.press('Enter')
   await page.getByRole('button', { name: '7 days', exact: true }).click()
   await category.selectOption('watchlist')

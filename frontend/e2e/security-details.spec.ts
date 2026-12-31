@@ -1,7 +1,6 @@
-import { readFile } from 'node:fs/promises'
 import { parse } from 'csv-parse/sync'
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, readDownload, test } from './fixtures.ts'
 
 test.use({ portfolio: 'history', trace: 'off', screenshot: 'off', reducedMotion: 'reduce' })
 
@@ -43,7 +42,7 @@ test('a manager can sort, page, filter and export 501 trades without changing th
   await page.getByRole('button', { name: 'Export CSV' }).click()
   const file = await download
   expect(file.suggestedFilename()).toBe('BHP-trades.csv')
-  const rows = parse(await readFile(await file.path()), { columns: true, bom: true })
+  const rows = parse(await readDownload(file), { columns: true, bom: true })
   expect(rows).toHaveLength(501)
   expect(rows[500]).toMatchObject({
     ticker: 'BHP',

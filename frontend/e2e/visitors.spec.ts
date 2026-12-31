@@ -126,13 +126,7 @@ test('a visitor verifies their email before signing in to a new, empty portfolio
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
   expect((await page.request.get('/api/auth/me')).status()).toBe(401)
 
-  const prefix = stack.url + '/create-account#token='
-  await expect.poll(() => stack.inbox('signup')).toContain(prefix)
-  const link = stack
-    .inbox('signup')
-    .split('\n')
-    .find((line) => line.startsWith(prefix))!
-  await page.goto(link)
+  await page.goto(await stack.emailLink(email, 'create-account'))
   await expect(page).toHaveURL('/create-account')
   await expect(page.getByRole('heading', { name: 'Finish creating your account' })).toBeVisible()
   await page.getByLabel('Display name').fill('New member')
@@ -167,6 +161,78 @@ test('a visitor verifies their email before signing in to a new, empty portfolio
   await page.getByRole('link', { name: 'Sign in' }).click()
   await expect(page).toHaveURL('/dashboard')
   expect((await (await page.request.get('/api/auth/me')).json()).email).toBe(email)
+})
+
+test('two personal accounts keep their email links, deposits and sessions separate', async ({
+  browser,
+  page,
+  request,
+  stack,
+}) => {
+  const other = await browser.newPage({ baseURL: stack.url })
+  const members = [
+    { page, email: randomUUID() + '@example.org', amount: '125.00' },
+    { page: other, email: randomUUID() + '@example.org', amount: '250.00' },
+  ]
+  try {
+    // Request both links before reading either mailbox.
+    for (const { email } of members) {
+      await expect(await request.post('/api/auth/register', { data: { email } })).toBeOK()
+    }
+    for (const { page: member, email, amount } of members) {
+      const link = await stack.emailLink(email, 'create-account')
+      const token = new URLSearchParams(new URL(link).hash.slice(1)).get('token')
+      const password = randomUUID()
+      const created = await member.request.post('/api/auth/register/complete', {
+        data: { token, name: 'New member', password },
+      })
+      expect(created.status()).toBe(201)
+      await expect(
+        await member.request.post('/api/auth/login', { data: { email, password } }),
+      ).toBeOK()
+      const transfer = await member.request.post('/api/cash', {
+        data: { kind: 'deposit', currency: 'AUD', effective_date: '2026-01-02', amount },
+      })
+      expect(transfer.status()).toBe(201)
+    }
+    const firstSignIn = [
+      'Verify your email to create a PortView account',
+      'PortView account security notice',
+    ]
+    for (const { page: member, email, amount } of members) {
+      await expect.poll(() => stack.emailSubjects(email)).toEqual(firstSignIn)
+      await member.goto('/cash')
+      await expect(member.getByRole('region', { name: 'Cash summary' })).toContainText('$' + amount)
+      const rows = member.getByRole('table', { name: 'Cash transactions' }).getByRole('row')
+      await expect(rows).toHaveCount(2)
+      await expect(rows.nth(1)).toContainText('$' + amount)
+      const balances = await member.request.get('/api/cash/balances')
+      expect(await balances.json()).toMatchObject([{ currency: 'AUD', balance: amount }])
+    }
+
+    const { email } = members[0]
+    await expect(await request.post('/api/auth/forgot-password', { data: { email } })).toBeOK()
+    const link = await stack.emailLink(email, 'reset-password')
+    const token = new URLSearchParams(new URL(link).hash.slice(1)).get('token')
+    const reset = await request.post('/api/auth/reset-password', {
+      data: { token, new_password: randomUUID() },
+    })
+    expect(reset.status()).toBe(204)
+    await expect
+      .poll(() => stack.emailSubjects(email))
+      .toEqual([
+        ...firstSignIn,
+        'Reset your PortView password',
+        'Your PortView password has changed',
+      ])
+    expect(stack.emailSubjects(members[1].email)).toEqual(firstSignIn)
+    expect((await page.request.get('/api/auth/me')).status()).toBe(401)
+    expect((await (await other.request.get('/api/auth/me')).json()).email).toBe(members[1].email)
+    await expect(await other.request.post('/api/auth/logout')).toBeOK()
+    expect((await other.request.get('/api/auth/me')).status()).toBe(401)
+  } finally {
+    await other.close()
+  }
 })
 
 test('the mobile demo works without API access and never exposes write controls', async ({

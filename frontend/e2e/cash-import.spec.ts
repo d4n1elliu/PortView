@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises'
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, readDownload, test } from './fixtures.ts'
 
 test.use({
   portfolio: 'empty',
@@ -26,7 +25,7 @@ test('Operations can preview, import and roll back a statement from Cash', async
   const download = page.waitForEvent('download')
   await dialog.getByRole('link', { name: 'Download CSV template' }).tap()
   const template = await download
-  const header = (await readFile(await template.path(), 'utf8')).trim()
+  const header = (await readDownload(template)).toString('utf8').trim()
   expect(header).toBe('effective_date,kind,currency,amount,reference')
   const file = [
     header,

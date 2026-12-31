@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from sqlalchemy import select
@@ -30,8 +30,12 @@ def client(owner, db, client_with_session):
 
 
 @pytest.fixture
-def outbox(configured_mail, monkeypatch):
+def mail_enabled(configured_mail, monkeypatch):
     monkeypatch.setenv("HEALTH_ALERT_EMAILS_ENABLED", "true")
+
+
+@pytest.fixture
+def outbox(mail_enabled, monkeypatch):
     send = Mock(return_value=True)
     monkeypatch.setattr(mail, "send", send)
     return send
@@ -197,7 +201,7 @@ def test_worker_retries_one_batch_with_a_stable_key_and_stops_after_three_attemp
 
 
 def test_no_backfill_and_no_cross_account_delivery(
-    owner, save, db, client_with_session, outbox, invested
+    owner, save, db, client_with_session, mail_enabled, invested
 ):
     second = make_user(Role.OPERATIONS, user_id=2)
     second.email = "other@example.org"
@@ -207,9 +211,19 @@ def test_no_backfill_and_no_cross_account_delivery(
     check(db)
     subscribe(client_with_session(db, second), "concentration", "drawdown")
     check(db)
-    for _ in range(3):
-        deliver(db)
-    assert outbox.call_count == 2
-    messages = {call.args[1]: call.args[3] for call in outbox.call_args_list}
-    assert "Drawdown" in messages[owner.email] and "BHP" not in messages[owner.email]
-    assert "Drawdown" not in messages[second.email] and "BHP" in messages[second.email]
+    with patch("smtplib.SMTP") as smtp:
+        for _ in range(3):
+            deliver(db)
+    sent = smtp.return_value.send_message
+    assert sent.call_count == 2
+    messages = {}
+    for call in sent.call_args_list:
+        message = call.args[0]
+        recipient = str(message["To"])
+        assert call.kwargs["to_addrs"] == [recipient]
+        messages[recipient] = message
+    for part in ("plain", "html"):
+        first_body = messages[owner.email].get_body((part,)).get_content()
+        second_body = messages[second.email].get_body((part,)).get_content()
+        assert "Drawdown" in first_body and "BHP" not in first_body
+        assert "Drawdown" not in second_body and "BHP" in second_body

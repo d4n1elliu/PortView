@@ -73,7 +73,8 @@ export default function NotificationBell() {
               </span>
             )}
           </div>
-          <div className="overflow-y-auto overscroll-contain">
+          {/* Keep Tab on the notification links when Firefox adds a scroll stop. */}
+          <div tabIndex={-1} className="overflow-y-auto overscroll-contain">
             <LazyContent
               loading={
                 <p className={MUTED_TEXT + ' p-4'} role="status">

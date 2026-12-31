@@ -76,6 +76,7 @@ export default function CatalogueResults({
     function button(type: 'edit' | 'archive' | 'restore', label: string) {
       return (
         <button
+          id={`catalogue-${type}-${row.ticker}`}
           type="button"
           aria-haspopup="dialog"
           aria-label={label + ' ' + row.ticker}

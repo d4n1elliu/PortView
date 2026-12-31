@@ -162,3 +162,20 @@ test('the catalogue editor keeps the last field and actions reachable on a short
   await page.keyboard.press('Escape')
   await expect(edit).toBeFocused()
 })
+
+test('closing the editor returns focus to the same action after cards become a table', async ({
+  page,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/securities?q=BHP')
+  await signIn()
+  await expect(page.getByRole('list', { name })).toBeVisible()
+  const edit = page.getByRole('button', { name: 'Edit BHP' })
+  await edit.press('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(page.getByRole('table', { name })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(edit).toBeFocused()
+})

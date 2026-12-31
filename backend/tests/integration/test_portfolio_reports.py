@@ -321,6 +321,7 @@ def test_due_mail_only_goes_to_owner_once_and_advances(db, account, subscription
     sent = smtp.return_value.send_message
     sent.assert_called_once()
     message = sent.call_args.args[0]
+    assert sent.call_args.kwargs["to_addrs"] == [user.email]
     assert message["To"] == user.email
     assert message["Resend-Idempotency-Key"] == f"portview/report/{user.id}/weekly/{END}"
     assert "Closing value 312.00" in message.get_body(("plain",)).get_content()

@@ -5,8 +5,8 @@ import {
   expectIntactAmount,
   expectNoHorizontalOverflow,
 } from './accessibility.ts'
+import { checkLinkPreview, publicOrigin as origin } from './linkPreview.ts'
 
-const origin = 'https://portview.dev'
 const pages = new Map([
   ['/', 'See what drives your returns.'],
   ['/demo', 'Demo portfolio'],
@@ -56,10 +56,7 @@ test('review the deployed public pages and read-only demo', async ({ context, pa
       const response = await page.goto(origin + path)
       expect(response?.headers()['cache-control']).toContain('no-cache')
       if (path === '/' || path === '/demo') {
-        await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
-          'content',
-          origin + path,
-        )
+        await checkLinkPreview(page, request, path, origin)
       }
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
       for (const width of [1920, 1440, 1280, 1024, 768, 430, 390, 375, 320]) {

@@ -1,33 +1,14 @@
 import { expect, holdNextRequest, test } from './fixtures.ts'
+import { checkLinkPreview } from './linkPreview.ts'
 
 test.describe('public link previews', () => {
   test.use({ javaScriptEnabled: false })
 
-  for (const [path, file, title, alt] of [
-    ['/', 'portview-landing-preview.png', /PortView.*Australian Shares/, /landing page/i],
-    ['/demo', 'portview-preview.png', /PortView.*Demo/, /demo dashboard/i],
-  ] as const) {
-    test(`${path} serves its own preview without JavaScript`, async ({ page }) => {
-      const meta = (name: string) => page.locator(`head meta[property="og:${name}"]`)
-      const image = new URL(file, 'https://portview.dev/')
+  for (const path of ['/', '/demo'] as const) {
+    test(`${path} serves its own preview without JavaScript`, async ({ page, request, stack }) => {
       const response = await page.goto(path)
       expect(response?.status()).toBe(200)
-      await expect(meta('url')).toHaveAttribute('content', 'https://portview.dev' + path)
-      await expect(meta('title')).toHaveAttribute('content', title)
-      await expect(meta('description')).toHaveAttribute('content', /\S/)
-      await expect(meta('image')).toHaveAttribute('content', image.href)
-      await expect(meta('image:alt')).toHaveAttribute('content', alt)
-      await expect(meta('image:type')).toHaveAttribute('content', 'image/png')
-      await expect(meta('image:width')).toHaveAttribute('content', '1200')
-      await expect(meta('image:height')).toHaveAttribute('content', '627')
-
-      const preview = await page.request.get(image.pathname)
-      expect(preview.status()).toBe(200)
-      expect(preview.headers()['content-type']).toBe('image/png')
-      const png = await preview.body()
-      expect(png.length).toBeLessThan(5_000_000)
-      expect(png.readUInt32BE(16)).toBe(1200)
-      expect(png.readUInt32BE(20)).toBe(627)
+      await checkLinkPreview(page, request, path, stack.url)
     })
   }
 })

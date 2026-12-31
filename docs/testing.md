@@ -43,6 +43,10 @@ Playwright starts the production web and API images with a separate PostgreSQL d
 
 Run `npm --prefix frontend run test:e2e -- visitors.spec.ts legal.spec.ts` to check the homepage and demo without API access, keyboard navigation in the preview chart, email verification, first sign-in and the return from policy pages with and without a session.
 
+Run `npm --prefix frontend run test:e2e -- production.spec.ts --grep "public link previews"` to check the Open Graph tags and PNGs for `/` and `/demo` with JavaScript disabled.
+
+To refresh the homepage image, capture the signed-out page in Chromium at 1600 × 836 with a device scale factor of 0.75. This produces a 1200 × 627 PNG. Check that a centred 3:2 crop still includes the logo, headline and chart. Save the image in `frontend/public/` under a fresh filename, then update `og:image` in `frontend/index.html` and the expected filename in `frontend/e2e/production.spec.ts`.
+
 The suite covers sign-in and recovery, permissions, trade, cash and income imports, duplicate detection, rollback, charts, failed page downloads and mobile navigation. Run `npm --prefix frontend run test:e2e -- cash-import.spec.ts income-import.spec.ts` to check both statement imports and simultaneous confirmations. When a failed test has a trace, open it from `frontend/` with `npx playwright show-trace <path-to-trace.zip>`.
 
 Run `npm --prefix frontend run test:e2e -- ledger-exports.spec.ts` to check export permissions, the historical cash cutoff and both downloads against their templates and import previews.

@@ -139,12 +139,7 @@ test('a reset link works once and signs out other sessions', async ({
   await page.getByRole('button', { name: 'Send reset link' }).click()
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
 
-  const prefix = stack.url + '/reset-password#token='
-  await expect.poll(stack.inbox).toContain(prefix)
-  const link = stack
-    .inbox()
-    .split('\n')
-    .find((line) => line.startsWith(prefix))!
+  const link = await stack.emailLink(email, 'reset-password')
   const password = randomUUID()
 
   async function submitReset() {

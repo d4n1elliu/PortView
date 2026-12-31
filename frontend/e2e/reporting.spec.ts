@@ -1,11 +1,10 @@
-import { readFile } from 'node:fs/promises'
 import { parse } from 'csv-parse/sync'
 import {
   checkAccessibility,
   expectIntactAmount,
   expectNoHorizontalOverflow,
 } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, readDownload, test } from './fixtures.ts'
 
 test('large balances and losses keep their signs and cents on narrow screens', async ({
   page,
@@ -90,7 +89,7 @@ test('a completed report opens the same statement and prints all positions after
   await page.getByRole('button', { name: 'Export positions CSV' }).click()
   const file = await download
   expect(file.suggestedFilename()).toBe('portview-positions-AUD-2025-02-01-2025-02-28.csv')
-  expect(await readFile(await file.path(), 'utf8')).toContain('BHP')
+  expect((await readDownload(file)).toString('utf8')).toContain('BHP')
   await page.emulateMedia({ media: 'print' })
   await expect(row).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print / Save PDF' })).toBeHidden()
@@ -170,7 +169,7 @@ test('a portfolio manager can export filtered broker differences across pages on
   await download.click()
   const file = await pending
   expect(file.suggestedFilename()).toBe('portview-broker-differences-AUD-2025-02-28.csv')
-  const records = parse(await readFile(await file.path()), { columns: true })
+  const records = parse(await readDownload(file), { columns: true })
   expect(records).toHaveLength(26)
   expect(records[0]).toMatchObject({
     ticker: 'PV00',

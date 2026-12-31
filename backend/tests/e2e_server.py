@@ -1,12 +1,15 @@
 """Test-only entry point mounted into the disposable API container."""
 
+import json
 import os
+from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta
+from email.message import EmailMessage
 from pathlib import Path
 from unittest.mock import patch
 
 import uvicorn
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.database import SessionLocal, engine
 from app.main import app
@@ -27,7 +30,7 @@ from app.services.market_time import market_today
 from scripts.seed import SECURITIES, seed_securities
 from scripts.seed_users import build_demo_users, seed_users
 
-INBOX = Path("/tmp/reset-email")
+INBOX = Path("/tmp/portview-inbox.jsonl")
 
 
 @app.get("/e2e/failure", include_in_schema=False)
@@ -45,6 +48,8 @@ def seed() -> None:
     if (engine.url.host, engine.url.database) != ("db", "portview_e2e_test"):
         raise RuntimeError("Expected the disposable browser test database")
     with SessionLocal() as db:
+        if not db.scalar(text("SELECT row_security_active('cash_transfers')")):
+            raise RuntimeError("Browser tests require active portfolio row security")
         seed_securities(db, SECURITIES)
         seed_users(db, build_demo_users(os.environ))
         bhp = db.scalar(select(Security).where(Security.ticker == "BHP"))
@@ -200,12 +205,21 @@ def seed() -> None:
             db.commit()
 
 
-def capture_mail(settings, recipient, subject, text, **kwargs):
-    if recipient == "pm@example.com" and "/reset-password#token=" in text:
-        INBOX.write_text(text)
-    if recipient.endswith("@example.org") and "/create-account#token=" in text:
-        Path("/tmp/signup-email").write_text(text)
-    return True
+class LocalMailbox:
+    """Capture the finished message in the disposable container, before any network I/O."""
+
+    def send_message(self, message: EmailMessage, *, to_addrs: list[str]) -> None:
+        recipient = str(message["To"])
+        assert to_addrs == [recipient]
+        body = message.get_body(preferencelist=("plain",))
+        assert body is not None
+        entry = {
+            "recipient": recipient,
+            "subject": str(message["Subject"]),
+            "text": body.get_content(),
+        }
+        with INBOX.open("a") as inbox:
+            inbox.write(json.dumps(entry) + "\n")
 
 
 if __name__ == "__main__":
@@ -220,5 +234,5 @@ if __name__ == "__main__":
             if seed_research.main():
                 raise RuntimeError("Could not load the sample research")
     INBOX.touch()
-    with patch.object(mail, "send", capture_mail):
+    with patch.object(mail, "smtp_connection", return_value=nullcontext(LocalMailbox())):
         uvicorn.run(app, host="0.0.0.0", port=8000, access_log=False)

@@ -36,9 +36,13 @@ function ReviewDialog({
   const [error, setError] = useState('')
   useLayoutEffect(() => {
     const dialog = ref.current!
+    const opener = document.activeElement
     dialog.showModal()
-    // Close before unmount so the browser can restore focus to the trigger.
-    return () => dialog.close()
+    return () => {
+      dialog.close()
+      // A responsive layout change can replace the button the browser would refocus.
+      if (opener?.id && !opener.isConnected) document.getElementById(opener.id)?.focus()
+    }
   }, [])
   return (
     <dialog
@@ -82,7 +86,7 @@ function ReviewDialog({
         <div
           className={
             'space-y-4 p-4 sm:p-6' +
-            (fixedActions ? ' min-h-0 overflow-y-auto overscroll-contain' : '')
+            (fixedActions ? ' min-h-0 scroll-py-6 overflow-y-auto overscroll-contain' : '')
           }
         >
           <h2 id="review-title" className="text-lg font-semibold wrap-anywhere">

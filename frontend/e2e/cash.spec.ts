@@ -1,8 +1,7 @@
-import { readFile } from 'node:fs/promises'
 import { parse } from 'csv-parse/sync'
 
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, holdNextRequest, test } from './fixtures.ts'
+import { expect, holdNextRequest, readDownload, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off', reducedMotion: 'reduce' })
 
@@ -86,7 +85,7 @@ test('Operations can sort, export and void one withdrawal without changing other
   await expect(dialog.getByLabel('From (optional)')).toHaveValue('2025-04-01')
   const file = page.waitForEvent('download')
   await dialog.getByRole('button', { name: 'Download CSV' }).click()
-  expect(parse(await readFile(await (await file).path()))).toEqual([
+  expect(parse(await readDownload(await file))).toEqual([
     ['effective_date', 'kind', 'currency', 'amount', 'reference'],
     ['2025-04-15', 'withdrawal', 'AUD', '99.97', 'April transfer'],
   ])

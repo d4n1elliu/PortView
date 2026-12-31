@@ -1,7 +1,6 @@
-import { readFile } from 'node:fs/promises'
 import { parse } from 'csv-parse/sync'
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, readDownload, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off' })
 
@@ -56,7 +55,7 @@ for (const { pageName, path, unit, row } of ledgers) {
       expect(file.suggestedFilename()).toBe(
         'portview-' + pageName.toLowerCase() + '-' + unit + '.csv',
       )
-      const buffer = await readFile(await file.path())
+      const buffer = await readDownload(file)
       await expect(dialog).not.toBeVisible()
       await expect(open).toBeFocused()
       await page.setViewportSize({ width: 1440, height: 900 })
@@ -64,7 +63,7 @@ for (const { pageName, path, unit, row } of ledgers) {
       const template = page.waitForEvent('download')
       await dialog.getByRole('link', { name: 'Download CSV template' }).click()
       const templateFile = await template
-      const [columns] = parse(await readFile(await templateFile.path()))
+      const [columns] = parse(await readDownload(templateFile))
       expect(parse(buffer)).toEqual([columns, row])
       const input = dialog.getByLabel(pageName + ' CSV file')
       await expect(input).toHaveAccessibleDescription(

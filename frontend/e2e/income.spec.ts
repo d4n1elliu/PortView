@@ -1,7 +1,6 @@
-import { readFile } from 'node:fs/promises'
 import { parse } from 'csv-parse/sync'
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, holdNextRequest, test } from './fixtures.ts'
+import { expect, holdNextRequest, readDownload, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off', reducedMotion: 'reduce' })
 
@@ -46,7 +45,7 @@ test('Operations can record a distribution, filter and export it, then void it',
   await expect(dialog.getByLabel('Payment type')).toHaveValue('distribution')
   const download = page.waitForEvent('download')
   await dialog.getByRole('button', { name: 'Download CSV' }).click()
-  const data = await readFile(await (await download).path())
+  const data = await readDownload(await download)
   expect(parse(data)).toEqual([
     ['ticker', 'paid_on', 'kind', 'amount', 'currency'],
     ['BHP', '2025-03-17', 'distribution', '6.75', 'AUD'],

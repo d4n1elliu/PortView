@@ -38,6 +38,7 @@ def test_release_check_finds_forced_policies_in_a_read_only_transaction(migrated
     with Session(migrated_engine) as session:
         checks = database_checks(session)
         assert session.scalar(text("SHOW transaction_read_only")) == "on"
+    assert dict(checks)["Database revision matches this backend"]
     # CI's PostgreSQL service uses a superuser. Check the policies independently of the role.
     assert any(label.startswith("Forced row security") and passed for label, passed in checks)
 

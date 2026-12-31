@@ -147,13 +147,25 @@ def mail_settings() -> MailSettings | None:
     return MailSettings(host, port, username, password, sender, origin)
 
 
+def price_alert_emails_enabled() -> bool:
+    return _optional_flag("PRICE_ALERT_EMAILS_ENABLED")
+
+
+def health_alert_emails_enabled() -> bool:
+    return _optional_flag("HEALTH_ALERT_EMAILS_ENABLED")
+
+
+def portfolio_reports_enabled() -> bool:
+    return _optional_flag("PORTFOLIO_REPORTS_ENABLED")
+
+
 def price_alert_mail() -> MailSettings | None:
-    return mail_settings() if _optional_flag("PRICE_ALERT_EMAILS_ENABLED") else None
+    return mail_settings() if price_alert_emails_enabled() else None
 
 
 def health_alert_mail() -> MailSettings | None:
-    return mail_settings() if _optional_flag("HEALTH_ALERT_EMAILS_ENABLED") else None
+    return mail_settings() if health_alert_emails_enabled() else None
 
 
 def portfolio_report_mail() -> MailSettings | None:
-    return mail_settings() if _optional_flag("PORTFOLIO_REPORTS_ENABLED") else None
+    return mail_settings() if portfolio_reports_enabled() else None

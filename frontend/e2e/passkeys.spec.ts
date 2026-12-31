@@ -4,6 +4,10 @@ import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.
 import { expect, test } from './fixtures.ts'
 
 test.use({ trace: 'off', screenshot: 'off' })
+test.skip(
+  ({ browserName }) => browserName !== 'chromium',
+  'Playwright needs a Chromium DevTools session to create virtual passkeys.',
+)
 
 const email = 'passkeys@example.org'
 const disable = 'Turn off two-factor authentication'

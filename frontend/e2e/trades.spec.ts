@@ -1,7 +1,6 @@
-import { readFile } from 'node:fs/promises'
 import { parse } from 'csv-parse/sync'
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, readDownload, test } from './fixtures.ts'
 
 test.use({
   trace: 'off',
@@ -70,7 +69,7 @@ test('the mobile ledger keeps its filters and sort across sections, layouts and 
   })
   const file = await download
   expect(file.suggestedFilename()).toBe('trades.csv')
-  const rows = parse(await readFile(await file.path()), { columns: true, bom: true })
+  const rows = parse(await readDownload(file), { columns: true, bom: true })
   expect(rows).toEqual([expect.objectContaining({ ticker: 'BHP', side: 'BUY' })])
 })
 

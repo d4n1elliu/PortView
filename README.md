@@ -208,9 +208,13 @@ For browser tests, start Docker, leave port 4173 free and run from the repositor
 make test-e2e
 ```
 
-The [browser suite](frontend/e2e) seeds temporary data and captures emails locally. To run selected tests, use `npm --prefix frontend run test:e2e -- visitors.spec.ts legal.spec.ts`. Open traces from `frontend/` with `npx playwright show-trace path/to/trace.zip`. CI keeps the `playwright-failures` artifact for seven days.
+The [browser suite](frontend/e2e) uses PostgreSQL row security and captures mail inside the disposable backend. Run `npm --prefix frontend run test:e2e -- visitors.spec.ts session.spec.ts production.spec.ts` to check signup, two separate portfolios, password resets, sign-out and public previews.
 
-For social previews, capture the signed-out homepage at 1600 × 836 with a 0.75 device scale factor. Save the 1200 × 627 PNG under a new name in [public](frontend/public), then update [og:image](frontend/index.html) and the [preview test](frontend/e2e/production.spec.ts).
+For all three browsers, run `(cd frontend && npx playwright install firefox webkit)` followed by `npm --prefix frontend run test:e2e -- --browser=all`. The two virtual passkey tests require the Chromium DevTools Protocol and run only on Chromium.
+
+Open traces from `frontend/` with `npx playwright show-trace path/to/trace.zip`. CI keeps the `playwright-failures` artifact for seven days.
+
+For social previews, capture the signed-out [homepage](frontend/index.html) at 1600 × 836 with a 0.75 device scale factor, or frame the [demo](frontend/demo.html) with **Positions** selected. Save each 1200 × 627 PNG under a new name in [public](frontend/public). Update the page’s `og:image`, alt text and [preview check](frontend/e2e/linkPreview.ts).
 
 </details>
 
@@ -253,16 +257,24 @@ The backend sends queued emails. Control each sender with `PRICE_ALERT_EMAILS_EN
 <summary><strong>Verify a release and investigate errors</strong></summary>
 
 1. Match the CI and Deploy commit IDs. Check that **Deploy to server** ran, [API health](https://portview.dev/api/health) reports `ok` and [database health](https://portview.dev/api/health/db) reports `connected`. Review **Refresh prices** for failed, stale or missing prices.
-2. Run `npm --prefix frontend run review:public` with Playwright Chromium installed. Append `-- --browser=all` with Firefox and WebKit installed. This checks public files at nine widths, simulates a signed-out session and blocks other API calls.
-3. From the authorised VPS deployment directory, check the running backend.
+2. From the deployed commit, run `npm --prefix frontend run review:public` with Playwright Chromium installed. Append `-- --browser=all` for Firefox and WebKit. This checks both share images, nine public pages at nine widths and the demo walkthrough. It simulates a signed-out session and blocks API calls.
+3. On the authorised VPS, run the checks for a release with all mail features enabled.
 
 ```sh
-docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T backend python -m scripts.verify_release
+cd ~/portfolio-analytics
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T backend \
+  python -m scripts.verify_release --database --check-smtp --require-mail
 ```
 
-Append `--require-mail` to require SMTP and all senders. With database permission, append `--database` for read-only checks of row security, demo locks and price coverage. Exit codes are `0` for pass, `1` for failure and `2` for incomplete checks.
+With no flags, the [checker](backend/scripts/verify_release.py) reads configuration offline. Exit codes are `0` for pass, `1` for a failed check and `2` for incomplete verification.
 
-On isolated staging, use two inboxes and separate browsers to check account isolation, recovery, sign-out and one delivery per enabled alert or report. Verify proxy limits, monitoring, [privacy contact details](https://portview.dev/privacy#contact) and [policy text](frontend/src/features/legal/documents.ts). Keep release notes free of personal data and secrets.
+- `--database` checks the Alembic revision, database role, row security, demo locks and prices in a read-only transaction.
+- `--check-smtp` connects over TLS, signs in and sends a `NOOP` command. No email is sent.
+- `--require-mail` requires SMTP settings and all three senders. Omit it if any worker is intentionally disabled. An enabled worker always requires valid mail settings.
+
+Confirm delivery on isolated staging with two controlled inboxes. Register both users in separate browsers, record different balances and reset one password. Only that user should receive the reset and confirmation emails and lose their session. Check sign-out and one delivery to the intended recipient for each enabled alert and report.
+
+Verify proxy limits, monitoring, [privacy contact details](https://portview.dev/privacy#contact) and [policy text](frontend/src/features/legal/documents.ts). Keep release notes free of personal data and secrets.
 
 To trace an error on the VPS, paste the reference shown in PortView or the `X-Request-ID` header when prompted.
 

@@ -6,13 +6,14 @@ import sys
 from collections import Counter
 from email.utils import parseaddr
 
+from alembic.script import ScriptDirectory
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 Checks = list[tuple[str, bool | None]]
 
 
-def configuration_checks(*, require_mail: bool) -> Checks:
+def configuration_checks(*, require_mail: bool, check_smtp: bool = False) -> Checks:
     from app import config
     from app.modules.passkeys.ceremony import configured_site
     from app.routes import auth
@@ -42,6 +43,11 @@ def configuration_checks(*, require_mail: bool) -> Checks:
             len(secret.encode()) >= 32 and not secret.startswith("replace-with-"),
         ),
     ]
+    workers = [
+        ("Price alert worker", config.price_alert_emails_enabled()),
+        ("Health alert worker", config.health_alert_emails_enabled()),
+        ("Scheduled report worker", config.portfolio_reports_enabled()),
+    ]
     mail = config.mail_settings()
     configured = any(
         os.getenv(f"SMTP_{key}") for key in ("HOST", "PORT", "USERNAME", "PASSWORD", "FROM")
@@ -50,15 +56,22 @@ def configuration_checks(*, require_mail: bool) -> Checks:
         local, _, host = parseaddr(mail.sender)[1].partition("@")
         valid = mail.origin == origin and bool(local and host)
     else:
-        valid = False if configured or require_mail else None
+        required = require_mail or check_smtp or any(enabled for _, enabled in workers)
+        valid = False if configured or required else None
     checks.append(("SMTP sender and email link origin configured", valid))
-    for label, settings in [
-        ("Price alert worker", config.price_alert_mail()),
-        ("Health alert worker", config.health_alert_mail()),
-        ("Scheduled report worker", config.portfolio_report_mail()),
-    ]:
-        enabled = settings is not None
-        checks.append((label + " configured", enabled if enabled or require_mail else None))
+    if check_smtp and valid and mail:
+        from app.services.mail import smtp_connection
+
+        try:
+            with smtp_connection(mail) as client:
+                accepted = client.noop()[0] == 250
+        except (OSError, ValueError):
+            # SMTP responses can contain account details.
+            accepted = False
+        checks.append(("SMTP login and NOOP (no message sent)", accepted))
+    for label, enabled in workers:
+        ready = enabled and valid is True
+        checks.append((label + " configured", ready if enabled or require_mail else None))
     return checks
 
 
@@ -72,6 +85,8 @@ def database_checks(db: Session) -> Checks:
     from app.services.prices import latest_price_dates
 
     db.execute(text("SET TRANSACTION READ ONLY"))
+    expected = set(ScriptDirectory(str(config.BACKEND_DIR / "alembic")).get_heads())
+    applied = set(db.scalars(text("SELECT version_num FROM alembic_version")))
     limited = db.scalar(
         text("SELECT NOT (rolsuper OR rolbypassrls) FROM pg_roles WHERE rolname = current_user")
     )
@@ -107,6 +122,7 @@ def database_checks(db: Session) -> Checks:
     if oldest:
         coverage += f", oldest of the latest closes {oldest}"
     return [
+        ("Database revision matches this backend", bool(expected) and applied == expected),
         ("Database role lacks superuser and BYPASSRLS privileges", limited is True),
         (
             f"Forced row security and portfolio policy present ({len(scoped & protected)}/{len(scoped)})",
@@ -121,15 +137,25 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", action="store_true", help="Run read-only PostgreSQL checks.")
     parser.add_argument("--require-mail", action="store_true", help="Require SMTP and all workers.")
+    parser.add_argument(
+        "--check-smtp",
+        action="store_true",
+        help="Connect over TLS, sign in and issue NOOP without sending email.",
+    )
     args = parser.parse_args()
     os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+    checks: Checks = []
+    stage = "configuration"
     try:
         from app import config
 
-        checks = configuration_checks(require_mail=args.require_mail)
+        checks = configuration_checks(require_mail=args.require_mail, check_smtp=args.check_smtp)
         print("Sentry configured" if config.SENTRY_DSN else "Local logging only")
         print("AI tracing enabled" if config.AI_TRACING else "AI tracing disabled")
+        if not args.check_smtp:
+            print("SKIP  SMTP connection (use --check-smtp)")
         if args.database:
+            stage = "database"
             from app.database import SessionLocal
 
             with SessionLocal() as db:
@@ -137,15 +163,14 @@ def main() -> int:
         else:
             print("SKIP  Database checks (use --database)")
     except Exception:  # noqa: BLE001 - Configuration and database errors can contain credentials.
-        print(
-            "ERROR  Could not complete verification. Check settings and connectivity.",
-            file=sys.stderr,
-        )
-        return 2
+        print(f"ERROR  Could not complete {stage} checks.", file=sys.stderr)
+        result = 2
+    else:
+        result = int(any(passed is False for _, passed in checks))
     statuses = {None: "OFF", True: "PASS", False: "FAIL"}
     for label, passed in checks:
         print(f"{statuses[passed]:4}  {label}")
-    return int(any(passed is False for _, passed in checks))
+    return result
 
 
 if __name__ == "__main__":

@@ -2,7 +2,8 @@ import asyncio
 import logging
 import smtplib
 import ssl
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 
@@ -53,6 +54,20 @@ def log_delivery(job: str, outcome: str, attempts: int) -> None:
     log_event("mail_delivery", level=level, job=job, outcome=outcome, attempts=attempts)
 
 
+@contextmanager
+def smtp_connection(settings: MailSettings) -> Iterator[smtplib.SMTP]:
+    context = ssl.create_default_context()
+    if settings.port == 465:
+        client = smtplib.SMTP_SSL(settings.host, settings.port, timeout=10, context=context)
+    else:
+        client = smtplib.SMTP(settings.host, settings.port, timeout=10)
+    with client:
+        if settings.port != 465:
+            client.starttls(context=context)
+        client.login(settings.username, settings.password)
+        yield client
+
+
 def send(
     settings: MailSettings,
     recipient: str,
@@ -74,15 +89,7 @@ def send(
         message.set_content(text)
         if html:
             message.add_alternative(html, subtype="html")
-        context = ssl.create_default_context()
-        if settings.port == 465:
-            client = smtplib.SMTP_SSL(settings.host, settings.port, timeout=10, context=context)
-        else:
-            client = smtplib.SMTP(settings.host, settings.port, timeout=10)
-        with client:
-            if settings.port != 465:
-                client.starttls(context=context)
-            client.login(settings.username, settings.password)
+        with smtp_connection(settings) as client:
             client.send_message(message, to_addrs=[recipient])
             accepted = True
     except (OSError, ValueError) as error:

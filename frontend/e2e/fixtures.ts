@@ -1,12 +1,15 @@
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { expect, test as base, type Page } from '@playwright/test'
+import { buffer } from 'node:stream/consumers'
+import { expect, test as base, type Download, type Page } from '@playwright/test'
 
 type SignIn = (account?: 'operations' | 'pm' | 'analyst', password?: string) => Promise<void>
+type Email = { recipient: string; subject: string; text: string }
 type Stack = {
   url: string
   password: string
-  inbox: (type?: 'reset' | 'signup') => string
+  emailLink: (recipient: string, path: 'reset-password' | 'create-account') => Promise<string>
+  emailSubjects: (recipient: string) => string[]
   backendLogs: () => string
 }
 
@@ -44,13 +47,35 @@ export const test = base.extend<
         )
       }
 
+      function inbox(recipient: string) {
+        return compose('exec', '-T', 'backend', 'cat', '/tmp/portview-inbox.jsonl')
+          .split('\n')
+          .filter(Boolean)
+          .map((line): Email => JSON.parse(line))
+          .filter((message) => message.recipient === recipient)
+      }
+
       try {
         compose('up', '--build', '--wait', '--wait-timeout', '120')
+        const url = 'http://localhost:' + port
         await provide({
-          url: 'http://localhost:' + port,
+          url,
           password,
-          inbox: (type = 'reset') =>
-            compose('exec', '-T', 'backend', 'cat', '/tmp/' + type + '-email'),
+          emailSubjects: (recipient) => inbox(recipient).map((message) => message.subject),
+          async emailLink(recipient, path) {
+            const prefix = url + '/' + path + '#token='
+            let links: string[] = []
+            // Assert the count so verification tokens stay out of failure reports.
+            await expect
+              .poll(() => {
+                links = inbox(recipient)
+                  .flatMap((message) => message.text.split('\n'))
+                  .filter((line) => line.startsWith(prefix))
+                return links.length
+              })
+              .toBe(1)
+            return links[0]
+          },
           backendLogs: () =>
             compose('logs', '--no-log-prefix', '--no-color', '--tail', '100', 'backend'),
         })
@@ -80,6 +105,11 @@ export const test = base.extend<
     })
   },
 })
+
+// A containerised browser may not share the test runner's filesystem.
+export async function readDownload(file: Download) {
+  return buffer(await file.createReadStream())
+}
 
 export async function holdNextRequest(page: Page, url: string) {
   let release!: () => void

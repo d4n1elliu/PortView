@@ -3,13 +3,25 @@
 import os
 import subprocess
 import sys
+from datetime import datetime, time
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy.orm import Session
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 TEST_DATABASE_SUFFIX = "_test"
+
+
+@pytest.fixture
+def fixed_market_day():
+    from factories import MARKET_DAY
+
+    # Freeze only the market clock so sessions and delivery retries still use real time.
+    with patch("app.services.market_time.datetime") as clock:
+        clock.now.side_effect = lambda zone: datetime.combine(MARKET_DAY, time.min, zone)
+        yield MARKET_DAY
 
 
 def _run_alembic(*arguments: str) -> None:

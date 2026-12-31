@@ -4,10 +4,11 @@ from decimal import Decimal
 import pytest
 
 from app.models import Role, StockSplit
-from app.services.market_time import market_today
+from factories import MARKET_DAY as TODAY
 from factories import closes, make_security, make_user, sign_in
 
-TODAY = market_today()
+pytestmark = pytest.mark.usefixtures("fixed_market_day")
+
 PATH = "/watchlist"
 
 

@@ -12,6 +12,7 @@ from app.models import Price, Role, Security, Trade, TradeSide, User
 from app.services.passwords import hash_password
 
 DEFAULT_TRADE_DATE = date(2026, 3, 16)
+MARKET_DAY = date(2026, 12, 31)
 # Made up for the tests. Hashed once, because hashing is slow on purpose.
 USER_PASSWORD = "a test password"
 _USER_PASSWORD_HASH = hash_password(USER_PASSWORD)

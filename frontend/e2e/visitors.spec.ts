@@ -1,9 +1,74 @@
 import { randomUUID } from 'node:crypto'
 
-import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
+import {
+  checkAccessibility,
+  expectIntactAmount,
+  expectNoHorizontalOverflow,
+} from './accessibility.ts'
 import { expect, test } from './fixtures.ts'
 
 test.use({ reducedMotion: 'reduce', trace: 'off', screenshot: 'off' })
+
+test('the public homepage works with a keyboard even when the API is offline', async ({
+  page,
+  tabKey,
+}) => {
+  const paths: string[] = []
+  await page.route('**/api/**', (route) => {
+    paths.push(new URL(route.request().url()).pathname)
+    return route.abort()
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('See what drives your returns.')
+  await page.keyboard.press(tabKey)
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await page.keyboard.press(tabKey)
+  await expect(page.getByRole('link', { name: 'Explore demo' })).toBeFocused()
+  await expect(page.getByRole('link', { name: 'View on GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/d4n1elliu/PortView',
+  )
+  await page.getByRole('link', { name: 'Features', exact: true }).press('Enter')
+  await expect(page.getByRole('region', { name: 'Portfolio features' })).toBeFocused()
+  await page.getByRole('link', { name: 'FAQ' }).press('Enter')
+  await page.getByText('Where do the prices come from?').press('Enter')
+  await expect(page.getByText(/daily closing prices/)).toBeVisible()
+  await checkAccessibility(page)
+
+  await page.getByRole('link', { name: 'PortView home' }).press('Enter')
+  await expect(page).toHaveURL('/')
+  const period = page.getByRole('button', { name: /3 months/ })
+  await period.press('Enter')
+  await expect(period).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('status')).toContainText('+$3,370.00')
+  const chart = page.getByRole('slider', { name: 'Demo portfolio value by date' })
+  await chart.press('Home')
+  await expect(chart).toHaveAttribute('aria-valuetext', /31 Mar 2026.*104,050/)
+  await chart.press('ArrowRight')
+  await expect(chart).toHaveAttribute('aria-valuetext', /15 Apr 2026.*105,390/)
+  await chart.press('Escape')
+  await expect(chart).toHaveAttribute('aria-valuetext', /107,420/)
+
+  for (const width of [1920, 1280, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 820 })
+    await expectNoHorizontalOverflow(page.locator('html'))
+    await expectIntactAmount(page.getByText('$100,920.00', { exact: true }))
+    await expectIntactAmount(page.getByText('$6,500.00', { exact: true }))
+  }
+  await checkAccessibility(page)
+  const enlarged = await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  await expectNoHorizontalOverflow(page.locator('html'))
+  await enlarged.evaluate((node) => node.remove())
+  await page.getByRole('link', { name: 'Explore demo' }).press('Enter')
+  await expect(page).toHaveURL('/demo')
+  await expect(page.getByRole('heading', { name: 'Demo portfolio' })).toBeFocused()
+  expect(paths).toEqual(['/api/auth/me'])
+  await page.getByRole('link', { name: 'PortView home' }).press('Enter')
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('link', { name: 'Explore demo' })).toBeVisible()
+})
 
 test('a visitor verifies their email before signing in to a new, empty portfolio', async ({
   page,
@@ -11,7 +76,7 @@ test('a visitor verifies their email before signing in to a new, empty portfolio
 }) => {
   const email = randomUUID() + '@example.org'
   const password = randomUUID()
-  await page.goto('/login')
+  await page.goto('/')
   await page.getByRole('link', { name: 'Create account' }).press('Enter')
   await expect(page).toHaveURL('/create-account')
   await expect(

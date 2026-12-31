@@ -19,6 +19,7 @@ export const ROUTES = {
   healthAlerts: '/portfolio/alerts',
   holdings: '/holdings',
   income: '/income',
+  landing: '/',
   login: '/login',
   notifications: '/notifications',
   notificationPreferences: '/notifications/preferences',

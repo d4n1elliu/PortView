@@ -6,7 +6,7 @@ To try the app with temporary data, start with the [local preview](#local-produc
 
 ## Local production preview
 
-Run `make preview` from the repository root in a terminal with Python 3 and Docker Compose available. Open [localhost:4174](http://localhost:4174/login) and use the temporary password printed in that terminal. The preview serves the production web build through Caddy and uses the browser tests’ API entry point, temporary PostgreSQL database and local email capture.
+Run `make preview` from the repository root in a terminal with Python 3 and Docker Compose available. Open [localhost:4174](http://localhost:4174/) to try the public homepage and read-only demo. To use a temporary account, choose **Sign in** and enter the password printed in that terminal. The preview serves the production web build through Caddy and uses the browser tests’ API entry point, temporary PostgreSQL database and local email capture.
 
 - Use `operations@example.com` for the January 2025 monthly report and its AUD statement. Use the week beginning 3 February 2025 to review a stale price warning.
 - Use `preferences@example.org` for personal notification settings or `inbox@example.org` for an example in delivery history.

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import App from './App'
+import { formatDate } from './lib/format'
 import { ROUTES } from './routes'
 
 const loads = vi.hoisted(() => ({
@@ -70,6 +71,69 @@ function visit(path: string, signedIn = true) {
   })
   render(<App />, { onCaughtError: vi.fn() })
 }
+
+it('offers the demo, registration and sign-in on the public homepage', async () => {
+  visit(ROUTES.landing, false)
+  const demo = await screen.findByRole('link', { name: 'Explore demo' })
+  expect(demo.getAttribute('href')).toBe(ROUTES.demo)
+  expect(screen.getByRole('link', { name: 'Create account' }).getAttribute('href')).toBe(
+    ROUTES.createAccount,
+  )
+  expect(document.title).toBe('Portfolio analytics for Australian shares | PortView')
+  expect(window.location.pathname).toBe('/')
+  fireEvent.click(screen.getByRole('link', { name: 'Sign in' }))
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
+  expect(window.location.pathname).toBe(ROUTES.login)
+  fireEvent.click(screen.getByRole('link', { name: 'PortView home' }))
+  expect(await screen.findByRole('link', { name: 'Explore demo' })).toBeTruthy()
+})
+
+it('keeps the public preview available through a slow or failed session check', async () => {
+  let fail!: (error: Error) => void
+  const session = new Promise<Response>((_, reject) => {
+    fail = reject
+  })
+  const request = vi.fn(() => session)
+  vi.stubGlobal('fetch', request)
+  window.history.replaceState(null, '', '/#features')
+  render(<App />)
+  const features = await screen.findByRole('region', { name: 'Portfolio features' })
+  expect(document.activeElement).toBe(features)
+  await act(async () => fail(new TypeError('Network unavailable')))
+  expect(screen.getByRole('link', { name: 'Explore demo' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(request).toHaveBeenCalledTimes(1)
+  expect(request).toHaveBeenCalledWith(expect.stringMatching(/\/auth\/me$/), expect.anything())
+})
+
+it('takes a returning member straight to their dashboard from the root', async () => {
+  visit(ROUTES.landing)
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy()
+  expect(window.location.pathname).toBe(ROUTES.dashboard)
+  expect(screen.queryByRole('link', { name: 'Explore demo' })).toBeNull()
+})
+
+it('keeps the preview gain, start date and chart in sync with each demo period', async () => {
+  visit(ROUTES.landing, false)
+  const gain = await screen.findByText(/\+\$7,420\.00/)
+  expect(gain.textContent).toContain('+7.4%')
+  for (const [period, start, change, last] of [
+    [/3 months/, '2026-03-31', '+$3,370.00 (+3.2%)', '6'],
+    [/6 months/, '2025-12-31', '+$3,170.00 (+3.0%)', '12'],
+    [/1 year/, '2025-06-30', '+$7,420.00 (+7.4%)', '24'],
+  ] as const) {
+    const button = screen.getByRole('button', { name: period })
+    fireEvent.click(button)
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    const status = screen.getByRole('status')
+    expect(status.textContent).toContain(change)
+    expect(status.textContent).toContain(formatDate(start) + ' – ' + formatDate('2026-06-30'))
+    const slider = screen.getByRole('slider') as HTMLInputElement
+    expect(slider.value).toBe(last)
+    fireEvent.change(slider, { target: { value: '0' } })
+    expect(slider.getAttribute('aria-valuetext')).toContain(formatDate(start))
+  }
+})
 
 it('preserves the report destination without loading the page before sign-in', async () => {
   visit(ROUTES.reports + '?view=history', false)

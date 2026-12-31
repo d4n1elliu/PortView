@@ -5,7 +5,6 @@ import ActionIcon from '../components/ui/ActionIcon'
 import Card from '../components/ui/Card'
 import TimeSeriesChart from '../components/ui/TimeSeriesChart'
 import ViewSwitch from '../components/ui/ViewSwitch'
-import { APP_NAME } from '../config'
 import PortfolioMix from '../features/dashboard/PortfolioMix'
 import DemoHoldings from '../features/demo/DemoHoldings'
 import {
@@ -19,6 +18,7 @@ import {
   type Period,
 } from '../features/demo/portfolio'
 import { usePageTitle } from '../hooks/usePageTitle'
+import PublicHomeLink from '../layouts/PublicHomeLink'
 import SiteFooter from '../layouts/SiteFooter'
 import { CHART_COLOURS } from '../lib/chartStyle'
 import {
@@ -37,10 +37,7 @@ function DemoHeader() {
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-            <img src="/favicon.svg" width="30" height="30" alt="" />
-            {APP_NAME}
-          </span>
+          <PublicHomeLink className="text-lg font-semibold" />
           <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900">
             Read-only demo
           </span>

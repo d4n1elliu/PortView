@@ -1,11 +1,13 @@
+import type { ReactNode } from 'react'
 import { Navigate } from 'react-router'
 
 import { useAuth } from '../lib/auth'
 import { HOME, ROUTES } from '../routes'
 
-function HomeRedirect() {
+function HomeRedirect({ children }: { children?: ReactNode }) {
   const { state } = useAuth()
-  return <Navigate to={state.status === 'signedIn' ? HOME : ROUTES.login} replace />
+  if (state.status === 'signedIn') return <Navigate to={HOME} replace />
+  return children ?? <Navigate to={ROUTES.login} replace />
 }
 
 export default HomeRedirect

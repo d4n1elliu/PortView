@@ -88,3 +88,15 @@ Run `npm --prefix frontend run test:e2e -- data-quality` to check price review, 
 Run `npm --prefix frontend run test:e2e -- accessibility.spec.ts` to check narrow layouts, keyboard scrolling, touch controls and chart data when the renderer is unavailable. Playwright runs axe on sign-in, the cash dialog, expanded valuations, holdings, the security catalogue and trade navigation. For a manual check with a screen reader, use Tab to reach the skip link, press Enter to skip navigation, open a dialog and press Escape to return to its trigger.
 
 CI runs the same suite on pull requests and pushes to `main`. Download the `playwright-failures` artifact for traces and screenshots within seven days of a failure.
+
+## Public release review
+
+After deployment, run this optional check from the repository root with the frontend dependencies and Playwright Chromium installed. It needs internet access and runs separately from the Docker suite.
+
+```bash
+npm --prefix frontend run review:public
+```
+
+With Firefox and WebKit installed as well, append `-- --browser=all`. The review loads the homepage, demo, sign-in, registration, password recovery and policy pages at nine widths from 320 to 1920 pixels. It checks overflow with enlarged text, runs axe at phone and desktop widths, then follows the README walkthrough to compare Westgate Stores’ average cost with its last price.
+
+The browser receives public files from `https://portview.dev` through a fixed list of allowed GET requests. The check simulates a signed-out session, blocks other API calls and does not submit forms. The normal `make test-e2e` command runs only against disposable containers. Use the [release checks](deployment.md#verify-a-release) for the running backend, account isolation and email delivery.

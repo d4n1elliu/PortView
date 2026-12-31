@@ -3,7 +3,10 @@ import { randomBytes } from 'node:crypto'
 import { checkAccessibility, expectNoHorizontalOverflow } from './accessibility.ts'
 import { expect, test } from './fixtures.ts'
 
-test('public policies work on a narrow screen when the API is unavailable', async ({ page }) => {
+test('public policies work on a narrow screen when the API is unavailable', async ({
+  page,
+  tabKey,
+}) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.route('**/api/**', (route) => route.abort())
   await page.goto('/login')
@@ -27,6 +30,10 @@ test('public policies work on a narrow screen when the API is unavailable', asyn
       const contact = page.getByRole('heading', { name: 'Privacy requests and complaints' })
       await expect(contact).toBeFocused()
       await expect(contact).toBeInViewport()
+      await page.keyboard.press(tabKey)
+      const email = page.getByRole('link', { name: 'privacy@portview.dev' })
+      await expect(email).toBeFocused()
+      await expect(email).toHaveAttribute('href', 'mailto:privacy@portview.dev')
     }
     await expectNoHorizontalOverflow(page.locator('html'))
     await checkAccessibility(page)

@@ -81,7 +81,7 @@ export default function LegalPage({ path }: { path: LegalPath }) {
             </div>
           </nav>
           <article className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white px-5 shadow-sm sm:px-8 print:border-0 print:px-0 print:shadow-none">
-            {sections.map(({ id, heading, paragraphs }) => (
+            {sections.map(({ id, heading, email, paragraphs }) => (
               <section
                 key={id}
                 className="space-y-3 py-6 print:break-inside-avoid print:space-y-2 print:py-3"
@@ -93,6 +93,11 @@ export default function LegalPage({ path }: { path: LegalPath }) {
                 >
                   {heading}
                 </h2>
+                {email && (
+                  <a href={'mailto:' + email} className={HEADER_LINK}>
+                    <ActionIcon name="mail" /> {email}
+                  </a>
+                )}
                 {paragraphs.map((paragraph) => (
                   <p key={paragraph} className="leading-7 text-slate-700 print:leading-6">
                     {paragraph}

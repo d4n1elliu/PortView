@@ -6,13 +6,13 @@ interface LegalDocument {
   title: string
   updated: string
   summary: string
-  sections: { id: string; heading: string; paragraphs: string[] }[]
+  sections: { id: string; heading: string; email?: string; paragraphs: string[] }[]
 }
 
 export const documents: Record<LegalPath, LegalDocument> = {
   [ROUTES.privacy]: {
     title: 'Privacy Policy',
-    updated: '2026-12-28',
+    updated: '2026-12-31',
     summary:
       'Use fictional portfolio data only. Explore demo opens a read-only sample portfolio without an account. Never enter real client details, account numbers or confidential research.',
     sections: [
@@ -62,8 +62,10 @@ export const documents: Record<LegalPath, LegalDocument> = {
       {
         id: 'contact',
         heading: 'Privacy requests and complaints',
+        email: 'privacy@portview.dev',
         paragraphs: [
-          'Contact the site operator privately. If you received a team login, you can also contact the person who provided it. You can raise a concern or ask to see, correct or remove your information. The operator may need to verify your identity before reviewing your request and replying privately.',
+          'Email us with a privacy question or complaint. You can ask to see, correct or remove your information, or request that we delete your account. We may need to verify your identity first.',
+          'If you received a team login, you can also contact the person who provided it.',
           'If you shared real data by mistake, report where and when it happened as soon as possible. Do not send passwords, recovery codes or copies of financial records.',
         ],
       },

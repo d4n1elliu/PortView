@@ -3,6 +3,7 @@ const paths = {
   down: 'M10 3v14m-6-6 6 6 6-6',
   left: 'M17 10H3m6-6-6 6 6 6',
   right: 'M3 10h14m-6-6 6 6-6 6',
+  mail: 'M4 4h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM3 5l7 6 7-6',
   catalogue:
     'M4 3h12a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM6 7h8M6 10h8M6 13h5',
   account:

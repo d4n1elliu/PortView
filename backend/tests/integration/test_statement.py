@@ -7,7 +7,6 @@ import pytest
 
 from app.models import CashTransfer, IncomePayment, Role, StockSplit
 from app.modules.cash.service import cash_history
-from app.services.market_time import market_today
 from app.services.trades import list_trades_oldest_first
 from factories import buy, closes, make_security, make_user, sell, sign_in
 
@@ -221,28 +220,27 @@ def test_csv_matches_preview_and_rejects_changes(client, save):
 
 
 @pytest.mark.parametrize("role", [Role.PORTFOLIO_MANAGER, Role.ANALYST])
-def test_access_and_default_dates(role, db, save, client_with_session):
+def test_access_and_default_dates(role, db, save, client_with_session, fixed_market_day):
     save(make_user(role))
     client = client_with_session(db)
     assert client.get(PATH).status_code == 401
     assert client.get(EXPORT).status_code == 401
     sign_in(client, role)
     data = client.get(PATH).json()
-    assert data["date_to"] == str(market_today()) and data["date_from"] == str(
-        market_today().replace(day=1)
-    )
+    assert data["date_to"] == str(fixed_market_day)
+    assert data["date_from"] == str(fixed_market_day.replace(day=1))
     assert data["has_history"] is False
     response = client.get(EXPORT, params={"version": data["version"]})
     assert response.status_code == (403 if role == Role.ANALYST else 200)
 
 
-def test_invalid_statement_filters(client):
+def test_invalid_statement_filters(client, fixed_market_day):
     for params in (
         {"currency": "XYZ"},
         {"currency": "aud"},
         {"date_to": str(OPEN)},
         {"date_from": "0001-01-01"},
-        {"date_to": str(market_today() + timedelta(days=1))},
+        {"date_to": str(fixed_market_day + timedelta(days=1))},
     ):
         assert client.get(PATH, params=PERIOD | params).status_code == 422
     assert client.get(EXPORT, params=PERIOD).status_code == 422

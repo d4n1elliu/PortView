@@ -9,11 +9,12 @@ from app import config
 from app.models import CashTransfer, PortfolioAlert, Role
 from app.modules.health_alerts import delivery, service
 from app.services import mail, users
-from app.services.market_time import market_today
+from factories import MARKET_DAY as TODAY
 from factories import buy, closes, make_security, make_user
 
+pytestmark = pytest.mark.usefixtures("fixed_market_day")
+
 PREFERENCES = "/portfolio/health/preferences"
-TODAY = market_today()
 FIRST = TODAY - timedelta(days=4)
 
 

@@ -4,11 +4,12 @@ from decimal import Decimal
 import pytest
 
 from app.models import CashTransfer, IncomePayment, Role
-from app.services.market_time import market_today
+from factories import MARKET_DAY as TODAY
 from factories import buy, closes, make_security, make_user, sell, sign_in
 
+pytestmark = pytest.mark.usefixtures("fixed_market_day")
+
 PATH = "/portfolio/health"
-TODAY = market_today()
 START = TODAY - timedelta(days=14)
 PREVIOUS = TODAY - timedelta(days=1)
 

@@ -4,10 +4,11 @@ from decimal import Decimal
 import pytest
 
 from app.models import Role, StockSplit
-from app.services.market_time import market_today
+from factories import MARKET_DAY as TODAY
 from factories import buy, closes, make_security, make_user, sell, sign_in
 
-TODAY = market_today()
+pytestmark = pytest.mark.usefixtures("fixed_market_day")
+
 START = TODAY - timedelta(days=5)
 PATH = "/allocation"
 PREVIEW = PATH + "/preview"

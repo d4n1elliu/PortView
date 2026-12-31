@@ -101,7 +101,7 @@ export default function TradeEntry({ securities, initialTicker = '', onClose, on
         }
       }}
     >
-      <p className={MUTED_TEXT}>Record a completed buy or sell. PortView won’t place an order.</p>
+      <p className={MUTED_TEXT}>Record a sample buy or sell. PortView won’t place an order.</p>
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="min-w-0">
           Ticker

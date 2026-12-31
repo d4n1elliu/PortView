@@ -735,6 +735,43 @@ describe('Dashboard trade warnings', () => {
     expect(screen.queryByText('Review portfolio setup')).toBeNull()
   })
 
+  it('puts a single setup guide before the empty cards on a first visit', async () => {
+    vi.spyOn(dashboard, 'getLayout').mockResolvedValue({ ...layout, welcome_dismissed: false })
+    renderDashboard([])
+
+    const guide = await screen.findByRole('link', { name: 'Open setup guide' })
+    expect(guide.getAttribute('href')).toBe(ROUTES.gettingStarted)
+    expect(screen.queryByText('Review portfolio setup')).toBeNull()
+    await screen.findByRole('heading', { name: 'Portfolio health' })
+    for (const name of ['No trades yet.', 'Portfolio health']) {
+      expect(guide.compareDocumentPosition(screen.getByRole('heading', { name }))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      )
+    }
+  })
+
+  it('keeps the cash balance ahead of the guide until the first trade', async () => {
+    vi.spyOn(dashboard, 'getLayout').mockResolvedValue({ ...layout, welcome_dismissed: false })
+    renderDashboard([], false, undefined, [cashBalance])
+
+    const guide = await screen.findByRole('link', { name: 'Open setup guide' })
+    expect(screen.getByText('Cash balance').compareDocumentPosition(guide)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(guide.compareDocumentPosition(screen.getByText('No trades yet.'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
+
+  it('keeps the welcome below portfolio health when a trade exists', async () => {
+    vi.spyOn(dashboard, 'getLayout').mockResolvedValue({ ...layout, welcome_dismissed: false })
+    renderDashboard([makeHolding()])
+
+    const guide = await screen.findByRole('link', { name: 'Open setup guide' })
+    const health = await screen.findByRole('heading', { name: 'Portfolio health' })
+    expect(health.compareDocumentPosition(guide)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
   it('keeps the guide accessible on an empty portfolio after dismissing the welcome', async () => {
     const fetch = renderDashboard([])
 

@@ -29,7 +29,7 @@ export default function NewTransfer({ currency, currencies, kind, asOf, onClose,
       }}
     >
       <p className={MUTED_TEXT}>
-        Record a transfer from your statement. No money will move. Trades and income appear
+        Record a sample deposit or withdrawal. No money will move. Trades and income appear
         automatically.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">

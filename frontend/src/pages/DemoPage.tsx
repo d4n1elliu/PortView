@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import ActionIcon from '../components/ui/ActionIcon'
+import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import TimeSeriesChart from '../components/ui/TimeSeriesChart'
 import ViewSwitch from '../components/ui/ViewSwitch'
@@ -141,33 +142,60 @@ function DemoHistory() {
 
 export default function DemoPage() {
   const heading = useRef<HTMLHeadingElement>(null)
+  const holdingsSection = useRef<HTMLDivElement>(null)
   usePageTitle('Demo portfolio')
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true })
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
+  function jumpToHoldings() {
+    holdingsSection.current?.focus({ preventScroll: true })
+    holdingsSection.current?.scrollIntoView({ block: 'start' })
+  }
+
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900">
       <DemoHeader />
       <main className="@container/demo mx-auto w-full max-w-7xl flex-1 space-y-5 px-[min(1rem,5vw)] py-6 wrap-anywhere sm:px-8 sm:py-8">
         <div>
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="text-2xl font-semibold tracking-tight focus:outline-none"
-          >
-            Demo portfolio
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Fictional holdings as at <time dateTime={asOf}>{formatDate(asOf)}</time>. Explore the
-            charts or open a position to see its details.
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1
+              ref={heading}
+              tabIndex={-1}
+              className="text-2xl font-semibold tracking-tight focus:outline-none"
+            >
+              Demo portfolio
+            </h1>
+            <Button
+              variant="secondary"
+              className="@min-[58rem]/demo:hidden"
+              onClick={jumpToHoldings}
+            >
+              <span>
+                <span className="@max-[21rem]/demo:sr-only">Jump to </span>Holdings
+              </span>
+              <ActionIcon name="down" />
+            </Button>
+          </div>
+          <p className="mt-1 text-sm text-pretty text-slate-600">
+            Fictional data as at <time dateTime={asOf}>{formatDate(asOf)}</time>. Filter by{' '}
+            <strong>Gainers</strong> or <strong>Losers</strong>, then open a holding to see its
+            cost.
           </p>
         </div>
         <DemoSummary />
         <div className="grid gap-5 @min-[58rem]/demo:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
           <DemoHistory />
-          <DemoHoldings />
+          <div
+            ref={holdingsSection}
+            role="group"
+            aria-label="Holdings"
+            tabIndex={-1}
+            className="grid min-w-0 scroll-mt-5 rounded-xl"
+          >
+            <DemoHoldings />
+          </div>
         </div>
       </main>
       <SiteFooter />

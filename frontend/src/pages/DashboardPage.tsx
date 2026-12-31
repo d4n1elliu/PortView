@@ -84,6 +84,13 @@ function DashboardPage() {
     priced: coverage.priced.length > 0,
   })
   const showMarket = showSummary && coverage.total > 0
+  const noTrades = showSummary && holdings.length === 0
+  const welcome = !loadingSummary && layout?.welcome_dismissed === false && (
+    <WelcomeBanner
+      personal={layout.can_manage}
+      empty={noTrades && cash.state.status === 'loaded' && balances.length === 0}
+    />
+  )
   const showSetupLink = layout?.welcome_dismissed ?? preferences.state.status === 'error'
 
   function refreshPortfolio() {
@@ -152,12 +159,13 @@ function DashboardPage() {
             currency={currency}
             coverage={coverage}
           />
-          {holdings.length === 0 && (
+          {noTrades && welcome}
+          {noTrades && (
             <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-6">
               <h2 className="text-lg font-semibold">No trades yet.</h2>
               <p className={MUTED_TEXT}>
-                Your first trade will add holdings to this dashboard. Position values and returns
-                appear when prices are available.
+                Holdings appear after the first trade. Market prices let you track their value and
+                returns.
               </p>
               {showSetupLink && <SetupLink />}
             </section>
@@ -198,9 +206,7 @@ function DashboardPage() {
           <PortfolioHealth onRefresh={refreshDashboard} loadingSummary={loadingSummary} />
         </div>
         {!loadingSummary && <WatchlistHighlights state={watchlist.state} />}
-        {!loadingSummary && layout?.welcome_dismissed === false && (
-          <WelcomeBanner personal={layout.can_manage} />
-        )}
+        {!noTrades && welcome}
       </DashboardCharts>
     </PageLayout>
   )

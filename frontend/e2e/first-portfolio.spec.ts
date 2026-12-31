@@ -5,7 +5,7 @@ import { expect, test } from './fixtures.ts'
 
 test.use({
   portfolio: 'empty',
-  viewport: { width: 320, height: 900 },
+  viewport: { width: 320, height: 640 },
   isMobile: true,
   hasTouch: true,
   trace: 'off',
@@ -33,18 +33,24 @@ test('Operations can set up an empty portfolio and finish the guide for this sig
   const welcome = page.getByRole('region', { name: 'Welcome to PortView' })
   const back = page.getByRole('link', { name: 'Back to setup guide' })
   const checks = page.getByRole('region', { name: 'Portfolio setup' })
-  await expect(welcome).toBeVisible()
+  const guide = welcome.getByRole('link', { name: 'Open setup guide' })
+  await expect(guide).toBeInViewport({ ratio: 1 })
+  await expect(welcome).toContainText('sample deposit')
   await expect(page.getByText(/No trades yet/)).toBeVisible()
   await expect(page.locator('main a[href="/getting-started"]')).toHaveCount(1)
   await expectNoHorizontalOverflow(page.locator('html'))
   await expect(welcome.getByRole('button', { name: 'Dismiss for this session' })).toBeVisible()
-  await welcome.getByRole('link', { name: 'Open setup guide' }).tap()
+  await guide.tap()
   await expect(checks).toContainText('0 of 3 complete')
+  await expect(checks).toContainText('Use sample data only')
+  await expect(checks).toContainText('$1,000 AUD')
   await expect(checks.getByText('Record transfer')).toBeVisible()
+  const openCash = checks.getByRole('link', { name: 'Open Cash' })
+  await expect(openCash).toBeInViewport({ ratio: 1 })
   await expectNoHorizontalOverflow(page.locator('html'))
   await checkAccessibility(page)
 
-  await checks.getByRole('link', { name: 'Open Cash' }).tap()
+  await openCash.tap()
   await page.getByRole('button', { name: 'Record transfer' }).tap()
   const transfer = page.getByRole('dialog', { name: 'Record transfer' })
   await expect(transfer.getByLabel('Transfer type')).toHaveValue('deposit')
@@ -56,6 +62,7 @@ test('Operations can set up an empty portfolio and finish the guide for this sig
   await expect(page).toHaveURL('/cash?currency=AUD')
   await back.tap()
   await expect(checks).toContainText('1 of 3 complete')
+  await expect(checks).not.toContainText('$1,000 AUD')
   await expect(checks.getByText('Preview trades')).toBeVisible()
   await expect(checks.getByRole('link', { name: 'security catalogue' })).toHaveAttribute(
     'href',

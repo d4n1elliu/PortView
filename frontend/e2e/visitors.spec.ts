@@ -110,7 +110,8 @@ test('a visitor verifies their email before signing in to a new, empty portfolio
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Welcome to PortView' })).toBeVisible()
+  const welcome = page.getByRole('region', { name: 'Welcome to PortView' })
+  await expect(welcome.getByRole('link', { name: 'Open setup guide' })).toBeInViewport({ ratio: 1 })
   const account = await page.request.get('/api/auth/me')
   expect(await account.json()).toMatchObject({
     role: 'personal',
@@ -124,6 +125,7 @@ test('a visitor verifies their email before signing in to a new, empty portfolio
   })
   await page.goto('/demo')
   await expect(page.getByRole('heading', { name: 'Demo portfolio' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Jump to holdings' })).toBeHidden()
   await page.getByRole('link', { name: 'Sign in' }).click()
   await expect(page).toHaveURL('/dashboard')
   expect((await (await page.request.get('/api/auth/me')).json()).email).toBe(email)
@@ -131,6 +133,7 @@ test('a visitor verifies their email before signing in to a new, empty portfolio
 
 test('the mobile demo works without API access and never exposes write controls', async ({
   page,
+  tabKey,
 }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await page.goto('/login')
@@ -148,6 +151,15 @@ test('the mobile demo works without API access and never exposes write controls'
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Demo portfolio' })).toBeFocused()
   await expect(page.getByText('Read-only demo')).toBeVisible()
+  const jump = page.getByRole('button', { name: 'Jump to holdings' })
+  await expect(jump).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press(tabKey)
+  await expect(jump).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('group', { name: 'Holdings', exact: true })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Holdings' })).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press(tabKey)
+  await expect(page.getByRole('button', { name: 'All', exact: true })).toBeFocused()
   await page.getByRole('button', { name: 'Positions', exact: true }).click()
   await page.getByRole('button', { name: '3 months' }).click()
   await expect(

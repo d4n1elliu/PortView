@@ -262,7 +262,7 @@ export default function LandingPage() {
           </div>
           <a
             className={BUTTON_BASE + ' min-h-11 px-4 ' + SECONDARY_BUTTON}
-            href={repository + '/blob/main/docs/architecture.md'}
+            href={repository + '/blob/main/README.md#architecture'}
           >
             View architecture <ActionIcon name="right" />
           </a>

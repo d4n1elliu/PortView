@@ -19,7 +19,7 @@ case "$python" in
   */*) python=$PWD/$python ;;
 esac
 if ! command -v "$python" >/dev/null 2>&1; then
-  echo "Contract Python unavailable. Set CONTRACT_PYTHON or see docs/development.md#api-contract." >&2
+  echo "Contract Python unavailable. Set CONTRACT_PYTHON or see README.md#api-contract." >&2
   exit 1
 fi
 

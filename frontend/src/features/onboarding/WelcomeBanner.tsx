@@ -13,7 +13,7 @@ function focusNotice(node: HTMLParagraphElement | null) {
   node?.focus()
 }
 
-function WelcomeBanner({ personal }: { personal: boolean }) {
+function WelcomeBanner({ personal, empty }: { personal: boolean; empty: boolean }) {
   const { state } = useAuth()
   const [dismissed, setDismissed] = useState(false)
   const operations = state.status === 'signedIn' && can(state.user, 'import_trades')
@@ -61,9 +61,11 @@ function WelcomeBanner({ personal }: { personal: boolean }) {
             Welcome to {APP_NAME}
           </h2>
           <p className="mt-1 text-sm leading-6 text-slate-700">
-            {operations
-              ? 'Check opening deposits, add trades and verify market prices in three steps.'
-              : 'See how deposits, trades and market prices shape your portfolio in three steps.'}
+            {!operations
+              ? 'See how deposits, trades and market prices shape your portfolio in three steps.'
+              : empty
+                ? 'Add a sample deposit, record a trade and check its price.'
+                : 'Check opening deposits, add trades and verify market prices in three steps.'}
           </p>
         </div>
       </div>

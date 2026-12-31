@@ -72,15 +72,16 @@ function Checklist({
       details:
         operations && checks.cash.status !== 'complete' ? (
           <>
-            Match deposits to your statement, starting on or before the first purchase. For a
-            missing deposit, choose <strong>Record transfer</strong> and select{' '}
-            <strong>Deposit</strong>. For multiple transfers, choose <strong>Import CSV</strong>.
-            Use the original date, currency and amount.
+            Choose <strong>Record transfer</strong>, then <strong>Deposit</strong>.{' '}
+            {checks.cash.status === 'pending'
+              ? 'Try $1,000 AUD on or before your first trade.'
+              : 'Add only missing deposits using the original date, currency and amount.'}{' '}
+            For a file, choose <strong>Import CSV</strong>.
           </>
         ) : (
           <>
-            In Cash, select <strong>Transfers only</strong>. Check the first deposit in each
-            currency against the date and amount on your statement.
+            In Cash, select <strong>Transfers only</strong>. Check the date and amount of each
+            deposit against your sample records.
           </>
         ),
     },
@@ -93,9 +94,12 @@ function Checklist({
       details:
         operations && checks.trades.status !== 'complete' ? (
           <>
-            Choose <strong>Record trade</strong> for a single buy or sell. For a file, open{' '}
-            <strong>Import CSV</strong>, choose the file and select <strong>Preview trades</strong>{' '}
-            to check for duplicates before confirming.
+            Choose <strong>Record trade</strong>.{' '}
+            {checks.trades.status === 'pending'
+              ? 'Select Buy and a ticker in your deposit currency. Use a date on or after the deposit.'
+              : 'Check for missing purchases before recording a sale.'}{' '}
+            For a file, choose <strong>Import CSV</strong> and select{' '}
+            <strong>Preview trades</strong> to check for duplicates.
             {manageSecurities && ' Add missing tickers in the security catalogue.'}
           </>
         ) : (
@@ -112,10 +116,7 @@ function Checklist({
       link: 'Open Holdings',
       catalogue: !checks.closed && checks.prices.status === 'review' && manageSecurities,
       details: checks.closed ? (
-        <>
-          Check your closed positions against your statement. Only open positions need a current
-          price.
-        </>
+        'Review your closed positions in Holdings. Only open positions need a current price.'
       ) : (
         <>
           In Holdings, check the dates under <strong>Market data</strong>. PortView updates closing
@@ -136,9 +137,13 @@ function Checklist({
   return (
     <section
       aria-labelledby="setup-title"
-      className="grid items-start gap-5 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-6"
+      className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-6"
     >
-      <div className={SUMMARY_BACKGROUND + ' min-w-0 space-y-5 rounded-xl p-5 text-white sm:p-6'}>
+      <div
+        className={
+          SUMMARY_BACKGROUND + ' min-w-0 space-y-3 rounded-xl p-4 text-white sm:space-y-5 sm:p-6'
+        }
+      >
         <div className="flex flex-wrap items-center gap-4 lg:flex-col lg:items-start">
           <div
             role="progressbar"
@@ -147,7 +152,7 @@ function Checklist({
             aria-valuemin={0}
             aria-valuemax={steps.length}
             aria-valuetext={count + ' of ' + steps.length + ' complete'}
-            className="relative grid size-16 shrink-0 place-items-center text-lg font-semibold tabular-nums lg:size-24 lg:text-2xl"
+            className="relative grid size-12 shrink-0 place-items-center font-semibold tabular-nums sm:size-16 sm:text-lg lg:size-24 lg:text-2xl"
           >
             <svg
               viewBox="0 0 100 100"
@@ -177,7 +182,7 @@ function Checklist({
             </p>
           </div>
         </div>
-        <div className="space-y-2 border-t border-white/20 pt-4 text-sm leading-relaxed">
+        <div className="space-y-1 border-t border-white/20 pt-3 text-sm sm:space-y-2 sm:pt-4 sm:leading-relaxed">
           <p className="font-semibold">
             {complete ? 'Ready to finish' : 'Next up · ' + steps[next].title}
           </p>
@@ -185,8 +190,8 @@ function Checklist({
             {complete
               ? 'All three checks passed. Finish to hide the welcome prompt. You can reopen this guide from Account or search.'
               : operations
-                ? 'Use your broker statement to check the portfolio. Only add records that are missing.'
-                : 'Review the portfolio against your broker statement. Ask Operations to add or correct records.'}
+                ? 'Use sample data only. PortView won’t move money or place orders.'
+                : 'Review the sample portfolio. Ask Operations to add or correct records.'}
           </p>
         </div>
       </div>
@@ -210,7 +215,7 @@ function Checklist({
                     type="button"
                     aria-expanded={open}
                     aria-controls={id}
-                    className="flex w-full items-center gap-3 rounded-xl p-4 text-left hover:bg-slate-50 focus-visible:-outline-offset-2 sm:gap-4 sm:p-5"
+                    className="flex w-full items-center gap-2 rounded-xl px-4 py-3 text-left hover:bg-slate-50 focus-visible:-outline-offset-2 sm:gap-4 sm:p-5"
                     onClick={() => setExpanded(open ? -1 : index)}
                   >
                     <span
@@ -242,7 +247,7 @@ function Checklist({
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold sm:gap-x-3">
                         {title}
                         <Badge tone={done ? 'positive' : review ? 'warning' : 'neutral'}>
                           {done
@@ -273,10 +278,10 @@ function Checklist({
                 <div
                   id={id}
                   hidden={!open}
-                  className="mx-4 border-t border-slate-200 pt-4 pb-5 text-sm leading-6 text-slate-700 sm:mr-5 sm:ml-17"
+                  className="mx-4 border-t border-slate-200 pt-3 pb-4 text-sm text-slate-700 sm:mr-5 sm:ml-17 sm:pt-4 sm:pb-5 sm:leading-6"
                 >
                   <p>{details}</p>
-                  <div className="mt-4 flex flex-wrap items-center gap-2 max-sm:[&>a]:w-full">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 max-sm:[&>a]:w-full sm:mt-4">
                     <Link
                       to={path}
                       state={fromGuide}

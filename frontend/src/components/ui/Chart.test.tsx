@@ -86,7 +86,13 @@ it('respects changes to reduced motion without reinitialising the chart', async 
 })
 
 it('updates and disposes the lazy chart without recreating it when data changes', async () => {
-  const chart = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() }
+  const chart = {
+    setOption: vi.fn(),
+    getWidth: vi.fn(() => 0),
+    getHeight: vi.fn(() => 0),
+    resize: vi.fn(),
+    dispose: vi.fn(),
+  }
   initChart.mockReturnValue(chart)
   const observe = vi.fn()
   const disconnect = vi.fn()
@@ -106,6 +112,9 @@ it('updates and disposes the lazy chart without recreating it when data changes'
   const canvas = await screen.findByRole('img', { name: 'Income' })
   expect(canvas.style.height).toBe('180px')
   expect(observe).toHaveBeenCalledWith(canvas)
+  resize()
+  expect(chart.resize).not.toHaveBeenCalled()
+  Object.defineProperty(canvas, 'clientWidth', { value: 320 })
   resize()
   expect(chart.resize).toHaveBeenCalledOnce()
 

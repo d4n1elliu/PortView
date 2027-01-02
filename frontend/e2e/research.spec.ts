@@ -5,6 +5,41 @@ test.use({ portfolio: 'research', trace: 'off', screenshot: 'off', reducedMotion
 
 const note = 'BHP: iron ore outlook'
 
+test('the assistant shows its development status without opening chat', async ({
+  page,
+  signIn,
+}) => {
+  const requests: string[] = []
+  await page.route('**/api/ai/**', (route) => {
+    requests.push(new URL(route.request().url()).pathname)
+    return route.abort()
+  })
+  await page.goto('/research')
+  await signIn('analyst')
+  await page.getByRole('button', { name: 'Search PortView' }).click()
+  await page.getByRole('dialog').getByRole('combobox').fill('assistant')
+  const result = page.getByRole('option', { name: /Assistant/ })
+  await expect(result).toContainText('Work in progress')
+  await result.click()
+
+  await expect(page).toHaveURL('/assistant')
+  const main = page.getByRole('main')
+  const title = main.getByRole('heading', { level: 1, name: 'Portfolio assistant' })
+  await expect(title).toHaveAccessibleDescription('Work in progress')
+  await expect(main.getByText('Work in progress')).toBeVisible()
+  await expect(main.getByRole('textbox')).toHaveCount(0)
+  await expect(main.getByRole('link', { name: 'Back to dashboard' })).toHaveAttribute(
+    'href',
+    '/dashboard',
+  )
+  await checkAccessibility(page)
+  await page.setViewportSize({ width: 320, height: 700 })
+  await expectNoHorizontalOverflow(page.locator('html'))
+  await main.getByRole('link', { name: 'Browse research' }).click()
+  await expect(page.getByRole('link', { name: note })).toBeVisible()
+  expect(requests).toEqual([])
+})
+
 test('analysts can find a passage and return to the same result', async ({ page, signIn }) => {
   await page.goto('/research')
   const release = await holdNextRequest(page, '**/api/research/library?**')

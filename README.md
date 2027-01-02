@@ -24,7 +24,7 @@ Explore a fictional portfolio without signing in. In the read-only demo, open **
 | Watchlist and alerts | Set price targets and follow portfolio and account alerts in one inbox. |
 | Data quality | Find missing prices, cash shortfalls and oversold positions. |
 | Reports and statements | Schedule reports, save PDFs and compare balances with a broker statement. |
-| Team research | Search documents and ask the optional AI assistant for answers with source links. |
+| Team research | Search documents and read matching passages. The AI assistant is a work in progress. |
 
 Use sample data only. PortView cannot place orders or move funds.
 
@@ -104,9 +104,9 @@ flowchart LR
 
 FastAPI [routes](backend/app/routes) delegate calculations to [services](backend/app/services) and [feature modules](backend/app/modules). PostgreSQL row policies separate personal ledgers from the shared team portfolio. Register new routers in [main.py](backend/app/main.py) and tables in [models](backend/app/models/__init__.py) for Alembic.
 
-Teams can search PDFs with selectable text, Markdown and plain text (10 MiB per file). The assistant combines full-text and vector search, reranks passages locally and streams answers with citations. Read-only tools use the dashboard calculations. LangGraph stores conversations per user.
+Teams can search PDFs with selectable text, Markdown and plain text (10 MiB per file). The Assistant page shows a development notice while chat is unfinished. The backend combines full-text and vector search, reranks passages locally and streams answers with citations. Read-only tools use the dashboard calculations. LangGraph stores conversations per user.
 
-To enable live chat, set `AI_ENABLED=true` and `ANTHROPIC_API_KEY` in `backend/.env`, then restart. After seeding local users, run `python -m scripts.seed_research` from `backend/` to load five notes. Run `python -m scripts.run_evals` to measure retrieval on [41 sample questions](backend/sample_data/evals/golden_questions.json). Adding `--answers` spends API credit.
+To test the chat API locally, set `AI_ENABLED=true` and `ANTHROPIC_API_KEY` in `backend/.env`, then restart. After seeding local users, run `python -m scripts.seed_research` from `backend/` to load five notes. Run `python -m scripts.run_evals` to measure retrieval on [41 sample questions](backend/sample_data/evals/golden_questions.json). Adding `--answers` spends API credit.
 
 The default limits are 20 requests per hour and 200,000 tokens per day per user. The model can receive portfolio data and research excerpts. Optional LangSmith tracing can record them.
 

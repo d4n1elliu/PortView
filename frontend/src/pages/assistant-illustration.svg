@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 420" fill="none">
+  <defs>
+    <radialGradient id="glow">
+      <stop stop-color="#bfdbfe"/>
+      <stop offset="1" stop-color="#bfdbfe" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bubble" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#539aff"/>
+      <stop offset=".65" stop-color="#2465ed"/>
+      <stop offset="1" stop-color="#1945cd"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#60a5fa" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#60a5fa" stop-opacity=".04"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="220%">
+      <feDropShadow dy="12" stdDeviation="14" flood-color="#17489a" flood-opacity=".14"/>
+      <feDropShadow dy="2" stdDeviation="3" flood-color="#17489a" flood-opacity=".06"/>
+    </filter>
+    <pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.3" fill="#a5c9f8"/>
+    </pattern>
+    <path id="spark" d="M0-24C3-8 8-3 24 0 8 3 3 8 0 24-3 8-8 3-24 0-8-3-3-8 0-24Z"/>
+    <path id="trend" d="M121 254l23-14 15 5 24-25 19 8 19-16 17 6 26-34 16 14 16-6 18 17 19-29 17 7 23-29 15 4"/>
+  </defs>
+
+  <ellipse cx="260" cy="210" rx="260" ry="210" fill="url(#glow)"/>
+  <circle cx="260" cy="210" r="184" stroke="#dbeafe"/>
+  <circle cx="260" cy="210" r="153" stroke="#d0e4fc"/>
+  <path d="M62 89h110v100H62zM369 243h100v90H369z" fill="url(#dots)"/>
+  <use href="#spark" transform="translate(204 58) scale(.42)" fill="#649ff8"/>
+  <use href="#spark" transform="translate(428 332) scale(.55)" fill="#70aafb"/>
+  <circle cx="449" cy="198" r="4" fill="#80b1fb"/>
+  <circle cx="65" cy="216" r="4" fill="#55c7bf"/>
+  <circle cx="300" cy="359" r="3" fill="#87b9fa"/>
+
+  <rect x="94" y="101" width="322" height="208" rx="21" fill="white" stroke="#d9e6fa" filter="url(#shadow)"/>
+  <g transform="translate(121 125)">
+    <rect width="28" height="28" rx="7" fill="#e6f1ff"/>
+    <path d="M6 19l5-6 5 3 6-8" stroke="#2563eb" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="39" y="4" width="85" height="7" rx="3.5" fill="#b3c9e8"/>
+    <rect x="39" y="17" width="52" height="6" rx="3" fill="#e0eafa"/>
+  </g>
+  <path d="M121 182h267M121 213h267M121 244h267M121 275h267" stroke="#e3ecf8" stroke-dasharray="4 4"/>
+  <path d="M121 254l23-14 15 5 24-25 19 8 19-16 17 6 26-34 16 14 16-6 18 17 19-29 17 7 23-29 15 4V275H121Z" fill="url(#area)"/>
+  <use href="#trend" stroke="#2466ee" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="388" cy="162" r="12" fill="#dbeafe"/>
+  <circle cx="388" cy="162" r="6.5" fill="#2466ee" stroke="white" stroke-width="2.5"/>
+
+  <g transform="translate(328 42) rotate(6 58 46)">
+    <path d="M26 0h64a26 26 0 0 1 26 26v37a26 26 0 0 1-26 26H48l-24 17q-5 3-5-3V88A26 26 0 0 1 0 63V26A26 26 0 0 1 26 0Z" fill="url(#bubble)" filter="url(#shadow)"/>
+    <g fill="white" stroke="white" stroke-width="3" stroke-linejoin="round">
+      <use href="#spark" transform="translate(53 48)"/>
+      <use href="#spark" transform="translate(78 25) scale(.43)"/>
+    </g>
+  </g>
+
+  <g transform="translate(50 262) rotate(-5 82 43)">
+    <rect width="164" height="86" rx="17" fill="white" stroke="#d9e6fa" filter="url(#shadow)"/>
+    <g transform="rotate(-90 44 43)" stroke-width="10">
+      <circle cx="44" cy="43" r="23" stroke="#e5efff"/>
+      <circle cx="44" cy="43" r="23" stroke="#2466ee" stroke-dasharray="81 145"/>
+      <circle cx="44" cy="43" r="23" stroke="#14b8a6" stroke-dasharray="34 145" stroke-dashoffset="-84"/>
+      <circle cx="44" cy="43" r="23" stroke="#93bbff" stroke-dasharray="21 145" stroke-dashoffset="-121"/>
+    </g>
+    <circle cx="93" cy="29" r="4" fill="#2466ee"/>
+    <circle cx="93" cy="43" r="4" fill="#14b8a6"/>
+    <circle cx="93" cy="57" r="4" fill="#93bbff"/>
+    <path d="M106 29h38M106 43h27M106 57h32" stroke="#d7e4f5" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

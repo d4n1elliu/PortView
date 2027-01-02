@@ -16,7 +16,7 @@ import { HOME, LEGAL_PAGES, ROUTES } from './routes'
 
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const AllocationPage = lazy(() => import('./pages/AllocationPage'))
-const AssistantPage = lazy(() => import('./pages/AssistantPage'))
+const AssistantStatusPage = lazy(() => import('./pages/AssistantStatusPage'))
 const CashPage = lazy(() => import('./pages/CashPage'))
 const CataloguePage = lazy(() => import('./pages/CataloguePage'))
 const CreateAccountPage = lazy(() => import('./pages/CreateAccountPage'))
@@ -113,7 +113,7 @@ function AppRouter() {
               <Route path={ROUTES.security} element={<SecurityPage />} />
               <Route path={ROUTES.account} element={<AccountPage />} />
               <Route element={<RequireAi />}>
-                <Route path={ROUTES.assistant} element={<AssistantPage />} />
+                <Route path={ROUTES.assistant} element={<AssistantStatusPage />} />
                 <Route path={ROUTES.research} element={<ResearchPage />} />
                 <Route path={ROUTES.researchDocument} element={<ResearchDocumentPage />} />
               </Route>

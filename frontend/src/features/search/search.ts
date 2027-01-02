@@ -92,7 +92,7 @@ const pageDetails: Record<string, string> = {
   [ROUTES.trades]: 'Buys, sells, imports and corporate actions',
   [ROUTES.income]: 'Dividends and distributions',
   [ROUTES.cash]: 'Balances, deposits and withdrawals',
-  [ROUTES.assistant]: 'Ask AI about your portfolio',
+  [ROUTES.assistant]: 'AI portfolio chat · Work in progress',
   [ROUTES.research]: 'Documents and research notes',
 }
 

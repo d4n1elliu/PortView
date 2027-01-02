@@ -18,10 +18,11 @@ const PAGE_WIDTH = 'mx-auto max-w-7xl'
 
 interface PageLayoutProps {
   title?: string
+  centered?: boolean
   children: ReactNode
 }
 
-function PageLayout({ title, children }: PageLayoutProps) {
+function PageLayout({ title, centered, children }: PageLayoutProps) {
   const { pathname, key, hash, state: origin } = useLocation()
   const navigation = useNavigationType()
   const { state } = useAuth()
@@ -106,7 +107,10 @@ function PageLayout({ title, children }: PageLayoutProps) {
         ref={main}
         id="main-content"
         tabIndex={-1}
-        className={`${PAGE_WIDTH} w-full min-w-0 flex-1 space-y-5 px-4 py-5 focus-visible:-outline-offset-2 motion-safe:animate-page-in sm:space-y-6 sm:px-8 sm:py-7`}
+        className={
+          `${PAGE_WIDTH} w-full min-w-0 flex-1 space-y-5 px-4 py-5 focus-visible:-outline-offset-2 motion-safe:animate-page-in sm:space-y-6 sm:px-8 sm:py-7` +
+          (centered ? ' flex flex-col justify-center' : '')
+        }
       >
         {signedIn && origin?.fromSetup === true && (
           <Link to={ROUTES.gettingStarted} className={HEADER_LINK}>

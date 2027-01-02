@@ -17,7 +17,7 @@ vi.mock('./pages/ReportsPage', () => {
   loads.reports()
   return { default: () => <h1>Reports</h1> }
 })
-vi.mock('./pages/AssistantPage', () => {
+vi.mock('./pages/AssistantStatusPage', () => {
   loads.assistant()
   return { default: () => <h1>Assistant</h1> }
 })
